@@ -191,8 +191,26 @@ rtk proxy claude mcp add --transport stdio --scope local codebase-memory-mcp -- 
 | Claude Code | `.claude/agents/principal-architect.md` | `claude --agent principal-architect` или явное делегирование |
 | GitHub Copilot | `.github/agents/principal-architect.agent.md` | Выбери профиль Principal Architect, когда он доступен в репозитории |
 
-Модель наследуется от клиента; роль не устанавливает платную модель автоматически.
-Для локальных клиентов указан высокий уровень reasoning, поддерживаемый выбранной моделью.
+В Codex роль закреплена за `gpt-6.1-sol` с reasoning `medium`.
+Без закрепления роль наследует дешёвую модель родителя.
+Claude Code и Copilot наследуют модель клиента.
+
+### Выбор модели Codex
+
+Профили лежат в `~/.codex/<имя>.config.toml` и накладываются на базовый конфиг.
+
+| Команда | Модель и reasoning | Задачи |
+|---|---|---|
+| `codex` | `gpt-6-luna`, `medium` | Рутинный код, тесты, правки Game Pack, мелкие ошибки |
+| `codex -p terra` | `gpt-6.1-terra`, `medium` | GDD, спецификации, квесты, тексты, документация |
+| `codex -p sol` | `gpt-6.1-sol`, `medium` | Архитектура, бои, ресурсы, конкурентность, упорные ошибки |
+| `codex -p art` | `gpt-6-luna`, `low` | Генерация спрайтов через `imagegen` |
+
+`gpt-6-astra` и reasoning `high` выбирай только для глубокого ревью.
+Fast mode и reasoning `ultra` не используй в обычной работе.
+В интерфейсе переключай модель командой `/model`.
+Базовый конфиг отключает skills, не связанные со стеком проекта.
+Проектный `.codex/config.toml` не применяет `skills.config`; Codex CLI 0.147.0 это проверил через `codex debug prompt-input`.
 Новые определения требуют загрузки клиентом; реальные сессии роли пока не проверены.
 
 Codex наследует разрешения родительской сессии.

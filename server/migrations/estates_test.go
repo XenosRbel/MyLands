@@ -81,3 +81,32 @@ func TestPremiumLedgerPlayReasons(t *testing.T) {
 		t.Fatalf("balance %d %v, want 60", bal, err)
 	}
 }
+
+// 0021 (ML-M02 slice 14): one building per village cell, durability range, village jobs hold no city cell.
+func TestVillageConstraints(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "vil1")
+	city := newCity(t, db, s, 2, `{}`)
+	ins := `INSERT INTO village_buildings(city_id,village,cell,building_id,level) VALUES ($1,$2,$3,$4,1)`
+	mustExec(t, db, ins, city, 0, 0, "samwill")
+	wantCode(t, "23505", db, ins, city, 0, 0, "mine_stone") // one building per cell
+	mustExec(t, db, ins, city, 1, 0, "samwill")             // the same cell index in another village is free
+	wantCode(t, "23514", db, ins, city, -1, 0, "samwill")
+	wantCode(t, "23514", db, ins, city, 0, 1, "Bad Id")
+	wantCode(t, "23514", db, `UPDATE village_buildings SET durability=0 WHERE city_id=$1`, city) // 0 = no row
+	wantCode(t, "23514", db, `UPDATE village_buildings SET durability=101 WHERE city_id=$1`, city)
+	wantCode(t, "23514", db, `UPDATE village_buildings SET level=0 WHERE city_id=$1`, city)
+	wantCode(t, "23503", db, ins, 0, 0, 2, "samwill") // no such city
+
+	job := `INSERT INTO jobs(world_id,player_id,city_id,kind,item_id,level,cost,starts_at,finishes_at,village,village_cell,cell_index,repair)
+		VALUES ($1,$2,$3,$4,'samwill',1,'{}',now(),now()+interval '1 hour',$5,$6,$7,$8)`
+	mustExec(t, db, job, s.world, s.player, city, "build", 0, 3, nil, false)
+	wantCode(t, "23505", db, job, s.world, s.player, city, "build", 0, 3, nil, false) // the village cell is reserved
+	mustExec(t, db, job, s.world, s.player, city, "build", 1, 3, nil, true)
+	wantCode(t, "23514", db, job, s.world, s.player, city, "build", 2, nil, nil, false) // village without a cell
+	wantCode(t, "23514", db, job, s.world, s.player, city, "build", 2, 1, 4, false)     // a village job holds no city cell
+	wantCode(t, "23514", db, job, s.world, s.player, city, "research", 2, 1, nil, false)
+	wantCode(t, "23514", db, job, s.world, s.player, city, "build", nil, nil, nil, true) // a repair needs a village
+	mustExec(t, db, `UPDATE jobs SET status='cancelled' WHERE village=0`)
+	mustExec(t, db, job, s.world, s.player, city, "build", 0, 3, nil, false) // a cancelled job frees the cell
+}

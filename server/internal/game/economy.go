@@ -533,6 +533,7 @@ type MapTile struct {
 	CityID       *int64  `json:"cityId,omitempty"`
 	CityName     *string `json:"cityName,omitempty"`
 	Race         *string `json:"race,omitempty"`
+	CityLevel    *int    `json:"cityLevel,omitempty"` // level of the central building (the "[5]" of the kingdom map)
 }
 
 // MaxViewport bounds map queries.
@@ -545,15 +546,20 @@ func (s *Service) Map(ctx contextT, q querier, worldID int64, x, y, w, h int, no
 	if w < 1 || h < 1 || w > MaxViewport || h > MaxViewport {
 		return nil, invalid("viewport must be between 1x1 and %dx%d", MaxViewport, MaxViewport)
 	}
+	levelBuilding := ""
+	if p, err := s.Pack(ctx, q, worldID); err == nil && p.Params.CityLayout != nil {
+		levelBuilding = p.Params.CityLayout.LevelBuilding
+	}
 	rows, err := q.Query(ctx, `SELECT t.x, t.y, t.terrain, t.neutral_id, t.neutral_level, t.cleared_until,
-			COALESCE(cp.id, op.id), COALESCE(cp.name, op.name), a.tag, t.city_id, c.name, COALESCE(cp.race_id, op.race_id)
+			COALESCE(cp.id, op.id), COALESCE(cp.name, op.name), a.tag, t.city_id, c.name, COALESCE(cp.race_id, op.race_id),
+			CASE WHEN $6 = '' THEN NULL ELSE (c.buildings->>$6)::int END
 		FROM tiles t
 		LEFT JOIN cities c ON c.id = t.city_id
 		LEFT JOIN players cp ON cp.id = c.player_id
 		LEFT JOIN players op ON op.id = t.owner_player_id
 		LEFT JOIN alliances a ON a.id = COALESCE(cp.alliance_id, op.alliance_id)
 		WHERE t.world_id=$1 AND t.x >= $2 AND t.x < $2+$4 AND t.y >= $3 AND t.y < $3+$5
-		ORDER BY t.y, t.x`, worldID, x, y, w, h)
+		ORDER BY t.y, t.x`, worldID, x, y, w, h, levelBuilding)
 	if err != nil {
 		return nil, err
 	}
@@ -562,7 +568,7 @@ func (s *Service) Map(ctx contextT, q querier, worldID int64, x, y, w, h int, no
 	for rows.Next() {
 		var t MapTile
 		var cleared *time.Time
-		if err := rows.Scan(&t.X, &t.Y, &t.Terrain, &t.Neutral, &t.NeutralLevel, &cleared, &t.OwnerID, &t.Owner, &t.Alliance, &t.CityID, &t.CityName, &t.Race); err != nil {
+		if err := rows.Scan(&t.X, &t.Y, &t.Terrain, &t.Neutral, &t.NeutralLevel, &cleared, &t.OwnerID, &t.Owner, &t.Alliance, &t.CityID, &t.CityName, &t.Race, &t.CityLevel); err != nil {
 			return nil, err
 		}
 		t.Cleared = cleared != nil && cleared.After(now)

@@ -68,10 +68,19 @@ type CityView struct {
 	Foreign    []StationedGroup   `json:"foreignTroops"`
 	Mods       map[string]float64 `json:"modifiers"`
 	Gate       *GateView          `json:"gate,omitempty"`
-	Level      int                `json:"level"`      // city level (central building), 0 without layout
-	FieldLevel int                `json:"fieldLevel"` // highest level the field allows
-	Cells      int                `json:"cells"`      // open building cells, 0 without layout
-	MaxCells   int                `json:"maxCells"`   // cell maximum after science expansion
+	Level      int                `json:"level"`          // city level (central building), 0 without layout
+	FieldLevel int                `json:"fieldLevel"`     // highest level the field allows
+	Cells      int                `json:"cells"`          // open building cells, 0 without layout
+	MaxCells   int                `json:"maxCells"`       // cell maximum after science expansion
+	Plan       []CellView         `json:"plan,omitempty"` // every cell with its kind, deposit and building
+}
+
+// CellView is one cell of the city plan. The citadel stands outside the cells and is not listed.
+type CellView struct {
+	Index    int    `json:"index"`
+	Kind     string `json:"kind"` // plain | deposit | dead
+	Deposit  string `json:"deposit,omitempty"`
+	Building string `json:"building,omitempty"`
 }
 
 type GateView struct {
@@ -270,6 +279,9 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 			return nil, err
 		}
 		v.Level, v.FieldLevel, v.Cells, v.MaxCells = rules.CityLevel(l, ci.Buildings), ci.FieldLevel, cells, max(rules.MaxExpandedCells(l), cells)
+		if v.Plan, err = c.cellPlanView(ci, cells); err != nil {
+			return nil, err
+		}
 	}
 	for _, k := range []string{"build", "research", "train"} {
 		j, err := c.openJobs(ci.ID, k)

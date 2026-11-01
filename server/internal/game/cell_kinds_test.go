@@ -195,3 +195,33 @@ func TestNoQuotasMeansNoRoll(t *testing.T) {
 		t.Fatal("no quotas must leave every cell plain")
 	}
 }
+
+// The city view lists every cell with its kind, deposit and building, so a client can draw the plan.
+func TestCityViewShowsTheCellPlan(t *testing.T) {
+	e := newLayoutEnv(t, kindLayout(6, map[string]int{"wood": 1, "dead": 2}))
+	a := e.player("plan")
+	v := e.view(a)
+	if len(v.Plan) != 6 || v.Cells != 6 {
+		t.Fatalf("plan has %d cells, view says %d, want 6", len(v.Plan), v.Cells)
+	}
+	rows := e.cellRows(a.city)
+	for i, c := range v.Plan {
+		if c.Index != i {
+			t.Fatalf("cell %d has index %d", i, c.Index)
+		}
+		switch {
+		case rows[i].dead && c.Kind != "dead":
+			t.Fatalf("cell %d is dead in the database but %q in the view", i, c.Kind)
+		case rows[i].hasDepositKind != "" && (c.Kind != "deposit" || c.Deposit != rows[i].hasDepositKind):
+			t.Fatalf("cell %d deposit %q kind %q, database %q", i, c.Deposit, c.Kind, rows[i].hasDepositKind)
+		case !rows[i].dead && rows[i].hasDepositKind == "" && c.Kind != "plain":
+			t.Fatalf("cell %d is plain in the database but %q in the view", i, c.Kind)
+		}
+		if c.Building != rows[i].building {
+			t.Fatalf("cell %d building %q, database %q", i, c.Building, rows[i].building)
+		}
+	}
+	if countCells(rows, func(r cellRow) bool { return r.building == "lumber" }) != 1 {
+		t.Fatal("setup: lumber must stand on a cell")
+	}
+}

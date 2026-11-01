@@ -169,3 +169,40 @@ func (c *pctx) rollCells(ci *City) error {
 	ci.CellsRolled = true
 	return nil
 }
+
+// cellPlanView lists cells 0..cells-1 with their kind and the building that stands on each.
+func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
+	if cells <= 0 {
+		return nil, nil
+	}
+	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index, coalesce(k.deposit,''), k.obstacle_kind IS NOT NULL, coalesce(b.building_id,'')
+		FROM city_cells k LEFT JOIN city_buildings b ON b.cell_id=k.id WHERE k.city_id=$1`, ci.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	plan := make([]CellView, cells)
+	for i := range plan {
+		plan[i] = CellView{Index: i, Kind: "plain"}
+	}
+	for rows.Next() {
+		var idx int
+		var deposit, building string
+		var dead bool
+		if err := rows.Scan(&idx, &deposit, &dead, &building); err != nil {
+			return nil, err
+		}
+		if idx >= cells {
+			continue
+		}
+		cv := CellView{Index: idx, Kind: "plain", Building: building}
+		switch {
+		case dead:
+			cv.Kind = "dead"
+		case deposit != "":
+			cv.Kind, cv.Deposit = "deposit", deposit
+		}
+		plan[idx] = cv
+	}
+	return plan, rows.Err()
+}

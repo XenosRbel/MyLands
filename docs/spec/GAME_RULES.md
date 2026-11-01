@@ -1267,4 +1267,5 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The roll first places the standing buildings. A deposit building pins its cell to its deposit and uses one unit of that quota. Any other building keeps its cell plain. Free cells then receive the quotas in the order dead, grain, iron, stone by a hash of world seed, city id and cell index (`rules.CellKinds`). Cells added later by expansion are plain.
 - A building listed in `depositBuildings` stands only on a free cell with its deposit; the order fails with `no_deposit_cell` otherwise. Any other building stands only on a plain cell and fails with `no_free_cell` when none is left. A science named by `depositFreeTech` lets plain buildings use deposit cells.
 - Demolition leaves the deposit on the cell. Deposits are not depleted in this version.
-- Not wired: the Terraformer, the city view of the cells, villages.
+- The city view returns `plan`: every cell with `index`, `kind` (`plain`, `deposit`, `dead`), `deposit` and the `building` standing on it. The citadel is not listed.
+- Not wired: the Terraformer, villages.

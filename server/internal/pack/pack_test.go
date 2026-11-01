@@ -39,6 +39,71 @@ func TestMinimalPackValid(t *testing.T) {
 	}
 }
 
+func loadCombatBlock(t *testing.T) *CombatRules {
+	t.Helper()
+	data, err := os.ReadFile("testdata/combat_block.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := json.NewDecoder(strings.NewReader(string(data)))
+	dec.DisallowUnknownFields()
+	c := &CombatRules{}
+	if err := dec.Decode(c); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestCombatBlockOptionalAndValid(t *testing.T) {
+	p := loadMinimal(t)
+	if p.Params.Combat != nil {
+		t.Fatal("absent block must stay nil (legacy combat)")
+	}
+	if errs := Validate(p); len(errs) != 0 {
+		t.Fatalf("pack without combat block: %v", errs)
+	}
+	p.Params.Combat = loadCombatBlock(t)
+	if errs := Validate(p); len(errs) != 0 {
+		t.Fatalf("pack with a valid combat block: %v", errs)
+	}
+}
+
+func TestCombatBlockValidation(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(c *CombatRules)
+		want   string
+	}{
+		{"zero rounds", func(c *CombatRules) { c.MaxRounds = 0 }, "params.combat.maxRounds"},
+		{"zero defence cap", func(c *CombatRules) { c.DefenseCap = 0 }, "params.combat.defenseCap"},
+		{"scroll cap below cap", func(c *CombatRules) { c.ScrollDefenseCap = 40 }, "params.combat.scrollDefenseCap"},
+		{"hp cap", func(c *CombatRules) { c.MaxHPReductionPct = 100 }, "params.combat.maxHpReductionPct"},
+		{"attack cap missing", func(c *CombatRules) { c.MaxAttackReductionPct = 0 }, "params.combat.maxAttackReductionPct"},
+		{"pursuit unknown class", func(c *CombatRules) { c.Pursuit = map[string]string{"dragon": "infantry"} }, "params.combat.pursuit"},
+		{"pursuit self", func(c *CombatRules) { c.Pursuit = map[string]string{"infantry": "infantry"} }, "params.combat.pursuit"},
+		{"terrain unknown", func(c *CombatRules) { c.TerrainAttackPct = map[string]map[string]float64{"moon": {"infantry": 10}} }, "unknown terrain"},
+		{"terrain pct", func(c *CombatRules) { c.TerrainAttackPct["forest"]["infantry"] = -99 }, "terrainAttackPct.forest.infantry"},
+		{"homeland race", func(c *CombatRules) { c.HomeLand = map[string][]string{"forest": {"orc"}} }, `unknown race "orc"`},
+		{"fort length", func(c *CombatRules) { c.FortDefenseBonus = c.FortDefenseBonus[:2] }, "same length"},
+		{"fort building", func(c *CombatRules) { c.FortBuilding = "castle" }, "fortBuilding"},
+		{"fort levels", func(c *CombatRules) {
+			c.FortKills = make([]int64, 11)
+			c.FortDefenseBonus = make([]float64, 11)
+		}, "allows 10"},
+		{"fort negative", func(c *CombatRules) { c.FortKills[1] = -1 }, "fortKills[1]"},
+		{"fort building without table", func(c *CombatRules) { c.FortKills, c.FortDefenseBonus = nil, nil }, "without fortKills"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := loadMinimal(t)
+			c := loadCombatBlock(t)
+			tc.mutate(c)
+			p.Params.Combat = c
+			expectErr(t, p, tc.want)
+		})
+	}
+}
+
 func TestHashStable(t *testing.T) {
 	data, _ := os.ReadFile("testdata/minimal.json")
 	a, _ := Parse(data)

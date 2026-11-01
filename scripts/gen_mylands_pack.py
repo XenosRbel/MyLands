@@ -507,6 +507,24 @@ def unit_defs(tables, roster):
     return out
 
 
+def combat_params(tables):
+    """params.combat (ML-M07). Only values with source evidence; pursuit, terrain and homeLand stay unset.
+
+    Caps and rounds: COMBAT_HEROES_SOCIAL CS-04 table and RULES_FROM_TABS section 2.
+    Home land defence +25: RULES_FROM_TABS section 2. Fortification: SUPPLEMENT_PAGES S-31, read from the building table.
+    """
+    fort = next(t for t in tables if t["building"] == "fortification")
+    levels = sorted(fort["levels"], key=lambda lv: lv["level"])
+    assert [lv["level"] for lv in levels] == list(range(1, len(levels) + 1))
+    return {
+        "maxRounds": 20, "defenseCap": 50, "scrollDefenseCap": 75,
+        "maxHpReductionPct": 75, "maxAttackReductionPct": 90, "homeLandDefense": 25,
+        "fortBuilding": "fortification",
+        "fortKills": [lv["effects"]["kills"] for lv in levels],
+        "fortDefenseBonus": [lv["effects"]["garrisonDefenseBonus"] for lv in levels],
+    }
+
+
 def build():
     data = json.loads(SRC.read_text(encoding="utf-8"))["pages"]
     roster = list(csv.DictReader(ROSTER.open(encoding="utf-8")))
@@ -562,7 +580,8 @@ def build():
             "assetsLicense": "none: пак содержит только данные, графики нет",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
-                   "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7}},
+                   "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7},
+                   "combat": combat_params(tables)},
         "resources": [
             {"id": i, "name": {"ru": n}, "kind": k, "capped": c, "tradable": t, "lootable": l}
             for i, n, k, c, t, l in RESOURCES

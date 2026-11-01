@@ -44,6 +44,37 @@
     43
    ],
    "extraCities": 7
+  },
+  "combat": {
+   "maxRounds": 20,
+   "defenseCap": 50,
+   "scrollDefenseCap": 75,
+   "maxHpReductionPct": 75,
+   "maxAttackReductionPct": 90,
+   "homeLandDefense": 25,
+   "fortBuilding": "fortification",
+   "fortKills": [
+    30,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    300,
+    1000
+   ],
+   "fortDefenseBonus": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    15
+   ]
   }
  },
  "resources": [

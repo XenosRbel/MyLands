@@ -733,6 +733,9 @@ func (v *validator) params() {
 	ref("territoryCapBuilding", pr.TerritoryCapBuilding, "building")
 	ref("heroBuilding", pr.HeroBuilding, "building")
 	ref("settlerUnit", pr.SettlerUnit, "unit")
+	if pr.Combat != nil {
+		v.combat(pr.Combat)
+	}
 	if len(v.p.Heroes.Classes) > 0 && pr.HeroBuilding == "" {
 		v.errf("params.heroBuilding required when hero classes are defined")
 	}
@@ -781,6 +784,71 @@ func (v *validator) ui() {
 		}
 		if pos[0] < 0 || pos[0] > 100 || pos[1] < 0 || pos[1] > 100 {
 			v.errf("ui.cityLayout.%s: position out of range", id)
+		}
+	}
+}
+
+// combat validates params.combat; a present block must be complete (ML-M07).
+func (v *validator) combat(c *CombatRules) {
+	rng := func(name string, x, lo, hi float64) {
+		if x < lo || x > hi {
+			v.errf("params.combat.%s=%v out of range [%v, %v]", name, x, lo, hi)
+		}
+	}
+	rng("maxRounds", float64(c.MaxRounds), 1, 100)
+	rng("defenseCap", c.DefenseCap, 1, 99)
+	rng("scrollDefenseCap", c.ScrollDefenseCap, c.DefenseCap, 99)
+	rng("maxHpReductionPct", c.MaxHPReductionPct, 1, 99)
+	rng("maxAttackReductionPct", c.MaxAttackReductionPct, 1, 99)
+	rng("homeLandDefense", c.HomeLandDefense, 0, 100)
+	for pursuer, victim := range c.Pursuit {
+		if !UnitClasses[pursuer] || !UnitClasses[victim] || pursuer == victim {
+			v.errf("params.combat.pursuit: invalid pair %q -> %q", pursuer, victim)
+		}
+	}
+	for terrain, byClass := range c.TerrainAttackPct {
+		if !v.is("terrain", terrain) {
+			v.errf("params.combat.terrainAttackPct: unknown terrain %q", terrain)
+		}
+		for class, pct := range byClass {
+			if !UnitClasses[class] {
+				v.errf("params.combat.terrainAttackPct.%s: unknown class %q", terrain, class)
+			}
+			rng("terrainAttackPct."+terrain+"."+class, pct, -95, 1000)
+		}
+	}
+	for terrain, races := range c.HomeLand {
+		if !v.is("terrain", terrain) {
+			v.errf("params.combat.homeLand: unknown terrain %q", terrain)
+		}
+		for _, r := range races {
+			if !v.is("race", r) {
+				v.errf("params.combat.homeLand.%s: unknown race %q", terrain, r)
+			}
+		}
+	}
+	if len(c.FortKills) != len(c.FortDefenseBonus) {
+		v.errf("params.combat: fortKills and fortDefenseBonus must have the same length")
+	}
+	if len(c.FortKills) > 0 && !v.is("building", c.FortBuilding) {
+		v.errf("params.combat.fortBuilding: unknown building %q", c.FortBuilding)
+	}
+	if len(c.FortKills) == 0 && c.FortBuilding != "" {
+		v.errf("params.combat.fortBuilding set without fortKills")
+	}
+	for _, b := range v.p.Buildings {
+		if b.ID == c.FortBuilding && len(c.FortKills) > b.MaxLevel {
+			v.errf("params.combat.fortKills has %d levels, building %q allows %d", len(c.FortKills), b.ID, b.MaxLevel)
+		}
+	}
+	for i, k := range c.FortKills {
+		if k < 0 || k > 1e9 {
+			v.errf("params.combat.fortKills[%d]=%d out of range", i, k)
+		}
+	}
+	for i, b := range c.FortDefenseBonus {
+		if b < 0 || b > 100 {
+			v.errf("params.combat.fortDefenseBonus[%d]=%v out of range [0, 100]", i, b)
 		}
 	}
 }

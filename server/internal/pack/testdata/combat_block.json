@@ -1,0 +1,14 @@
+{
+  "maxRounds": 20,
+  "defenseCap": 50,
+  "scrollDefenseCap": 75,
+  "maxHpReductionPct": 75,
+  "maxAttackReductionPct": 90,
+  "pursuit": {"cavalry": "infantry", "infantry": "ranged"},
+  "terrainAttackPct": {"forest": {"infantry": 50, "cavalry": -50}},
+  "homeLand": {"forest": ["human"]},
+  "homeLandDefense": 25,
+  "fortBuilding": "barracks",
+  "fortKills": [30, 60, 90],
+  "fortDefenseBonus": [2, 3, 4]
+}

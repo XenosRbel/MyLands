@@ -143,6 +143,26 @@ type Params struct {
 	TerritoryYieldCapHours    int                `json:"territoryYieldCapHours"` // uncollected yield stops accruing after this many hours
 	// CityLayout sets city cell counts and the city limit (ML-M01). nil = no cell limit, legacy city cap.
 	CityLayout *CityLayout `json:"cityLayout,omitempty"`
+	// Combat enables the ML-M07 combat model (fortification phase, caps, pursuit). nil = legacy rules.Resolve.
+	Combat *CombatRules `json:"combat,omitempty"`
+}
+
+// CombatRules configures the ML-M07 combat model (GAME_RULES R-CMB-11..16).
+// When the block is present it must be complete: every cap is positive.
+// Optional maps and fortification tables may be empty when the source gives no values.
+type CombatRules struct {
+	MaxRounds             int                           `json:"maxRounds"`
+	DefenseCap            float64                       `json:"defenseCap"`            // percent
+	ScrollDefenseCap      float64                       `json:"scrollDefenseCap"`      // percent, with a scroll
+	MaxHPReductionPct     float64                       `json:"maxHpReductionPct"`     // percent
+	MaxAttackReductionPct float64                       `json:"maxAttackReductionPct"` // percent
+	Pursuit               map[string]string             `json:"pursuit,omitempty"`     // pursuer class -> victim class
+	TerrainAttackPct      map[string]map[string]float64 `json:"terrainAttackPct,omitempty"`
+	HomeLand              map[string][]string           `json:"homeLand,omitempty"` // terrain -> races
+	HomeLandDefense       float64                       `json:"homeLandDefense,omitempty"`
+	FortBuilding          string                        `json:"fortBuilding,omitempty"`
+	FortKills             []int64                       `json:"fortKills,omitempty"`        // by fortification level 1..N
+	FortDefenseBonus      []float64                     `json:"fortDefenseBonus,omitempty"` // garrison defence points by level
 }
 
 // Defaults returns engine default parameters.

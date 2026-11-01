@@ -244,7 +244,7 @@ func (c *pctx) rememberCell(cityID int64, building string, cell int) {
 
 func hasJobFor(jobs []Job, building string) bool {
 	for _, j := range jobs {
-		if j.Item == building {
+		if j.Village == nil && j.Item == building {
 			return true
 		}
 	}

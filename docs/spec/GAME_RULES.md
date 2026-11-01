@@ -1280,5 +1280,12 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 
 ### R-CITY-11 — Villages (ML-M02 slice 14, in progress)
 - The pack block `params.villages` sets `count`, `cells`, `buildings`, `requiresTech`, `yieldBonusPct`, `decaySeconds` and `repairPct`. A pack without the block has no villages.
-- A village belongs to one city. The engine does not read the block yet. Build, production, decay and repair come in the next slices.
-
+- A village belongs to one city. Its cells are not stored. `cells` gives the deposit of each cell, and an empty value means a plain cell.
+- `POST /api/v1/cities/{cid}/villages/build` takes `village`, `cell` and `building`. It queues the next level of the building on that cell.
+- The order needs the hall at the limit of the city (the field level, or the table size for the capital): `village_hall_level`. The gate must be `open`: `gate_not_open`.
+- The building must be in `villages.buildings`: `building_not_for_village`. It must fit the cell, as in the city: `cell_unavailable`. The cell must exist: `village_out_of_range`.
+- A cell holds one building. A queued order reserves the cell: `cell_occupied`. A second order on a built cell upgrades the same building.
+- When `requiresTech` is set, the player needs that science: `village_tech_required`. An empty value skips the check (P-066).
+- The order shares the build queue, the cost tables and the cancel rule of the city. The finished building is stored in `village_buildings` and is not a city building.
+- The city view lists `villages` with `reserved`, `building`, `level` and `durability` per cell.
+- Not wired yet: gate closing cancels village orders, production with the bonus, durability decay and repair.

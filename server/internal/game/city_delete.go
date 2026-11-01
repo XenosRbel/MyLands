@@ -83,6 +83,9 @@ func (c *pctx) DeleteCity(ci *City, confirm bool) (*DeleteResult, error) {
 	if _, err := c.tx.Exec(c.ctx, `UPDATE jobs SET status='cancelled' WHERE city_id=$1 AND kind IN ('build','train') AND status='queued'`, ci.ID); err != nil {
 		return nil, err
 	}
+	if _, err := c.tx.Exec(c.ctx, `DELETE FROM village_buildings WHERE city_id=$1`, ci.ID); err != nil { // no CASCADE on a soft delete
+		return nil, err
+	}
 	if _, err := c.tx.Exec(c.ctx, `UPDATE jobs SET city_id=$2 WHERE city_id=$1 AND kind='research' AND status='queued'`, ci.ID, dest.ID); err != nil {
 		return nil, err
 	}

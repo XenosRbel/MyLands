@@ -19,6 +19,10 @@ type Job struct {
 	FinishesAt time.Time    `json:"finishesAt"`
 	CityID     int64        `json:"cityId"`
 	CellIndex  *int         `json:"cell,omitempty"` // cell reserved for a new building
+	// Village and VillageCell name the village cell of a village job; Repair marks a repair (ML-M02, R-CITY-11).
+	Village     *int `json:"village,omitempty"`
+	VillageCell *int `json:"villageCell,omitempty"`
+	Repair      bool `json:"repair,omitempty"`
 }
 
 type NextStep struct {
@@ -74,6 +78,7 @@ type CityView struct {
 	Cells      int                `json:"cells"`          // open building cells, 0 without layout
 	MaxCells   int                `json:"maxCells"`       // cell maximum after science expansion
 	Plan       []CellView         `json:"plan,omitempty"` // every cell with its kind, deposit and building
+	Villages   []VillageView      `json:"villages,omitempty"`
 }
 
 // CellView is one cell of the city plan. The citadel stands outside the cells and is not listed.
@@ -122,7 +127,7 @@ func (c *pctx) unmet(ci *City, reqs []pack.Requirement) []pack.Requirement {
 }
 
 func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
-	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id, cell_index FROM jobs WHERE status='queued' AND kind=$2 AND `
+	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id, cell_index, village, village_cell, repair FROM jobs WHERE status='queued' AND kind=$2 AND `
 	arg := cityID
 	if kind == "research" {
 		q += `player_id=$1`
@@ -138,7 +143,7 @@ func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
 	out := []Job{}
 	for rows.Next() {
 		var j Job
-		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID, &j.CellIndex); err != nil {
+		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair); err != nil {
 			return nil, err
 		}
 		out = append(out, j)
@@ -149,7 +154,7 @@ func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
 func targetLevel(cur int, jobs []Job, item string) int {
 	t := cur
 	for _, j := range jobs {
-		if j.Item == item && j.Level > t {
+		if j.Village == nil && j.Item == item && j.Level > t { // a village job never raises a city building
 			t = j.Level
 		}
 	}
@@ -169,7 +174,11 @@ func queueEnd(now time.Time, jobs []Job) time.Time {
 func (c *pctx) worldSpeed() float64 { return c.p.Params.WorldSpeed }
 
 func (c *pctx) buildStep(ci *City, b *pack.Building, jobs []Job) *NextStep {
-	tl := targetLevel(ci.Buildings[b.ID], jobs, b.ID)
+	return c.buildStepAt(ci, b, targetLevel(ci.Buildings[b.ID], jobs, b.ID), jobs)
+}
+
+// buildStepAt prices and checks the level above tl. The queue is shared by city and village jobs.
+func (c *pctx) buildStepAt(ci *City, b *pack.Building, tl int, jobs []Job) *NextStep {
 	if tl >= b.MaxLevel {
 		return nil
 	}
@@ -295,6 +304,11 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 		}
 		v.Queues[k] = j
 	}
+	villages, err := c.villageViews(ci, v.Queues["build"])
+	if err != nil {
+		return nil, err
+	}
+	v.Villages = villages
 	for i := range c.p.Buildings {
 		b := &c.p.Buildings[i]
 		if !pack.Allowed(b.Races, c.pl.Race) {
@@ -662,8 +676,8 @@ func (c *pctx) CancelJob(ci *City, jobID int64) (pack.Amounts, error) {
 func (c *pctx) completeJob(jobID int64) error {
 	var j Job
 	var status string
-	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
-		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex)
+	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index, village, village_cell FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
+		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex, &j.Village, &j.VillageCell)
 	if err != nil {
 		return err
 	}
@@ -687,7 +701,11 @@ func (c *pctx) completeJob(jobID int64) error {
 	}
 	switch j.Kind {
 	case "build":
-		if ci.Buildings[j.Item] < j.Level {
+		if j.Village != nil {
+			if err := c.completeVillageJob(ci, &j); err != nil {
+				return err
+			}
+		} else if ci.Buildings[j.Item] < j.Level {
 			if ci.Buildings[j.Item] == 0 && j.CellIndex != nil {
 				c.rememberCell(ci.ID, j.Item, *j.CellIndex) // the mirror puts the new building on the chosen cell
 			}

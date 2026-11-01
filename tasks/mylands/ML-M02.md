@@ -58,4 +58,5 @@
 
 - Срез 1 (план) и срез 2 (исправление «Побега») выполнены 2026-11-01.
 - Срез 3 выполнен 2026-11-01: типы `EstateDef`, `EstateParams`, `EstateRenewal` в `pack/types_mylands.go`, поле `Params.Estates`, валидатор `estates()`, 13 отрицательных случаев в `mylands_test.go`, `TestMyLandsEstates`, шесть типов в `scripts/gen_mylands_pack.py`, раздел в `PACK_SCHEMA.md`. `go test -race ./...` с PostgreSQL и `make packs` проходят. Движок блок пока не читает.
-- Не сделано: срезы 4–16.
+- Срез 4 выполнен 2026-11-01: миграция `0015_estates.sql` (`estates`, `estate_tenures`, `estate_discoveries`, частичные уникальные индексы живой клетки и открытого периода, проверки конца и туннеля), `migrations/estates_test.go`. `go test -race` по `internal/...` и `migrations` проходит.
+- Не сделано: срезы 5–16.

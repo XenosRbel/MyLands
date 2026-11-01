@@ -39,8 +39,9 @@ RUINBORN = {
     "mage": ["Rune Gnawer", "Veil Oracle", "Rift Seer"],
 }
 STATES = ("t1", "t2", "t3", "build", "ruin")
-STATUSES = {"MISSING", "GENERATED_PROTOTYPE", "REVIEWED", "ACCEPTED", "INTEGRATED", "BLOCKED"}
-FIELDS = "race_id class_id level reference_path reference_locator entity_display_name prompt_id sha256 review_note inherited_visual_reference".split()
+STATUSES = {"MISSING", "DEFERRED", "REUSED", "GENERATED_PROTOTYPE", "REVIEWED", "ACCEPTED", "INTEGRATED", "BLOCKED"}
+ACTIVE_RACES = {"knights", "elves", "demons", "undead"}
+FIELDS = "scope visual_reuse_of race_id class_id level reference_path reference_locator entity_display_name prompt_id sha256 review_note inherited_visual_reference".split()
 
 
 def load_rows(path=MANIFEST):
@@ -71,8 +72,13 @@ def expected_rows():
     """Independent semantic Cartesian product; IDs and output paths remain canonical."""
     expected = {}
     def add(asset_id, family, race, cls, level, target, reference, locator, name=None):
-        row = dict(id=asset_id, family=family, key=cls, race_id=race, class_id=cls, level=level,
+        scope = "ACTIVE" if race in ACTIVE_RACES or race in {"shared", "ruinborn"} else "DEFERRED"
+        if family == "building" and race in ACTIVE_RACES and level in {"t2", "t3"}:
+            scope = "REUSED"
+        reuse_id = f"ART-B-{cls}-{RACES[race][0]}-t1" if scope == "REUSED" else ""
+        row = dict(id=asset_id, family=family, key=cls, scope=scope, race_id=race, class_id=cls, level=level,
                    target_path=target, reference_path=reference, reference_locator=locator)
+        row["visual_reuse_of"] = reuse_id
         if name is not None:
             row["entity_display_name"] = name
         row["inherited_visual_reference"] = "level-3 same-race/class card" if family == "unit" and level == "4" else ""
@@ -82,7 +88,7 @@ def expected_rows():
         for key in BUILDINGS:
             for state in STATES:
                 add(f"ART-B-{key}-{out}-{state}", "building", race, key, state,
-                    f"{TARGET}/buildings/{out}/{key}_{state}.webp", building_reference(ref, key, state),
+                    f"{TARGET}/buildings/{out}/{key}_{'t1' if state in {'t2', 't3'} and race in ACTIVE_RACES else state}.webp", building_reference(ref, key, state),
                     f"building:{key};race={race};state={state}")
         add(f"ART-H-ADVISOR-{out}", "hero", race, "advisor", "portrait",
             f"{TARGET}/heroes/advisor_{out}.webp", f"{REF}/{ref}/advisor.png", f"advisor:race={race}", "Советник")
@@ -146,6 +152,7 @@ def validate(rows, mode="manifest-only", root=ROOT):
     if set(ids) != set(expected) or len(ids) != len(set(ids)):
         errors.append("exact tuple coverage mismatch (missing, extra or duplicate IDs)")
     targets = set()
+    rows_by_id = {row["id"]: row for row in selected}
     provenance = (root / "docs/art/ASSET_PROVENANCE.md")
     provenance_text = provenance.read_text() if provenance.exists() else ""
     # Existing unitDefs are evidence only; no stats or roster entries are created.
@@ -163,6 +170,14 @@ def validate(rows, mode="manifest-only", root=ROOT):
             errors.append(f"{label}: entity_display_name missing")
         if row.get("status") not in STATUSES:
             errors.append(f"{label}: invalid status")
+        if row["scope"] == "ACTIVE" and row.get("status") == "DEFERRED":
+            errors.append(f"{label}: active row cannot be deferred")
+        if row["scope"] == "REUSED" and row.get("status") != "REUSED":
+            errors.append(f"{label}: reused visual must have REUSED status")
+        if row["scope"] == "REUSED":
+            source = rows_by_id.get(row.get("visual_reuse_of", ""))
+            if source is None or source.get("scope") != "ACTIVE" or source.get("level") != "t1":
+                errors.append(f"{label}: visual reuse source must be active tier one")
         target = root / row["target_path"]
         reference = root / row.get("reference_path", "")
         reference_root = root / (FACES if row.get("race_id") == "shared" and row["family"] == "hero" else REF)
@@ -175,9 +190,10 @@ def validate(rows, mode="manifest-only", root=ROOT):
         if not unresolved and not reference.is_file():
             errors.append(f"{label}: reference_path missing file")
         resolved = target.resolve()
-        if resolved in targets:
+        if resolved in targets and row["scope"] != "REUSED":
             errors.append(f"{label}: duplicate target path")
-        targets.add(resolved)
+        if row["scope"] != "REUSED":
+            targets.add(resolved)
         if row["family"] == "unit" and row.get("race_id") in RACES:
             definition = unit_defs.get((row.get("class_id"), row.get("level")))
             name = definition.get("names", {}).get(row["race_id"], {}).get("ru") if definition else None
@@ -188,15 +204,20 @@ def validate(rows, mode="manifest-only", root=ROOT):
         if mode == "manifest-only":
             continue
         if not target.is_file():
-            if mode == "strict" or row.get("status") in {"GENERATED_PROTOTYPE", "REVIEWED", "ACCEPTED", "INTEGRATED"}:
+            required = mode == "strict" and row["scope"] == "ACTIVE"
+            if required or row.get("status") in {"GENERATED_PROTOTYPE", "REVIEWED", "ACCEPTED", "INTEGRATED"}:
                 errors.append(f"{label}: missing output")
             continue
         errors.extend(f"{label}: {e}" for e in validate_image(row, target))
-        if row.get("status") in {"MISSING", "BLOCKED"}:
+        if row.get("status") in {"MISSING", "BLOCKED", "DEFERRED"}:
             errors.append(f"{label}: output exists without generated status")
-        if mode == "strict" and row.get("status") not in {"ACCEPTED", "INTEGRATED"}:
+        if mode == "strict" and row["scope"] == "ACTIVE" and row.get("status") not in {"ACCEPTED", "INTEGRATED"}:
             errors.append(f"{label}: not accepted")
-        if row.get("status") in {"ACCEPTED", "INTEGRATED"} or mode == "strict":
+        if mode == "strict" and row["scope"] == "REUSED":
+            source = rows_by_id.get(row["visual_reuse_of"])
+            if source is not None and source.get("status") not in {"ACCEPTED", "INTEGRATED"}:
+                errors.append(f"{label}: reused source is not accepted")
+        if row.get("status") in {"ACCEPTED", "INTEGRATED"} or (mode == "strict" and row["scope"] == "ACTIVE"):
             if row["target_path"] not in provenance_text:
                 errors.append(f"{label}: provenance missing target_path")
     return errors
@@ -213,9 +234,13 @@ def main():
     for error in errors:
         print(error, file=sys.stderr)
     selected = [x for x in rows if x["family"] in {"building", "unit", "hero"}]
-    missing = sum(not (ROOT / x["target_path"]).is_file() for x in selected)
-    blocked = sum(x.get("status") == "BLOCKED" for x in selected)
-    print(f"MyLands sprite audit ({args.mode}): {len(selected)} tuples; {missing} missing outputs; {blocked} blocked references; {len(errors)} errors.")
+    active = [x for x in selected if x.get("scope") == "ACTIVE"]
+    reused = [x for x in selected if x.get("scope") == "REUSED"]
+    deferred = [x for x in selected if x.get("scope") == "DEFERRED"]
+    active_missing = sum(not (ROOT / x["target_path"]).is_file() for x in active)
+    deferred_missing = sum(not (ROOT / x["target_path"]).is_file() for x in deferred)
+    blocked = sum(x.get("status") == "BLOCKED" for x in active)
+    print(f"MyLands sprite audit ({args.mode}): {len(selected)} inventory tuples; {len(active)} active ({active_missing} missing); {len(reused)} reused; {len(deferred)} deferred ({deferred_missing} missing); {blocked} active blocked references; {len(errors)} errors.")
     return bool(errors)
 
 

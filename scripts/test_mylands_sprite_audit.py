@@ -29,6 +29,22 @@ class SpriteAuditTests(unittest.TestCase):
         bad = self.rows[1:] + [self.rows[1]]
         self.check_bad(bad, 'coverage')
 
+    def test_active_scope_uses_four_playable_races_and_shared_content(self):
+        expected = audit.expected_rows()
+        active = [row for row in expected.values() if row['scope'] == 'ACTIVE']
+        self.assertEqual(audit.ACTIVE_RACES, {'knights', 'elves', 'demons', 'undead'})
+        self.assertEqual(len(active), 664)
+        reused = [row for row in expected.values() if row['scope'] == 'REUSED']
+        self.assertEqual(len(reused), 320)
+        self.assertTrue(all(row['visual_reuse_of'].endswith('-t1') for row in reused))
+        self.assertEqual(
+            {row['race_id'] for row in active if row['family'] == 'building'},
+            audit.ACTIVE_RACES,
+        )
+        self.assertTrue(all(row['scope'] == 'ACTIVE' for row in active if row['race_id'] in {'shared', 'ruinborn'}))
+        wizard_city = next(row for row in expected.values() if row['id'] == 'ART-B-City_hall-wizard-t1')
+        self.assertEqual(wizard_city['scope'], 'DEFERRED')
+
     def test_requires_exact_reference_path_and_roster_locator(self):
         row = next(x for x in self.rows if x['family'] == 'unit')
         for field in ('reference_path', 'reference_locator', 'entity_display_name', 'race_id', 'inherited_visual_reference'):
@@ -51,7 +67,8 @@ class SpriteAuditTests(unittest.TestCase):
 
     def test_rejects_duplicate_target_paths(self):
         bad = copy.deepcopy(self.rows)
-        bad[1]['target_path'] = bad[0]['target_path']
+        active = [row for row in bad if row['scope'] == 'ACTIVE']
+        active[1]['target_path'] = active[0]['target_path']
         self.check_bad(bad, 'duplicate target')
 
     def test_requires_14_shared_hero_gender_pairs_and_8_advisors(self):
@@ -94,13 +111,17 @@ class SpriteAuditTests(unittest.TestCase):
     def test_modes_preserve_missing_outputs_and_reject_blockers(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            rows = copy.deepcopy(self.rows)
             for reference_root in (audit.REF, audit.FACES):
                 link = root / reference_root
                 link.parent.mkdir(parents=True, exist_ok=True)
                 link.symlink_to(audit.ROOT / reference_root, target_is_directory=True)
-            self.assertEqual(audit.validate(self.rows, 'partial', root), [])
-            strict = audit.validate(self.rows, 'strict', root)
-            self.assertEqual(sum('missing output' in e for e in strict), 1916)
+            for row in rows:
+                if row.get('status') == 'GENERATED_PROTOTYPE':
+                    row['status'] = 'MISSING'
+            self.assertEqual(audit.validate(rows, 'partial', root), [])
+            strict = audit.validate(rows, 'strict', root)
+            self.assertEqual(sum('missing output' in e for e in strict), 664)
         bad = copy.deepcopy(self.rows)
         next(x for x in bad if x.get('class_id') == 'HIPPY')['status'] = 'ACCEPTED'
         self.check_bad(bad, 'unresolved reference must remain BLOCKED')

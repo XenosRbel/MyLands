@@ -26,14 +26,14 @@ Reference: the approved My Lands-inspired castle-screen screenshot.
 | 0 | Asset inventory, disallowed-art detector and policies | In progress |
 | 1 | Unique raster research icons and progression states | Implemented in code; final art acceptance pending |
 | 2 | Raster resource and top-HUD icon atlas | Implemented base; responsive and artistic review pending |
-| 3 | Raster bottom HUD, globe and command controls | Not started |
+| 3 | Raster bottom HUD, globe and command controls | In progress: generated dock frame and globe wired; screenshot and art-direction review pending |
 | 4 | Painted coherent city scene, not vector landscape | Not started |
 | 5 | Level-variant building portraits and footprints | Not started |
 | 6 | Painted queue cards and progress controls | Not started |
 | 7 | Hero, army and equipment layout and artwork | Not started |
 | 8 | World map terrain and neutral locations | Not started |
 | 9 | Game dialogs, market, reports, mail and diplomacy | Not started |
-| 10 | Replace all remaining unit and entity SVG art | Not started |
+| 10 | Replace all remaining unit and entity SVG art | Partial: 10 unit illustrations replaced with original WebP; neutral-site and emblem art remains |
 | 11 | Animations, optional audio and reduced motion | Not started |
 | 12 | Full desktop/mobile image comparison and review | Not started |
 
@@ -49,7 +49,7 @@ CI success alone is not visual acceptance.
 - SVG decoration: client/public/ui/medieval-corners.svg.
 - SVG textures: client/public/ui/parchment-grain.svg and dark-wood.svg.
 - SVG entry landscape: client/public/ui/realm-landscape.svg.
-- Ten SVG unit illustrations under packs/ashen-crowns/assets/units/.
+- Four SVG neutral-site illustrations under packs/ashen-crowns/assets/neutrals/.
 - Four SVG neutral-site illustrations under packs/ashen-crowns/assets/neutrals/.
 - Race and faction SVG emblems under packs/ashen-crowns/assets/emblems/.
 

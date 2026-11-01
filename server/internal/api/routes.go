@@ -255,6 +255,12 @@ func (s *Server) routes() {
 	}) (any, error) {
 		return ok(c.Abandon(req.X, req.Y))
 	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/territories/renew", func(c game.PCtx, r *http.Request, req struct {
+		X int `json:"x"`
+		Y int `json:"y"`
+	}) (any, error) {
+		return c.RenewEstate(req.X, req.Y)
+	})
 	playerCmd(s, "POST /api/v1/worlds/{wid}/alliances", func(c game.PCtx, r *http.Request, req struct {
 		Name        string `json:"name"`
 		Tag         string `json:"tag"`

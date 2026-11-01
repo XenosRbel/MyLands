@@ -31,6 +31,7 @@ func newEstateEnv(t *testing.T) *env {
 	m["estates"] = []pack.EstateDef{
 		{ID: "quarry", Kind: "mine", Resource: "wood", PerHour: map[string][]int64{"wood": {264}}, Cells: []int{0},
 			LifetimeDays: [2]int{15, 45}, Renewable: true, Tunnel: true, SiteWeight: 50, StartBuildings: map[string]int{"hall": 1}},
+		{ID: "lake", Kind: "lake", Resource: "gem", PerHour: map[string][]int64{"gem": {10}}, Cells: []int{4}, LifetimeDays: [2]int{7, 21}, SiteWeight: 30},
 		{ID: "pit", Kind: "pit", ResourcePool: []string{"wood", "gold"}, LevelWeights: []int{35, 25, 20, 12, 8},
 			PerHour: map[string][]int64{"wood": {1, 2, 3, 4, 5}, "gold": {1, 2, 3, 4, 5}}, Cells: []int{6, 8, 10, 12, 14},
 			LifetimeDays: [2]int{3, 60}, Renewable: true, Tunnel: true, SiteWeight: 50},

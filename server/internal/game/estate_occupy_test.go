@@ -12,8 +12,13 @@ import (
 // nearestEstate returns the live quarry estate closest to the city of p, skipping the given tiles.
 func (e *env) nearestEstate(p player, skip ...[2]int) (int, int) {
 	e.t.Helper()
+	return e.nearestEstateOf("quarry", p, skip...)
+}
+
+func (e *env) nearestEstateOf(kind string, p player, skip ...[2]int) (int, int) {
+	e.t.Helper()
 	ax, ay := e.location(p)
-	rows, err := e.s.DB.Query(ctx, `SELECT x, y FROM estates WHERE world_id=$1 AND status='active' AND kind='quarry' ORDER BY abs(x-$2)+abs(y-$3), x, y`, e.world, ax, ay)
+	rows, err := e.s.DB.Query(ctx, `SELECT x, y FROM estates WHERE world_id=$1 AND status='active' AND kind=$4 ORDER BY abs(x-$2)+abs(y-$3), x, y`, e.world, ax, ay, kind)
 	if err != nil {
 		e.t.Fatal(err)
 	}

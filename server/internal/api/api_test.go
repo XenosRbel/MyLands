@@ -347,6 +347,34 @@ func TestDeleteCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
 	}
 }
 
+func TestRenewEstateRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // no estates: the route still answers in a typed way
+	owner, _ := h.register("renew_api_owner")
+	intruder, _ := h.register("renew_api_intruder")
+	h.join(owner, "Renew Owner", "human")
+	h.join(intruder, "Renew Intruder", "human")
+	path := fmt.Sprintf("/api/v1/worlds/%d/territories/renew", h.world)
+	body := map[string]int{"x": 3, "y": 3}
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "renew-0001")
+	if first.Status != 422 || errCode(first) != "not_owner" {
+		t.Fatalf("a tile nobody owns: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "renew-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"x": 3, "y": 3, "extra": 1}, "renew-0002"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, "bad-token", body, "renew-0003"); r.Status != 401 {
+		t.Fatalf("no session: %d %s", r.Status, r.Raw)
+	}
+}
+
 // TestEndToEnd drives a complete session through HTTP using the original
 // Ashen Crowns pack and verifies resulting database state.
 func TestEndToEnd(t *testing.T) {

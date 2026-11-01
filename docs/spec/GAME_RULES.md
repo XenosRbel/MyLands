@@ -1230,5 +1230,13 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - A new tenure (occupy or capture) sets the stock to empty and the clock to now. Abandon and expiry end the estate stock with the tenure.
 - `Collect` on an estate tile moves the whole units to the chosen city with the ledger reason `estate_yield` (ref `estate:<id>`) and keeps the fraction. Storage caps apply as for any grant.
 - `Territories` shows the estate pending stock and its resource instead of the flat terrain yield.
-- A premium-kind resource (Lake, Grail) is refused with `premium_yield_unavailable` until the wallet credit is wired.
-- Not wired: wallet credit of pearls, renewal, building commands, tunnel, visibility.
+- A premium-kind resource (Lake, Grail) is credited to the wallet of the account, not to a city: `premium_ledger` reason `estate_yield`, ref `estate:<id>:<time>` (migration 0017, customer decision D-23, risk R-02 accepted). A collect with nothing accrued writes no row.
+- Not wired: building commands, tunnel, visibility.
+
+### R-EST-4 — Estate renewal (ML-M02, PROPOSED P-047)
+- `POST /api/v1/worlds/{wid}/territories/renew` with `{x, y}` (`RenewEstate`) adds `params.estates.renewal.days` days to the life of an owned renewable estate.
+- The price is `round(base × growth^renewals)` pearls: 200, 400, 800 in `packs/mylands`. `estates.renewals` belongs to the estate and a capture does not reset it.
+- The debit is a `premium_ledger` row with reason `service_spend` and ref `estate:<id>:renew:<n>`; the unique key (wallet, reason, ref) makes a repeat of the same tier fail. A balance below the price gives `insufficient_premium` and charges nothing.
+- The pending `estate_expire` event of the open tenure is cancelled and a new one is scheduled at the new time.
+- Refusals: `not_owner`, `not_an_estate` (ended or past its time), `not_renewable` (Salt Lake and Grail).
+- Ruin reward: `premium_ledger` reason `ruin_reward` (100 pearls, D-24) is reserved by migration 0017 and used by the Ruins card.

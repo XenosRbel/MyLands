@@ -29,6 +29,7 @@ S = [
 ("POST /api/v1/worlds/{wid}/heroes/{hid}/unequip","heroes","Unequip slot","user",True,{"slot":"string"}),
 ("GET /api/v1/worlds/{wid}/territories","territories","Owned territories with pending yield","user",False,None),
 ("POST /api/v1/worlds/{wid}/territories/abandon","territories","Abandon territory","user",True,{"x":"integer","y":"integer"}),
+("POST /api/v1/worlds/{wid}/territories/renew","territories","Renew an outer estate for pearls; the price doubles with every renewal","user",True,{"x":"integer","y":"integer"}),
 ("GET /api/v1/worlds/{wid}/reports","reports","Reports (cursor: before, limit)","user",False,None),
 ("GET /api/v1/worlds/{wid}/reports/{rid}","reports","Report detail (marks read)","user",False,None),
 ("GET /api/v1/worlds/{wid}/notifications","notifications","Notifications (after, limit) + unread count","user",False,None),

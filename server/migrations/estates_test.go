@@ -62,3 +62,22 @@ func TestEstateBuildingConstraints(t *testing.T) {
 	wantCode(t, "23514", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,1,'Bad Id',1)`, est)
 	wantCode(t, "23503", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES (0,0,'mine_iron',1)`)
 }
+
+// 0017 (D-23, D-24): the game credits pearls for estates and Ruins; only credits may use those reasons.
+func TestPremiumLedgerPlayReasons(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "pl1")
+	w := newWallet(t, db, s)
+	ins := `INSERT INTO premium_ledger(wallet_id,delta,reason,ref) VALUES ($1,$2,$3,$4)`
+	mustExec(t, db, ins, w, 10, "estate_yield", "estate:1:a")
+	mustExec(t, db, ins, w, 100, "ruin_reward", "mission:9")
+	wantCode(t, "23505", db, ins, w, 10, "estate_yield", "estate:1:a") // the same credit twice
+	wantCode(t, "23514", db, ins, w, -1, "estate_yield", "estate:1:b") // a credit reason cannot spend
+	wantCode(t, "23514", db, ins, w, -5, "ruin_reward", "mission:10")
+	wantCode(t, "23514", db, ins, w, 5, "bonus", "x") // an unknown reason
+	mustExec(t, db, ins, w, -50, "service_spend", "estate:1:renew:1")
+	var bal int64
+	if err := db.QueryRow(ctx, `SELECT balance FROM premium_wallets WHERE id=$1`, w).Scan(&bal); err != nil || bal != 60 {
+		t.Fatalf("balance %d %v, want 60", bal, err)
+	}
+}

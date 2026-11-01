@@ -98,12 +98,42 @@ func (v *validator) cityLayout() {
 			v.errf("params.cityLayout.fieldLevelWeights: need %d non-negative weights with a positive sum", len(l.MaxByLevel))
 		}
 	}
+	v.cellKinds("cellKinds", l.CellKinds, l.StartCells)
+	v.cellKinds("capitalCellKinds", l.CapitalCellKinds, l.CapitalCells)
+	for _, b := range sortedKeys(l.DepositBuildings) {
+		if !v.is("building", b) {
+			v.errf("params.cityLayout.depositBuildings: unknown building %q", b)
+		}
+		if r := l.DepositBuildings[b]; !v.isResource(r) {
+			v.errf("params.cityLayout.depositBuildings: unknown resource %q", r)
+		}
+	}
+	if l.DepositFreeTech != "" && !v.is("tech", l.DepositFreeTech) {
+		v.errf("params.cityLayout.depositFreeTech: unknown tech %q", l.DepositFreeTech)
+	}
 	for _, r := range sortedKeys(l.ExpandCost) {
 		if !v.isResource(r) {
 			v.errf("params.cityLayout.expandCost: unknown resource %q", r)
 		} else if l.ExpandCost[r] <= 0 {
 			v.errf("params.cityLayout.expandCost.%s: must be positive", r)
 		}
+	}
+}
+
+// cellKinds checks quotas of deposit and dead cells: known kinds, no negative number, total within the cells.
+func (v *validator) cellKinds(name string, kinds map[string]int, cells int) {
+	total := 0
+	for _, k := range sortedKeys(kinds) {
+		if k != "dead" && !v.isResource(k) {
+			v.errf("params.cityLayout.%s: unknown kind %q", name, k)
+		}
+		if kinds[k] < 0 {
+			v.errf("params.cityLayout.%s.%s: must not be negative", name, k)
+		}
+		total += kinds[k]
+	}
+	if total > cells {
+		v.errf("params.cityLayout.%s: %d special cells do not fit into %d cells", name, total, cells)
 	}
 }
 

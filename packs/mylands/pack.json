@@ -54,6 +54,24 @@
    ],
    "expandCost": {
     "science": 25000
+   },
+   "cellKinds": {
+    "stone": 1,
+    "grain": 1,
+    "iron": 1,
+    "dead": 2
+   },
+   "capitalCellKinds": {
+    "stone": 1,
+    "grain": 1,
+    "iron": 1,
+    "dead": 4
+   },
+   "depositBuildings": {
+    "mine_stone": "stone",
+    "windmill": "grain",
+    "mine_iron": "iron",
+    "mine_gold": "gold"
    }
   },
   "burnPct": 10,

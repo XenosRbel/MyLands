@@ -33,6 +33,8 @@ func withMyLands(t *testing.T) *Pack {
 	p.Params.CityLayout = &CityLayout{
 		StartCells: 22, CapitalCells: 51, MaxByLevel: []int{22, 27, 33, 38, 43}, ExtraCities: 7,
 		LevelBuilding: "hall", FieldLevelWeights: []int{20, 30, 25, 15, 10}, ExpandCost: map[string]int64{"gold": 25000},
+		CellKinds: map[string]int{"gold": 1, "food": 1, "dead": 2}, CapitalCellKinds: map[string]int{"gold": 1, "dead": 4},
+		DepositBuildings: map[string]string{"lumber": "gold"},
 	}
 	p.Estates = []EstateDef{
 		{ID: "quarry", Kind: "mine", Resource: "wood", PerHour: map[string][]int64{"wood": {264}}, Cells: []int{0},
@@ -97,6 +99,13 @@ func TestMyLandsErrors(t *testing.T) {
 		{"field weights negative", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{-1, 1, 1, 1, 1} }, "fieldLevelWeights"},
 		{"expand cost unknown resource", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"mana": 1} }, `expandCost: unknown resource "mana"`},
 		{"expand cost not positive", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"gold": 0} }, "expandCost"},
+		{"cell kinds unknown", func(p *Pack) { p.Params.CityLayout.CellKinds["mana"] = 1 }, `cellKinds: unknown kind "mana"`},
+		{"cell kinds negative", func(p *Pack) { p.Params.CityLayout.CellKinds["dead"] = -1 }, "cellKinds"},
+		{"cell kinds too many", func(p *Pack) { p.Params.CityLayout.CellKinds["dead"] = 30 }, "cellKinds"},
+		{"capital kinds too many", func(p *Pack) { p.Params.CityLayout.CapitalCellKinds["dead"] = 60 }, "capitalCellKinds"},
+		{"deposit building unknown", func(p *Pack) { p.Params.CityLayout.DepositBuildings["nope"] = "gold" }, `depositBuildings: unknown building "nope"`},
+		{"deposit resource unknown", func(p *Pack) { p.Params.CityLayout.DepositBuildings["lumber"] = "mana" }, `depositBuildings: unknown resource "mana"`},
+		{"deposit free tech unknown", func(p *Pack) { p.Params.CityLayout.DepositFreeTech = "nope" }, `depositFreeTech: unknown tech "nope"`},
 		{"estate dup id", func(p *Pack) { p.Estates[1].ID = "quarry" }, "duplicate id"},
 		{"estate kind", func(p *Pack) { p.Estates[0].Kind = "castle" }, "kind"},
 		{"estate no resource", func(p *Pack) { p.Estates[0].Resource = "" }, "resource"},

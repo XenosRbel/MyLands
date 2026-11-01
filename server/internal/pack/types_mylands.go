@@ -167,6 +167,15 @@ type CityLayout struct {
 	FieldLevelWeights []int `json:"fieldLevelWeights,omitempty"`
 	// ExpandCost is the stock paid for one cell of expansion, per resource (source: 25000 science).
 	ExpandCost map[string]int64 `json:"expandCost,omitempty"`
+	// CellKinds and CapitalCellKinds set how many cells of a new city or of the capital hold a deposit of a
+	// resource or are dead (the key "dead"), PROPOSED P-058. Villages have their own quotas.
+	CellKinds        map[string]int `json:"cellKinds,omitempty"`
+	CapitalCellKinds map[string]int `json:"capitalCellKinds,omitempty"`
+	// DepositBuildings maps a building to the deposit it needs; it stands only on a free cell with that
+	// deposit (PROPOSED P-061, source: quarry, mill, ore mine and gold mine).
+	DepositBuildings map[string]string `json:"depositBuildings,omitempty"`
+	// DepositFreeTech is the science that lifts the deposit rule (source: Land arrangement). Empty: nobody has it.
+	DepositFreeTech string `json:"depositFreeTech,omitempty"`
 }
 
 // EstateKinds are the kinds of outer estate (GAME_RULES R-EST). Mines are Quarry, Adit and Gold vein.

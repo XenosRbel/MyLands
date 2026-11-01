@@ -619,7 +619,13 @@ def build():
                    "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7,
                                   # PROPOSED P-005, P-009, P-011: level building, field level weights, cost of one cell
                                   "levelBuilding": "city_hall", "fieldLevelWeights": [20, 30, 25, 15, 10],
-                                  "expandCost": {"science": 25000}},
+                                  "expandCost": {"science": 25000},
+                                  # PROPOSED P-058, P-061: deposit and dead cells (customer chose variant A: stone, grain
+                                  # and iron deposits inside the walls), and the buildings that need a deposit
+                                  "cellKinds": {"stone": 1, "grain": 1, "iron": 1, "dead": 2},
+                                  "capitalCellKinds": {"stone": 1, "grain": 1, "iron": 1, "dead": 4},
+                                  "depositBuildings": {"mine_stone": "stone", "windmill": "grain",
+                                                       "mine_iron": "iron", "mine_gold": "gold"}},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
                    # PROPOSED P-042, P-043: estates only, one per city_hall level, no flat tile yield
                    "territoryCapBuilding": "city_hall", "territoriesPerLevel": 1,

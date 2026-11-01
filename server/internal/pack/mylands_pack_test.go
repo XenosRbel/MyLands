@@ -409,3 +409,25 @@ func TestMyLandsBuildTimesFollowTheCost(t *testing.T) {
 		t.Fatalf("only %d timed levels", timed)
 	}
 }
+
+// ML-M01 (P-058, P-061): quotas of deposit and dead cells and the deposit rule of the mines.
+func TestMyLandsCellKinds(t *testing.T) {
+	l := loadMyLands(t).Params.CityLayout
+	want := map[string]int{"stone": 1, "grain": 1, "iron": 1, "dead": 2}
+	for k, n := range want {
+		if l.CellKinds[k] != n {
+			t.Fatalf("cellKinds %v", l.CellKinds)
+		}
+	}
+	if l.CapitalCellKinds["dead"] != 4 || l.CapitalCellKinds["stone"] != 1 {
+		t.Fatalf("capitalCellKinds %v", l.CapitalCellKinds)
+	}
+	for b, r := range map[string]string{"mine_stone": "stone", "windmill": "grain", "mine_iron": "iron", "mine_gold": "gold"} {
+		if l.DepositBuildings[b] != r {
+			t.Fatalf("depositBuildings %v", l.DepositBuildings)
+		}
+	}
+	if l.DepositFreeTech != "" {
+		t.Fatalf("depositFreeTech %q: no science exists yet", l.DepositFreeTech)
+	}
+}

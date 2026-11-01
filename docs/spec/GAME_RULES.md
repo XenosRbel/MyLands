@@ -1029,6 +1029,23 @@ Progress is retroactive: stats from before unlocking count.
 - No profile name is read by the engine.
 - Not wired: research time, `internal/sim`, and any parameter not named above.
 
+### R-PAY-1..8 — Pearl wallet, paid services, mock payments (ML-M15, ML-M16)
+Code: `server/internal/game/wallet.go`, `wallet_payments.go`. Status of all values: `PROPOSED`.
+- R-PAY-1: The wallet belongs to the account on one world. Its balance changes only through `premium_ledger`.
+- R-PAY-1: A service price and duration come from the pack level. A level with `priceUnknown` or `durationUnknown` is refused (`price_unknown`, `duration_unknown`). The engine never substitutes a value.
+- R-PAY-2: With `renewal: upgrade_replaces`, a weaker level cannot extend or replace an active stronger level (`weaker_level`).
+- R-PAY-2: The same level extends the active instance by one duration. A stronger level sets the old instance to `replaced` without refund.
+- R-PAY-3: One active instance per player and service group. Another service of the same group is refused (`service_group_busy`).
+- R-PAY-4: Each instance schedules a `service_expire` game event. The handler sets `expired` only while the instance is active and due.
+- R-PAY-5: After an instance ends, the same service waits `cooldownMonths` of the ended level (`service_cooldown`).
+- R-PAY-6: A service with `forbiddenUnderSiege: true` is refused while an open attack targets a city or tile of the player (`service_forbidden_under_siege`).
+- R-PAY-7: A service with `attackLockoutSeconds` is refused if an attack by or on the player arrives within that time (`attack_lockout`). The reading "forbidden N hours before an attack" is PROPOSED.
+- R-PAY-8: Payments use the `mock` provider only. The server makes no outbound call. Every order carries `provider: "mock"` and `currency: "MOCK"`.
+- R-PAY-8: An order is confirmed with the test token `mock-confirm` or failed with `mock-decline`. Any other token is refused.
+- R-PAY-8: Confirm moves `pending -> confirmed` with a guarded update. Only the winner writes the `purchase` ledger row, so the wallet is credited once. A repeat returns the same order.
+- R-PAY-8: The `mock_*` package sizes are a test fixture. They are not a price list.
+- Not wired: order expiry or cancel, gifting, auctions, pearl income sources, effects of purchased services on gameplay.
+
 ---
 
 ## 19. Anti-exploit rules

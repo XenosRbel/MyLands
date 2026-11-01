@@ -803,6 +803,144 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/wallet:
+    get:
+      tags: [wallet]
+      summary: "Pearl wallet balance and recent mock payments (provider is always mock)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/services:
+    get:
+      tags: [wallet]
+      summary: "Paid service catalog from the pack and active services"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/services/order:
+    post:
+      tags: [wallet]
+      summary: "Order a service level with pearls (unknown price refused, weaker level cannot replace stronger)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [service, level]
+              properties:
+                service: {type: string}
+                level: {type: integer}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/payments:
+    post:
+      tags: [wallet]
+      summary: "Create a MOCK payment order (no real provider; Idempotency-Key becomes the order key)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [package]
+              properties:
+                package: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/payments/{pid}/confirm:
+    post:
+      tags: [wallet]
+      summary: "Confirm or decline a MOCK payment with a test token; credits pearls once"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - {name: pid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
   /api/v1/worlds/{wid}/notifications/read:
     post:
       tags: [notifications]

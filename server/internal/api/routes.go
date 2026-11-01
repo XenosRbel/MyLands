@@ -328,6 +328,29 @@ func (s *Server) routes() {
 	}) (any, error) {
 		return ok(c.MarkNotificationsRead(req.UpTo))
 	})
+	// --- pearl wallet, services, mock payments (ML-M15, ML-M16) ---
+	s.playerRead("GET /api/v1/worlds/{wid}/wallet", func(c game.PCtx, r *http.Request) (any, error) { return c.Wallet() })
+	s.playerRead("GET /api/v1/worlds/{wid}/services", func(c game.PCtx, r *http.Request) (any, error) { return c.Services() })
+	playerCmd(s, "POST /api/v1/worlds/{wid}/services/order", func(c game.PCtx, r *http.Request, req struct {
+		Service string `json:"service"`
+		Level   int    `json:"level"`
+	}) (any, error) {
+		return c.OrderService(req.Service, req.Level)
+	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/payments", func(c game.PCtx, r *http.Request, req struct {
+		Package string `json:"package"`
+	}) (any, error) {
+		return c.CreatePayment(r.Header.Get("Idempotency-Key"), req.Package)
+	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/payments/{pid}/confirm", func(c game.PCtx, r *http.Request, req struct {
+		Token string `json:"token"`
+	}) (any, error) {
+		id, err := pathID(r, "pid")
+		if err != nil {
+			return nil, err
+		}
+		return c.ConfirmPayment(id, req.Token)
+	})
 	_ = idReq{}
 
 	// --- city-scoped ---

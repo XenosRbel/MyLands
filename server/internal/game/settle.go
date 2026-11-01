@@ -429,6 +429,8 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.missionReturn(ref)
 	case "delivery":
 		return c.deliver(ref)
+	case "service_expire":
+		return c.expireService(ref)
 	}
 	return fmt.Errorf("unknown event kind %q", kind)
 }

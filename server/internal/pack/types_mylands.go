@@ -126,6 +126,9 @@ type Service struct {
 	// Renewal is the stacking rule. Levels run from weakest to strongest.
 	Renewal string         `json:"renewal,omitempty"`
 	Levels  []ServiceLevel `json:"levels"`
+	// ForbiddenUnderSiege: the engine refuses to order this (instant) service while an
+	// attack on the player is open. Optional; absent means allowed (GAME_RULES R-PAY-6).
+	ForbiddenUnderSiege bool `json:"forbiddenUnderSiege,omitempty"`
 }
 
 // RenewalUpgradeReplaces: an active stronger level cannot be extended by a weaker one;

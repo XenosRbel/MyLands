@@ -1223,4 +1223,12 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - Defeated garrisons of an estate leave through `escapeHome` (outcome `defeated`): no bonuses, combat minimum, not recallable. The home position is read from the database, because the garrison belongs to another player.
 - A city is never captured: the attack plunders only (`TestCityCannotBeCaptured`).
 - Abandon of an estate (PROPOSED P-046, P-054): refused with `estate_has_missions` while the owner has `outbound` missions targeting the tile. Otherwise the tile is freed, the tenure ends with the reason `abandoned` and the own garrison leaves through `escapeHome` (outcome `abandoned`, not recallable). The estate stays live and can be taken again until it expires. Abandon of a plain territory keeps the old `sendBack`.
-- Not wired: stock and collect, renewal, building commands, tunnel, visibility.
+
+### R-EST-3 — Estate stock and collect (ML-M02, PROPOSED P-037, P-055)
+- An owned estate produces `perHour[resource][level-1]` whole units per hour. The stock lives in `estates.stock` (milli units) with its own clock `stock_updated_at`.
+- The stock accrues lazily when it is read or collected: `stored + perHour × 1000 × hours × worldSpeed`, with hours counted up to `expires_at`, capped at `territoryYieldCapHours` of production.
+- A new tenure (occupy or capture) sets the stock to empty and the clock to now. Abandon and expiry end the estate stock with the tenure.
+- `Collect` on an estate tile moves the whole units to the chosen city with the ledger reason `estate_yield` (ref `estate:<id>`) and keeps the fraction. Storage caps apply as for any grant.
+- `Territories` shows the estate pending stock and its resource instead of the flat terrain yield.
+- A premium-kind resource (Lake, Grail) is refused with `premium_yield_unavailable` until the wallet credit is wired.
+- Not wired: wallet credit of pearls, renewal, building commands, tunnel, visibility.

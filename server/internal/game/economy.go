@@ -425,6 +425,11 @@ func (c *pctx) Territories() ([]Territory, error) {
 	}
 	rows.Close()
 	for i := range out {
+		if pend, res, ok, err := c.estatePending(out[i].X, out[i].Y); err != nil {
+			return nil, err
+		} else if ok { // an outer estate produces from its own stock, not from the terrain
+			out[i].Pending, out[i].Resource = pend, res
+		}
 		st, err := c.stationedAtTile(out[i].X, out[i].Y, false)
 		if err != nil {
 			return nil, err
@@ -450,6 +455,11 @@ func (c *pctx) Collect(ci *City, x, y int) (pack.Amounts, error) {
 	}
 	if t.Owner == nil || *t.Owner != c.pl.ID {
 		return nil, rule("not_owner", "you do not own this territory")
+	}
+	if isEstate, err := c.isEstateTile(x, y); err != nil {
+		return nil, err
+	} else if isEstate {
+		return c.collectEstate(ci, x, y)
 	}
 	y0 := c.territoryYield(t.Terrain, t.YieldAt)
 	if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET yield_collected_at=$4 WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, x, y, c.now); err != nil {

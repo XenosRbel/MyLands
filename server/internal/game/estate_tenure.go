@@ -49,6 +49,9 @@ func (c *pctx) openTenure(est *estateRow, playerID int64) error {
 	if err := c.tx.QueryRow(c.ctx, `INSERT INTO estate_tenures(estate_id, player_id, started_at) VALUES ($1,$2,$3) RETURNING id`, est.ID, playerID, c.now).Scan(&id); err != nil {
 		return err
 	}
+	if _, err := c.tx.Exec(c.ctx, `UPDATE estates SET stock='{}', stock_updated_at=$2 WHERE id=$1`, est.ID, c.now); err != nil {
+		return err
+	}
 	return schedule(c.ctx, c.tx, c.pl.WorldID, playerID, "estate_expire", id, est.ExpiresAt)
 }
 

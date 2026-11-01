@@ -1177,7 +1177,7 @@ func (c *pctx) settle(m *Mission, t *tileInfo, outbound time.Duration) error {
 		name = name[:24]
 	}
 	ci := &City{PlayerID: c.pl.ID, Name: name, X: t.X, Y: t.Y, Res: res, Pop: c.p.Start.Population / 2, UpdatedAt: c.now,
-		Buildings: buildings, Units: map[string]int64{}, Carry: map[string]float64{}}
+		Buildings: buildings, Units: map[string]int64{}, Carry: map[string]float64{}, GateState: "closed"}
 	for u, n := range m.Units {
 		ci.Units[u] = n
 	}

@@ -10,3 +10,20 @@
 The same archive contains `MyLands_Visual_Reference_v0.1/`: notes and **links** to public screenshots of My Lands used only to study information hierarchy and layout. No image of the original game is stored in the repository or used by the game.
 
 This record is not a legal opinion. Before commercial release, confirm the image-generation tool's current terms and the requirements of each store (Yandex Games, Google Play).
+
+## My Lands modernization: original pilot assets
+
+| Asset | Source | Date | Tool | Status |
+|---|---|---|---|---|
+| `docs/modernization/previews/knight-city-hall-pilot.png` | New original architecture; no source-game image supplied | 2026-11-01 | Built-in `image_gen.imagegen` | PROTOTYPE_NOT_APPROVED; not integrated into a Game Pack |
+| `docs/modernization/previews/wood-icon-pilot.png` | New original resource illustration; no source-game image supplied | 2026-11-01 | Built-in `image_gen.imagegen` | PROTOTYPE_NOT_APPROVED; not integrated into a Game Pack |
+| `docs/modernization/previews/knight-wall-segment-pilot.png` | New original modular wall segment; town-hall pilot used only as a style reference | 2026-11-01 | Built-in `image_gen.imagegen` | PROTOTYPE_NOT_APPROVED; not integrated into a Game Pack |
+| `docs/modernization/previews/knight-gate-closed-pilot.png` | New original closed gate; town-hall and wall pilots used only as style references | 2026-11-01 | Built-in `image_gen.imagegen` | PROTOTYPE_NOT_APPROVED; not integrated into a Game Pack |
+| `docs/modernization/previews/knight-gate-open-pilot.png` | State edit of the new original closed gate; source-game imagery not supplied | 2026-11-01 | Built-in `image_gen.imagegen` | PROTOTYPE_NOT_APPROVED; not integrated into a Game Pack |
+| `packs/mylands/assets/terrain/wall_knight.webp` | 512×256 runtime export from the original wall pilot | 2026-11-01 | ImageMagick WebP export | Integrated demonstration asset; production art approval pending |
+| `packs/mylands/assets/terrain/gate_knight_closed.webp` | 512×256 runtime export from the original closed-gate pilot | 2026-11-01 | ImageMagick WebP export | Integrated demonstration asset; production art approval pending |
+| `packs/mylands/assets/terrain/gate_knight_open.webp` | 512×256 runtime export from the original open-gate pilot | 2026-11-01 | ImageMagick WebP export | Integrated demonstration asset; production art approval pending |
+
+Exact prompts: [PROMPTS.md](../modernization/previews/PROMPTS.md).
+SHA-256, source sizes and measured alpha ranges: [provenance.json](../modernization/previews/provenance.json).
+These images are demonstration prototypes, not copies of My Lands sprites or approved production exports.

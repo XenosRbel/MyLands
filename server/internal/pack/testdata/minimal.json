@@ -8,7 +8,8 @@
   "theme": {"palette": {"bg": "#101010", "surface": "#202020", "text": "#ffffff", "muted": "#999999", "accent": "#ffaa00", "danger": "#ff0000", "ok": "#00ff00"}, "assetsLicense": "test"},
   "params": {"foodResource": "food", "economyTickSeconds": 600, "mapWidth": 16, "mapHeight": 16,
     "heroBuilding": "hall", "heroHireCost": {"gold": 10}, "settlerUnit": "settler", "cityCapBuilding": "hall", "territoryCapBuilding": "hall",
-    "exchangeRates": {"wood": 1, "food": 1, "gold": 4}},
+    "exchangeRates": {"wood": 1, "food": 1, "gold": 4},
+    "gate": {"openSeconds": 300, "closeSeconds": 360, "closeSecondsByRace": {"human": 120}}},
   "resources": [
     {"id": "wood", "name": {"en": "Wood"}, "kind": "basic", "capped": true, "tradable": true, "lootable": true, "baseStorage": 1000},
     {"id": "food", "name": {"en": "Food"}, "kind": "food", "capped": true, "tradable": true, "lootable": true, "baseStorage": 1000},

@@ -169,6 +169,12 @@ func TestValidationErrors(t *testing.T) {
 		{"food resource", func(p *Pack) { p.Params.FoodResource = "bread" }, "foodResource"},
 		{"tick alignment", func(p *Pack) { p.Params.EconomyTickSeconds = 700 }, "divide 86400"},
 		{"screen", func(p *Pack) { p.UI.Screens = append(p.UI.Screens, "casino") }, "unknown screen"},
+		{"gate art unknown race", func(p *Pack) {
+			p.UI.CityGateArt = map[string]CityGateArt{"orcs": {Wall: "terrain/wall.webp", Closed: "terrain/closed.webp", Open: "terrain/open.webp"}}
+		}, `ui.cityGateArt: unknown race "orcs"`},
+		{"gate art path traversal", func(p *Pack) {
+			p.UI.CityGateArt = map[string]CityGateArt{"human": {Wall: "../../wall.webp", Closed: "terrain/closed.webp", Open: "terrain/open.webp"}}
+		}, "must be relative"},
 		{"format version", func(p *Pack) { p.FormatVersion = 99 }, "formatVersion"},
 		{"migration target", func(p *Pack) {
 			p.Migrations = []Migration{{FromVersion: "0.9.0", Renames: map[string]string{"old": "missing"}}}
@@ -200,6 +206,13 @@ func TestShippedPacks(t *testing.T) {
 					}
 					if _, err := os.Stat(filepath.Join(filepath.Dir(d), "assets", rel)); err != nil {
 						t.Errorf("asset for %s missing: %s", id, rel)
+					}
+				}
+			}
+			for race, art := range l.UI.CityGateArt {
+				for state, rel := range map[string]string{"wall": art.Wall, "closed": art.Closed, "open": art.Open} {
+					if _, err := os.Stat(filepath.Join(filepath.Dir(d), "assets", rel)); err != nil {
+						t.Errorf("gate asset for %s/%s missing: %s", race, state, rel)
 					}
 				}
 			}

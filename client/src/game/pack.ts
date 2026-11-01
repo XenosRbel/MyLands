@@ -72,6 +72,11 @@ export interface PackQuest extends Named {
   hint?: Loc;
   goal: { type: string; id?: string; amount: number };
 }
+export interface CityGateArt {
+  wall: string;
+  closed: string;
+  open: string;
+}
 export interface Pack {
   id: string;
   version: string;
@@ -95,8 +100,17 @@ export interface Pack {
   terrains: (Named & { color: string; passable: boolean; resource?: string })[];
   neutrals: PackNeutral[];
   quests: PackQuest[];
-  ui: { screens: string[]; cityLayout?: Record<string, [number, number]> };
+  ui: { screens: string[]; cityLayout?: Record<string, [number, number]>; cityGateArt?: Record<string, CityGateArt> };
   strings?: Record<string, Loc>;
+}
+
+export type GateState = "closed" | "opening" | "open" | "closing";
+
+/** Selects the visible leaf without hard-coding races or asset paths in the engine. */
+export function gateArtPath(pack: Pack, race: string, state: GateState): string | null {
+  const art = pack.ui.cityGateArt?.[race];
+  if (!art) return null;
+  return state === "open" || state === "closing" ? art.open : art.closed;
 }
 
 export class PackIndex {

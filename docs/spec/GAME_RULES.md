@@ -804,6 +804,18 @@ See R-MSN-7. The capital is the city created at join (`is_capital`). Rewards and
 - Initial state comes from `start`: resources, buildings with their levels, units, population.
 - **Status:** PROPOSED.
 
+### R-CITY-4 — City gates
+- A pack may omit `params.gate`. Such worlds have no gate command or gate view.
+- A configured city starts with `closed` gates.
+- An opening command sets `opening` and schedules one `gate` event.
+- A closing command sets `closing` and schedules one `gate` event.
+- `openSeconds` defines opening duration before world-speed scaling.
+- `closeSecondsByRace` overrides `closeSeconds` before world-speed scaling.
+- Another command during a transition returns `gate_transition_in_progress`.
+- The event changes `opening` to `open` or `closing` to `closed`.
+- Reprocessing a completed event does not change the city.
+- **Status:** ADAPTED from WLD-010. Science activation remains unavailable.
+
 ---
 
 ## 14. Heroes

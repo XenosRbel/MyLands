@@ -66,6 +66,12 @@ type CityView struct {
 	Away       map[string]int64   `json:"unitsAway"`
 	Foreign    []StationedGroup   `json:"foreignTroops"`
 	Mods       map[string]float64 `json:"modifiers"`
+	Gate       *GateView          `json:"gate,omitempty"`
+}
+
+type GateView struct {
+	State     string     `json:"state"`
+	ChangesAt *time.Time `json:"changesAt,omitempty"`
 }
 
 type StationedGroup struct {
@@ -235,6 +241,9 @@ func (c *pctx) exclusiveTaken(t *pack.Tech, jobs []Job) string {
 func (c *pctx) View(ci *City) (*CityView, error) {
 	v := &CityView{City: ci, Resources: rules.Whole(ci.Res), Rates: c.rates(ci), ServerTime: c.now,
 		Queues: map[string][]Job{}, Away: map[string]int64{}, Mods: c.cityMods(ci).Snapshot()}
+	if c.p.Params.Gate != nil {
+		v.Gate = gateView(ci)
+	}
 	for _, k := range []string{"build", "research", "train"} {
 		j, err := c.openJobs(ci.ID, k)
 		if err != nil {
@@ -294,6 +303,60 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 	rows.Close()
 	v.Foreign, err = stationedAtCity(c, ci.ID)
 	return v, err
+}
+
+func gateView(ci *City) *GateView {
+	return &GateView{State: ci.GateState, ChangesAt: ci.GateChangesAt}
+}
+
+// SetGate starts one configured transition while the owning player and city
+// are locked and settled (GAME_RULES R-CITY-4, R-TIME-1, R-TIME-4).
+func (c *pctx) SetGate(ci *City, open bool) (*GateView, error) {
+	ruleset := c.p.Params.Gate
+	if ruleset == nil {
+		return nil, rule("gate_not_available", "this world has no city gates")
+	}
+	if ci.GateState == "opening" || ci.GateState == "closing" {
+		return nil, conflict("gate_transition_in_progress", "gate transition is already in progress")
+	}
+	target, transition := "closed", "closing"
+	seconds := ruleset.CloseSeconds
+	if raceSeconds := ruleset.CloseSecondsByRace[c.pl.Race]; raceSeconds > 0 {
+		seconds = raceSeconds
+	}
+	if open {
+		target, transition = "open", "opening"
+		seconds = ruleset.OpenSeconds
+	}
+	if ci.GateState == target {
+		return nil, conflict("gate_already_in_state", "gate is already %s", target)
+	}
+	duration := rules.DurationAt(pack.Duration{BaseSeconds: seconds, Growth: 1}, 1, 1, c.worldSpeed())
+	due := c.now.Add(time.Duration(duration) * time.Second)
+	ci.GateState = transition
+	ci.GateChangesAt = &due
+	if err := schedule(c.ctx, c.tx, c.pl.WorldID, c.pl.ID, "gate", ci.ID, due); err != nil {
+		return nil, err
+	}
+	return gateView(ci), nil
+}
+
+// completeGate applies the idempotent scheduled transition (GAME_RULES R-CITY-4).
+func (c *pctx) completeGate(cityID int64) error {
+	ci := c.city(cityID)
+	if ci == nil {
+		return nil
+	}
+	switch ci.GateState {
+	case "opening":
+		ci.GateState = "open"
+	case "closing":
+		ci.GateState = "closed"
+	default:
+		return nil
+	}
+	ci.GateChangesAt = nil
+	return nil
 }
 
 func stationedAtCity(c *pctx, cityID int64) ([]StationedGroup, error) {

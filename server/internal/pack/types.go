@@ -146,6 +146,8 @@ type Params struct {
 	CityLayout *CityLayout `json:"cityLayout,omitempty"`
 	// Combat enables the ML-M07 combat model (fortification phase, caps, pursuit). nil = legacy rules.Resolve.
 	Combat *CombatRules `json:"combat,omitempty"`
+	// Gate enables server-authoritative city gate transitions. nil preserves legacy packs.
+	Gate *GateRules `json:"gate,omitempty"`
 }
 
 // CombatRules configures the ML-M07 combat model (GAME_RULES R-CMB-11..16).
@@ -164,6 +166,14 @@ type CombatRules struct {
 	FortBuilding          string                        `json:"fortBuilding,omitempty"`
 	FortKills             []int64                       `json:"fortKills,omitempty"`        // by fortification level 1..N
 	FortDefenseBonus      []float64                     `json:"fortDefenseBonus,omitempty"` // garrison defence points by level
+}
+
+// GateRules configures verified gate transition durations in seconds before
+// world-speed scaling. A race entry overrides the default closing duration.
+type GateRules struct {
+	OpenSeconds        int            `json:"openSeconds"`
+	CloseSeconds       int            `json:"closeSeconds"`
+	CloseSecondsByRace map[string]int `json:"closeSecondsByRace,omitempty"`
 }
 
 // Defaults returns engine default parameters.
@@ -415,6 +425,14 @@ type UIConfig struct {
 	Screens []string `json:"screens"`
 	// Optional per-building plot positions for the city view (0..100 %).
 	CityLayout map[string][2]int `json:"cityLayout,omitempty"`
+	// Optional original wall and gate art selected by player race.
+	CityGateArt map[string]CityGateArt `json:"cityGateArt,omitempty"`
+}
+
+type CityGateArt struct {
+	Wall   string `json:"wall"`
+	Closed string `json:"closed"`
+	Open   string `json:"open"`
 }
 
 type Migration struct {

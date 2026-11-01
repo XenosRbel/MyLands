@@ -565,7 +565,7 @@ def build():
     return {
         "formatVersion": 1,
         "id": "mylands",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "meta": {
             "title": {"ru": "My Lands"},
             "description": {"ru": "Игровые данные My Lands, перенесённые из таблиц энциклопедии ru.mlgame.org/wiki-ru. Пак содержит только данные."},
@@ -577,12 +577,13 @@ def build():
         "theme": {
             "palette": {"bg": "#14110f", "surface": "#221d19", "text": "#f1e8d8", "muted": "#9a8f80",
                         "accent": "#d9a441", "danger": "#c0392b", "ok": "#4f9d5d"},
-            "assetsLicense": "none: пак содержит только данные, графики нет",
+            "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
                    "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
-                   "combat": combat_params(tables)},
+                   "combat": combat_params(tables),
+                   "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200}}},
         "resources": [
             {"id": i, "name": {"ru": n}, "kind": k, "capped": c, "tradable": t, "lootable": l}
             for i, n, k, c, t, l in RESOURCES
@@ -597,7 +598,8 @@ def build():
             for i, n, r, c in ONLY_MAIN_TERRAIN
         ],
         "modes": ["standard"],
-        "ui": {"screens": ["city", "army", "heroes", "map", "missions", "reports", "market", "alliance", "quests", "mail", "profile", "settings"]},
+        "ui": {"screens": ["city", "army", "heroes", "map", "missions", "reports", "market", "alliance", "quests", "mail", "profile", "settings"],
+               "cityGateArt": {"knights": {"wall": "terrain/wall_knight.webp", "closed": "terrain/gate_knight_closed.webp", "open": "terrain/gate_knight_open.webp"}}},
         "crystals": [{"id": c, "tier": 1} for c in CRYSTAL_A] + [{"id": c, "tier": 2} for c in CRYSTAL_B],
         "buildingTables": tables,
         "paramDefs": [{"id": p, "min": 0.1, "max": 10, "default": 1, "proposed": True} for p in PARAM_DEFS],

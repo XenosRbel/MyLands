@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { command } from "../api/client";
 import type { BuildingView, Job } from "../api/types";
 import { useGame } from "../game/context";
-import { describeModifier } from "../game/pack";
+import { describeModifier, gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs, Timer, fmt } from "../ui/kit";
 
 const catIcon: Record<string, string> = { core: "castle", economy: "wheat", storage: "bag", military: "sword", science: "book", special: "star" };
@@ -72,7 +72,7 @@ const SLOTS: [number, number][] = (() => {
 
 /** Isometric city scene: the keep in the centre, every building type on its plot. */
 export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
-  const { city, idx, t, refresh } = useGame();
+  const { city, idx, t, refresh, overview, toast } = useGame();
   if (!city) return null;
   const layout = idx.pack.ui.cityLayout;
   const core = city.buildings.find((b) => idx.building(b.id)?.category === "core");
@@ -89,8 +89,12 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   const busy = new Map(city.queues.build.map((j) => [j.item, j]));
   const walls = Object.entries(city.city.buildings).some(([id, l]) => l > 0 && (idx.building(id)?.effects ?? []).some((e) => e.modifier?.target === "wall"));
   const ground = idx.art(idx.pack.terrains.find((x) => x.passable)?.id ?? "");
+  const gate = city.gate;
+  const gateArt = gate && overview ? gateArtPath(idx.pack, overview.player.race, gate.state) : null;
+  const defenseArt = overview ? idx.pack.ui.cityGateArt?.[overview.player.race] : undefined;
+  const gatePending = gate?.state === "opening" || gate?.state === "closing";
   return (
-    <section className={"city-scene" + (walls ? " walled" : "")} aria-label={city.city.name}>
+    <section className={"city-scene" + (walls || defenseArt ? " walled" : "")} aria-label={city.city.name}>
       <div className="ground" style={ground ? { backgroundImage: `url(${ground})` } : undefined} />
       {items.filter(({ b }) => b.level > 0 || busy.has(b.id)).map(({ b, pos, main }) => {
         const art = idx.art(b.id);
@@ -107,6 +111,28 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           </button>
         );
       })}
+      {gate && defenseArt && gateArt && (
+        <div className="city-defense" data-state={gate.state}>
+          <img className="city-defense-wall left" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+          <img className="city-defense-wall right" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+          <img className="city-defense-gate" src={idx.assetUrl(gateArt)} alt="" draggable={false} />
+          <div className="city-gate-control">
+            <strong>{t(`gate_${gate.state}`)}</strong>
+            {gatePending && gate.changesAt ? (
+              <span><Timer until={gate.changesAt} onDone={refresh} /></span>
+            ) : (
+              <Action className="small" run={async () => {
+                await command(`/api/v1/cities/${city.city.id}/gate`, { open: gate.state === "closed" });
+                toast(gate.state === "closed" ? t("gateOpening") : t("gateClosing"), "ok");
+                await refresh();
+              }}>
+                <Icon name={gate.state === "closed" ? "eye" : "close"} size={15} />
+                {gate.state === "closed" ? t("openGates") : t("closeGates")}
+              </Action>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

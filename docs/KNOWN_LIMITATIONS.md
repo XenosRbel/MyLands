@@ -6,9 +6,10 @@
 
 ## Game rules vs. original (documented divergences)
 - Buildings are per-type levels, not placed instances on city cells (D-012). No villages, deposits depletion, terraforming.
+- Gate transitions work. The first-opening science prerequisite remains unavailable until the My Lands science catalog becomes executable.
 - Not implemented: healers/resurrection, fortification pre-round, hero spells/mana, hero capture/ransom, slave capture, building destruction, domain seizure of cities, joint attack, premium auction, clan castle/warehouse, mentor system, tournaments/events, renegade status, rank system beyond score.
-- Combat is deterministic (no damage ranges). Training batches complete at once (no per-unit trickle). Upkeep of units abroad is charged at departure strength until return (D-010).
 - The combat model (`params.combat`) is opt-in. `packs/mylands` has no pursuit, terrain or home-land data (source UNKNOWN), and its roster is not yet in the engine unit list. Mercenary groups, resurrection and per-round damage logs are not wired. Burnt plunder is not credited to a clan warehouse. Mission rest covers the whole city.
+- Combat is deterministic (no damage ranges). Training batches complete at once (no per-unit trickle). Upkeep of units abroad is charged at departure strength until return (D-010).
 - No fog of war: every map tile is visible to every player in the world.
 - Escrowed market orders are not lootable and are refunded fully on cancel (can shelter stock from raids). Transports may target any player's city (gifting; multi-account farming risk, SECURITY S-12). `params.territoryBonusPct` is unused.
 
@@ -24,6 +25,6 @@
 - Load tested only on one shared host (1 000 players, 3 of 4 runs passed). Simultaneous joins are serialised per world, about 70 per second. No dedicated-hardware or PvP/market load data. No WebSocket/SSE push (polling).
 - No PITR/WAL archiving configured; logical backups + verified restore script only.
 - Client UI strings exist in English and Russian only; Void Frontier is a demo, not a complete game.
-- Art: UI frames, neutral-site and emblem art and 10 unit portraits are missing; terrain tiles are not seamless; the world map is still a flat square grid (see docs/art/ASSET_GAP_REPORT.md). City buildings are one sprite per type regardless of level.
+- Art: Knights gate assets are demonstration exports awaiting production approval. Other listed art gaps remain in `docs/art/ASSET_GAP_REPORT.md`.
 - No monetisation, ads or payments (intentional).
 - Balance simulation (T-022): the bot is greedy and ignores research, heroes, market and PvP. Rewards without `exchangeRates` count as 1. Findings are bot-relative.

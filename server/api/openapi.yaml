@@ -1645,6 +1645,38 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/gate:
+    post:
+      tags: [city]
+      summary: "Open or close city gates; transition completes at the server-provided time"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [open]
+              properties:
+                open: {type: boolean}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
   /api/v1/cities/{cid}/missions:
     post:
       tags: [missions]

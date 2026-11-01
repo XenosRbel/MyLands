@@ -142,6 +142,7 @@ export interface CityView {
   unitsAway: Record<string, number>;
   foreignTroops: StationedGroup[];
   modifiers: Record<string, number>;
+  gate?: { state: "closed" | "opening" | "open" | "closing"; changesAt?: string };
 }
 export interface Mission {
   id: number;

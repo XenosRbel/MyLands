@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, command, request, ApiError, newIdempotencyKey } from "../api/client";
-import { PackIndex, type Pack } from "../game/pack";
+import { gateArtPath, PackIndex, type Pack } from "../game/pack";
 import { duration, fmt } from "../ui/kit";
 import { errorMessage, makeT } from "../i18n/ui";
 
@@ -57,6 +57,17 @@ describe("pack index", () => {
     expect(ru.name("gold")).toBe("Gold");
     expect(new PackIndex(pack, "de").locale).toBe("en");
     expect(ru.name("unknown")).toBe("unknown");
+  });
+  it("selects server-state gate art from race configuration", () => {
+    const withGates = {
+      ...pack,
+      ui: { ...pack.ui, cityGateArt: { human: { wall: "terrain/wall.webp", closed: "terrain/closed.webp", open: "terrain/open.webp" } } },
+    } as Pack;
+    expect(gateArtPath(withGates, "human", "closed")).toBe("terrain/closed.webp");
+    expect(gateArtPath(withGates, "human", "opening")).toBe("terrain/closed.webp");
+    expect(gateArtPath(withGates, "human", "open")).toBe("terrain/open.webp");
+    expect(gateArtPath(withGates, "human", "closing")).toBe("terrain/open.webp");
+    expect(gateArtPath(withGates, "elemental", "open")).toBeNull();
   });
 });
 

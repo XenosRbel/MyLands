@@ -32,20 +32,22 @@ type Player struct {
 
 // City holds a city's persisted state.
 type City struct {
-	ID        int64              `json:"id"`
-	PlayerID  int64              `json:"playerId"`
-	Name      string             `json:"name"`
-	X         int                `json:"x"`
-	Y         int                `json:"y"`
-	IsCapital bool               `json:"isCapital"`
-	Res       map[string]int64   `json:"-"` // milli
-	Pop       int64              `json:"population"`
-	UpdatedAt time.Time          `json:"-"`
-	Buildings map[string]int     `json:"buildings"`
-	Units     map[string]int64   `json:"units"`
-	Carry     map[string]float64 `json:"-"`
-	CreatedAt time.Time          `json:"createdAt"`
-	away      float64            // upkeep of units away (cached)
+	ID            int64              `json:"id"`
+	PlayerID      int64              `json:"playerId"`
+	Name          string             `json:"name"`
+	X             int                `json:"x"`
+	Y             int                `json:"y"`
+	IsCapital     bool               `json:"isCapital"`
+	Res           map[string]int64   `json:"-"` // milli
+	Pop           int64              `json:"population"`
+	UpdatedAt     time.Time          `json:"-"`
+	Buildings     map[string]int     `json:"buildings"`
+	Units         map[string]int64   `json:"units"`
+	Carry         map[string]float64 `json:"-"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	GateState     string             `json:"-"`
+	GateChangesAt *time.Time         `json:"-"`
+	away          float64            // upkeep of units away (cached)
 }
 
 // pctx is a locked, settled player context inside a transaction.
@@ -98,12 +100,12 @@ func scanPlayer(row pgx.Row) (*Player, error) {
 	return p, err
 }
 
-const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at`
+const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at`
 
 func scanCity(row pgx.Row) (*City, error) {
 	c := &City{}
 	err := row.Scan(&c.ID, &c.PlayerID, &c.Name, &c.X, &c.Y, &c.IsCapital, &c.Res, &c.Pop, &c.UpdatedAt,
-		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt)
+		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt)
 	if c.Res == nil {
 		c.Res = map[string]int64{}
 	}
@@ -117,6 +119,10 @@ func scanCity(row pgx.Row) (*City, error) {
 		c.Carry = map[string]float64{}
 	}
 	c.UpdatedAt = c.UpdatedAt.UTC()
+	if c.GateChangesAt != nil {
+		t := c.GateChangesAt.UTC()
+		c.GateChangesAt = &t
+	}
 	return c, err
 }
 
@@ -403,8 +409,8 @@ func (c *pctx) save() error {
 				delete(ci.Units, k)
 			}
 		}
-		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8 WHERE id=$1`,
-			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name); err != nil {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8, gate_state=$9, gate_changes_at=$10 WHERE id=$1`,
+			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name, ci.GateState, ci.GateChangesAt); err != nil {
 			return err
 		}
 		if err := c.syncCityBuildings(ci); err != nil {
@@ -431,6 +437,8 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.deliver(ref)
 	case "service_expire":
 		return c.expireService(ref)
+	case "gate":
+		return c.completeGate(ref)
 	}
 	return fmt.Errorf("unknown event kind %q", kind)
 }

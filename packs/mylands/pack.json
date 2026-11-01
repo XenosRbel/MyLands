@@ -1,7 +1,7 @@
 {
  "formatVersion": 1,
  "id": "mylands",
- "version": "0.1.0",
+ "version": "0.2.0",
  "meta": {
   "title": {
    "ru": "My Lands"
@@ -26,7 +26,7 @@
    "danger": "#c0392b",
    "ok": "#4f9d5d"
   },
-  "assetsLicense": "none: пак содержит только данные, графики нет"
+  "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md"
  },
  "params": {
   "foodResource": "grain",
@@ -76,6 +76,13 @@
     10,
     15
    ]
+  },
+  "gate": {
+   "openSeconds": 300,
+   "closeSeconds": 21600,
+   "closeSecondsByRace": {
+    "elementals": 7200
+   }
   }
  },
  "resources": [
@@ -1430,7 +1437,14 @@
    "mail",
    "profile",
    "settings"
-  ]
+  ],
+  "cityGateArt": {
+   "knights": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   }
+  }
  },
  "crystals": [
   {

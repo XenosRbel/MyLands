@@ -109,6 +109,18 @@ func TestMigrationAppliesOnTopOf0001WithData(t *testing.T) {
 	wantCode(t, "23503", db, `INSERT INTO resource_ledger(world_id,player_id,city_id,reason,ref,delta,at) VALUES ($1,$2,999999,'grant','y','{}',now())`, s.world, s.player)
 }
 
+func TestCityGateStateRequiresMatchingDeadline(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "gates")
+	city := mustID(t, db, `INSERT INTO cities(world_id,player_id,name,x,y,resources,population,econ_updated_at) VALUES ($1,$2,'c',2,2,'{}',10,now()) RETURNING id`, s.world, s.player)
+
+	wantCode(t, "23514", db, `UPDATE cities SET gate_changes_at=now() WHERE id=$1`, city)
+	wantCode(t, "23514", db, `UPDATE cities SET gate_state='opening' WHERE id=$1`, city)
+	mustExec(t, db, `UPDATE cities SET gate_state='opening', gate_changes_at=now()+interval '5 minutes' WHERE id=$1`, city)
+	wantCode(t, "23514", db, `UPDATE cities SET gate_state='open' WHERE id=$1`, city)
+	mustExec(t, db, `UPDATE cities SET gate_state='open', gate_changes_at=NULL WHERE id=$1`, city)
+}
+
 func TestServerProfileParamsAreTypedAndRanged(t *testing.T) {
 	db := testutil.DB(t, "migrations")
 	p := mustID(t, db, `INSERT INTO server_profiles(code,name) VALUES ('combat','Combat') RETURNING id`)

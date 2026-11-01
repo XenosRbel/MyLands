@@ -39,7 +39,7 @@ erDiagram
 | `worlds` | pinned pack snapshot (`pack_json`, version, hash), seed, speed multiplier, status | `slug` unique, speed CHECK | admin/bootstrap |
 | `world_pack_history` | audited pack migrations with report | FK world | admin |
 | `players` | per-world profile: race, techs (jsonb), stats counters (jsonb), score, protection, alliance & role | unique (world, account), unique (world, lower(name)); idx score | **player lock root** |
-| `cities` | aggregate: resources (milli, jsonb), population, `econ_updated_at`, buildings (jsonb id→level), garrison (jsonb), `econ_carry` (fractional remainders) | unique (world, x, y); idx player | player lock |
+| `cities` | aggregate: resources, population, buildings, garrison, economy carry, gate state and deadline | unique (world, x, y); idx player; gate-state CHECK | player lock |
 | `tiles` | terrain, neutral (id, level, `cleared_until`), territory owner & `yield_collected_at`, city ref | PK (world, x, y); partial idx owner | tile lock |
 | `jobs` | build/research/train queue items with precomputed `starts_at`/`finishes_at`, cost paid | CHECK finishes > starts; partial idx open per city/player | player lock |
 | `game_events` | scheduled events (kind, ref, due, owner player) | unique (kind, ref, due); partial idx (player, due, id) WHERE pending | owner's lock |

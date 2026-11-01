@@ -57,3 +57,7 @@ The role recommends changes; an implementing agent records documents and runs ex
 Models and permissions remain inherited; Codex instructions do not create a separate read-only sandbox.
 Single-instance capacity proposals remain unimplemented until their workload and acceptance criteria are agreed.
 See T-033 and `docs/architecture/SINGLE_INSTANCE_HIGHLOAD.md`.
+
+**D-024 — City gates use persisted transitions and scheduled events.** Game Packs configure durations and race overrides.
+The client renders server state. Packs without gate rules keep previous behavior.
+The science prerequisite waits for an executable My Lands science catalog. See T-037.

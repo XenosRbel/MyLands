@@ -13,13 +13,14 @@ Last updated: 2026-11-01. Legend: ✅ implemented & tested · 🟡 partial · �
 | Resources: production, consumption, storage caps / overflow decay, protection, ledger | ✅ | rules/economy.go | TestProductionAccruesAndCaps, TestAccrueCapsAndFloors, TestOverflowDecay |
 | Population: housing, employment, idle tax, growth modes, starvation | ✅ | rules/economy.go | TestRatesEmploymentAndStorage, TestTickPopulation, TestIdleTaxAndUpkeep |
 | Buildings: costs/times, requirements, race limits, sequential queue, cancel last with refund | ✅ | city.go | TestBuildValidation, TestCancelOnlyLastWithRefund, TestConcurrentSpendingCannotDoubleSpend |
+| City gates: persisted state, timed opening and closing, race duration, original Knights art | ✅ | city.go, settle.go, City.tsx, packs/mylands | TestGateTransitionsAreScheduledAndServerAuthoritative, TestGateCommandIsIdempotentStrictAndOwned |
 | Research: tree, requirements, player-wide modifiers, exclusive specialisations | ✅ | city.go | TestResearchAndSpecialisation |
 | Army: training, upkeep in configurable resource, mission upkeep ×, desertion | ✅ | city.go, rules | TestDesertionAndIdleMode, TestPvEMissionFullCycle |
 | Missions: attack, scout, transport, reinforce (incl. relocation), settle, occupy; recall; travel time | ✅ | missions.go | TestPvE…, TestPvP…, TestScoutAndAllianceRules, TestSettleSecondCity, TestTerritory… |
-| Combat: deterministic rounds, class bonuses, defense cap, walls, wounds, retreat, faction penalties, loot, reports | ✅ | rules/combat.go, missions.go | TestCombat*, TestRetreat, TestLoot, TestPvPAttackLootProtectionAndRecall |
 | Mission timers from pack (ML-M06): own-city travel floor, recall lock, rest; idempotent replayed events | 🟡 | missions.go, pack | TestRecallSecondBoundaryWithoutLock, TestRecallLockFromPack, TestStaleArriveEventAfterRecall, TestReplayedEventsParallelProcess, TestOwnCityTravelFloor, TestRestAfterOwnRelocation |
 | Combat model in battles (ML-M07): opt-in `params.combat`, fortification phase, caps, pursuit; engine id in report | 🟡 | combat_adapter.go, missions.go, pack | TestAdapter…, TestCombatModel…, TestLegacyBattleKeepsResolveEngine |
 | Plunder burn (ML-M08): `burnPct`, ledger `burned`, no clan warehouse yet | 🟡 | rules/combat.go, missions.go | TestBurn…, TestNoBurnWhenUnset |
+| Combat: deterministic rounds, class bonuses, defense cap, walls, wounds, retreat, faction penalties, loot, reports | ✅ | rules/combat.go, missions.go | TestCombat*, TestRetreat, TestLoot, TestPvPAttackLootProtectionAndRecall |
 | Scouting with seeded detection probability | ✅ | rules/combat.go | TestScout, TestScoutAndAllianceRules |
 | PvE: neutrals by level, respawn, rewards, item drops | ✅ | missions.go | TestPvEMissionFullCycle, TestEndToEnd |
 | PvP protections: newbie protection (ends on attack), friendly-fire block, daily attack cap, score floor | ✅ | missions.go | TestPvP…, TestScoutAndAllianceRules |

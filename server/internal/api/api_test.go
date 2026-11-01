@@ -244,6 +244,38 @@ func TestCrossAccountAccessDenied(t *testing.T) {
 	}
 }
 
+func TestGateCommandIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json")
+	owner, _ := h.register("gate_api_owner")
+	intruder, _ := h.register("gate_api_intruder")
+	city := h.join(owner, "Gate Owner", "human")
+	h.join(intruder, "Gate Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/gate", city)
+
+	if r := h.do("POST", path, owner, map[string]bool{"open": true}, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, map[string]bool{"open": true}, "gate-open-0001")
+	if first.Status != 200 {
+		t.Fatalf("open: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, map[string]bool{"open": true}, "gate-open-0001")
+	if replay.Status != 200 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, intruder, map[string]bool{"open": true}, "gate-open-0002"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"open": false, "extra": 1}, "gate-open-0003"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	view := data(h.do("GET", fmt.Sprintf("/api/v1/cities/%d", city), owner, nil, ""))
+	gate := view["gate"].(map[string]any)
+	if gate["state"] != "opening" || gate["changesAt"] == nil {
+		t.Fatalf("gate view: %+v", gate)
+	}
+}
+
 // TestEndToEnd drives a complete session through HTTP using the original
 // Ashen Crowns pack and verifies resulting database state.
 func TestEndToEnd(t *testing.T) {

@@ -737,6 +737,18 @@ func (v *validator) params() {
 	if pr.Combat != nil {
 		v.combat(pr.Combat)
 	}
+	if pr.Gate != nil {
+		rng("gate.openSeconds", float64(pr.Gate.OpenSeconds), 1, 7*24*60*60)
+		rng("gate.closeSeconds", float64(pr.Gate.CloseSeconds), 1, 7*24*60*60)
+		for race, seconds := range pr.Gate.CloseSecondsByRace {
+			if !v.is("race", race) {
+				v.errf("params.gate.closeSecondsByRace: unknown race %q", race)
+			}
+			if seconds < 1 || seconds > 7*24*60*60 {
+				v.errf("params.gate.closeSecondsByRace.%s=%d out of range [1, 604800]", race, seconds)
+			}
+		}
+	}
 	if len(v.p.Heroes.Classes) > 0 && pr.HeroBuilding == "" {
 		v.errf("params.heroBuilding required when hero classes are defined")
 	}
@@ -785,6 +797,16 @@ func (v *validator) ui() {
 		}
 		if pos[0] < 0 || pos[0] > 100 || pos[1] < 0 || pos[1] > 100 {
 			v.errf("ui.cityLayout.%s: position out of range", id)
+		}
+	}
+	for race, art := range v.p.UI.CityGateArt {
+		if !v.is("race", race) {
+			v.errf("ui.cityGateArt: unknown race %q", race)
+		}
+		for field, path := range map[string]string{"wall": art.Wall, "closed": art.Closed, "open": art.Open} {
+			if !reAssetPath.MatchString(path) || strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
+				v.errf("ui.cityGateArt.%s.%s: path %q must be relative to the pack assets dir", race, field, path)
+			}
 		}
 	}
 }

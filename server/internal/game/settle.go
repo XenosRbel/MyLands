@@ -50,6 +50,7 @@ type City struct {
 	FieldLevel    int                `json:"-"` // highest city level of the map field (ML-M01, P-006)
 	FieldCells    int                `json:"-"` // cell limit of the map field
 	ScienceCells  int                `json:"-"` // cells bought with science (P-007)
+	CellsRolled   bool               `json:"-"` // deposit and dead cells were rolled (P-058, P-060)
 	away          float64            // upkeep of units away (cached)
 }
 
@@ -115,12 +116,12 @@ func scanPlayer(row pgx.Row) (*Player, error) {
 	return p, err
 }
 
-const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at, field_level, field_cells, science_cells`
+const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at, field_level, field_cells, science_cells, cells_rolled`
 
 func scanCity(row pgx.Row) (*City, error) {
 	c := &City{}
 	err := row.Scan(&c.ID, &c.PlayerID, &c.Name, &c.X, &c.Y, &c.IsCapital, &c.Res, &c.Pop, &c.UpdatedAt,
-		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt, &c.FieldLevel, &c.FieldCells, &c.ScienceCells)
+		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt, &c.FieldLevel, &c.FieldCells, &c.ScienceCells, &c.CellsRolled)
 	if c.Res == nil {
 		c.Res = map[string]int64{}
 	}
@@ -184,6 +185,11 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 		return nil, err
 	}
 	c.recomputeMods()
+	for _, ci := range c.cities {
+		if err := c.rollCells(ci); err != nil {
+			return nil, err
+		}
+	}
 	for _, ci := range c.cities {
 		if err := c.refreshAway(ci); err != nil {
 			return nil, err

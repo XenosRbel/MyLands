@@ -62,6 +62,9 @@ func (c *pctx) checkFreeCell(ci *City, id string, jobs []Job) error {
 	if used[id] {
 		return nil
 	}
+	if c.kindsEnabled() && ci.CellsRolled {
+		return c.checkFreeCellByKind(ci, id, used, cells)
+	}
 	if len(used) >= cells {
 		return rule("no_free_cell", "no free cell in this city")
 	}
@@ -112,6 +115,7 @@ func (c *pctx) syncCityBuildings(ci *City) error {
 			delete(have, l.LevelBuilding)
 		}
 	}
+	var plan map[int]cellInfo // kinds of the cells, read once when the first new building needs a cell
 	for _, id := range sortedBuildingIDs(ci.Buildings) {
 		lvl := ci.Buildings[id]
 		if lvl < 1 || lvl > maxStoredLevel || !reBuildingID.MatchString(id) || c.isCitadel(id) {
@@ -129,9 +133,22 @@ func (c *pctx) syncCityBuildings(ci *City) error {
 		if limit < 0 {
 			limit = len(occupied) + 1 // no cell rules: grow the plan on demand
 		}
-		idx, err := rules.FreeCell(occupied, limit)
+		var idx int
+		if c.kindsEnabled() && ci.CellsRolled && limit >= 0 {
+			if plan == nil {
+				if plan, err = c.loadPlan(ci); err != nil {
+					return err
+				}
+			}
+			idx, err = c.pickCell(id, plan, occupied, limit)
+		} else {
+			idx, err = rules.FreeCell(occupied, limit)
+			if err != nil {
+				err = rule("no_free_cell", "no free cell in this city")
+			}
+		}
 		if err != nil {
-			return rule("no_free_cell", "no free cell in this city")
+			return err
 		}
 		var cellID int64
 		if err := c.tx.QueryRow(c.ctx, `INSERT INTO city_cells(city_id, cell_index) VALUES ($1,$2)

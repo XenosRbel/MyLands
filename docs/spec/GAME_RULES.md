@@ -1260,3 +1260,11 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - A premium-kind part of the cost (pearls) is paid from the wallet of the account: ledger reason `service_spend`, ref `job:<id>`. Cancelling a queued build refunds `cancelRefundPct` of it to the wallet: reason `refund`, ref `job:<id>:cancel`. A balance below the price gives `insufficient_premium`.
 - A level with a crystal cost is blocked with `crystals_required` until crystal spending is wired (slice B2). `NextStep.crystals` shows the need.
 - `NextStep.affordable` includes the wallet. `NextStep.blocked` can be `premium` or `crystals`.
+
+### R-CITY-9 — Deposit and dead cells (ML-M01, CW-08, CW-10, PROPOSED P-058..P-062)
+- A cell is plain, a deposit cell (`city_cells.deposit` = a resource id) or dead (`obstacle_kind` = `dead`). A cell is never both.
+- When the pack has `cityLayout.cellKinds`, `capitalCellKinds` or `depositBuildings`, every city rolls its cells once at its first use (`cities.cells_rolled`). Cities that exist before the rule roll at their next use.
+- The roll first places the standing buildings. A deposit building pins its cell to its deposit and uses one unit of that quota. Any other building keeps its cell plain. Free cells then receive the quotas in the order dead, grain, iron, stone by a hash of world seed, city id and cell index (`rules.CellKinds`). Cells added later by expansion are plain.
+- A building listed in `depositBuildings` stands only on a free cell with its deposit; the order fails with `no_deposit_cell` otherwise. Any other building stands only on a plain cell and fails with `no_free_cell` when none is left. A science named by `depositFreeTech` lets plain buildings use deposit cells.
+- Demolition leaves the deposit on the cell. Deposits are not depleted in this version.
+- Not wired: the Terraformer, the city view of the cells, villages.

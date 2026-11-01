@@ -405,6 +405,11 @@ func (s *Server) routes() {
 	cityCmd(s, "POST /api/v1/cities/{cid}/cells/expand", func(c game.PCtx, ci *game.City, req struct{}) (any, error) {
 		return c.ExpandCity(ci)
 	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/delete", func(c game.PCtx, ci *game.City, req struct {
+		Confirm bool `json:"confirm"`
+	}) (any, error) {
+		return c.DeleteCity(ci, req.Confirm)
+	})
 	cityCmd(s, "POST /api/v1/cities/{cid}/missions", func(c game.PCtx, ci *game.City, req game.MissionRequest) (any, error) {
 		return c.SendMission(ci, req)
 	})

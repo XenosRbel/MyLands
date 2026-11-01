@@ -303,6 +303,50 @@ func TestExpandCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
 	}
 }
 
+func TestDeleteCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json")
+	owner, accID := h.register("del_api_owner")
+	intruder, _ := h.register("del_api_intruder")
+	capital := h.join(owner, "Del Owner", "human")
+	h.join(intruder, "Del Intruder", "human")
+	var second int64
+	err := h.g.DB.QueryRow(context.Background(), `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at)
+		SELECT $1, p.id, 'Second', 80, 20, '{}', 0, now() FROM players p WHERE p.account_id=$2 RETURNING id`, h.world, accID).Scan(&second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]bool{"confirm": true}
+	capPath := fmt.Sprintf("/api/v1/cities/%d/delete", capital)
+	path := fmt.Sprintf("/api/v1/cities/%d/delete", second)
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", capPath, owner, body, "del-0001"); r.Status != 422 || errCode(r) != "capital_not_deletable" {
+		t.Fatalf("capital: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]bool{"confirm": false}, "del-0002"); r.Status != 422 || errCode(r) != "confirm_required" {
+		t.Fatalf("no confirm: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, intruder, body, "del-0003"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"confirm": true, "extra": 1}, "del-0004"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "del-0005")
+	if first.Status != 200 {
+		t.Fatalf("delete: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "del-0005")
+	if replay.Status != 200 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, body, "del-0006"); r.Status != 404 {
+		t.Fatalf("a new key after deletion: %d %s", r.Status, r.Raw)
+	}
+}
+
 // TestEndToEnd drives a complete session through HTTP using the original
 // Ashen Crowns pack and verifies resulting database state.
 func TestEndToEnd(t *testing.T) {

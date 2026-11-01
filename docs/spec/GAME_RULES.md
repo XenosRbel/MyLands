@@ -1028,7 +1028,9 @@ Progress is retroactive: stats from before unlocking count.
 - Refusals: `expansion_not_available` (pack without cell rules), `cells_at_maximum` (capital or 43 cells), `insufficient_resources` (nothing is spent).
 - A city is deleted softly (migration 0014): `cities.deleted_at` is set and the row stays, because the ledger and other tables reference it. The engine loads only rows with `deleted_at IS NULL`, so a deleted city is `not_found`, does not count against the city limit and frees its tile (P-021). The capital cannot be soft-deleted.
 - Events that meet a deleted city do not block the player: an arrival at it turns the mission back with `target_changed` (R-CON-6); a mission returning to it lands in the capital; a build or train job of it is cancelled; a research job applies to the player (P-022); cancelling its market order loses the escrow (P-017).
-- Not wired: city deletion command and the escape mission.
+- `POST /api/v1/cities/{cid}/delete` with `{"confirm": true}` deletes a non-capital city (`DeleteCity`, PROPOSED P-015..P-024). Refusals: `capital_not_deletable`, `confirm_required`, `city_has_missions` (own open missions from or to the city), `attack_incoming` (a hostile attack arrives within 6 hours, scaled by the world speed).
+- On deletion: foreign reinforcements stationed in the city return home; the garrison leaves on one `reinforce` mission with `options.escape` to the nearest remaining city (ties: capital, then lower ID; speed without bonuses; floor `minTravelSeconds`); idle heroes move to that city; build and train jobs, gate events and open market orders are cancelled; queued research moves to that city; stock is written off in the ledger (`city_deleted`), premium stock moves to the destination city; the tile is freed.
+- Not wired: capital transfer.
 
 ### R-CITY-6 — Cell mirror
 - `save()` writes `city_cells` and `city_buildings` in the same transaction as `cities.buildings`.

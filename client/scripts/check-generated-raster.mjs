@@ -1,5 +1,6 @@
 // Verify generated raster artwork against the authoritative Game Pack.
 // Run after prebuild sprite generation. Reject missing or corrupt assets.
+import { createHash } from "node:crypto";
 import { readFileSync, statSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 

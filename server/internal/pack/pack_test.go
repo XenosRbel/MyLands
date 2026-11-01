@@ -138,6 +138,11 @@ func TestValidationErrors(t *testing.T) {
 		want   string
 	}{
 		{"dup id", func(p *Pack) { p.Units[0].ID = "hall" }, "duplicate id"},
+		{"no enabled race", func(p *Pack) {
+			for i := range p.Races {
+				p.Races[i].Disabled = true
+			}
+		}, "at least one race must be enabled"},
 		{"bad cost resource", func(p *Pack) { p.Buildings[0].Cost.Base["stone"] = 5 }, `unknown resource "stone"`},
 		{"bad requirement", func(p *Pack) {
 			p.Buildings[1].Requires = []Requirement{{Type: "tech", ID: "nope", Level: 1}}

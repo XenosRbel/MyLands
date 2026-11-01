@@ -268,7 +268,8 @@
     "ru": "Злаки и железо; половина затрат маны; сопротивление героев заклинаниям."
    },
    "modifiers": [],
-   "faction": "light"
+   "faction": "light",
+   "disabled": true
   },
   {
    "id": "elementals",
@@ -279,7 +280,8 @@
     "ru": "Ускоренная наука, защитные особенности; обитают на Священной земле."
    },
    "modifiers": [],
-   "faction": "light"
+   "faction": "light",
+   "disabled": true
   },
   {
    "id": "demons",
@@ -301,7 +303,8 @@
     "ru": "Дерево и железо; ускоренное обучение магов, противодействие башням."
    },
    "modifiers": [],
-   "faction": "dark"
+   "faction": "dark",
+   "disabled": true
   },
   {
    "id": "undead",
@@ -323,7 +326,8 @@
     "ru": "Подземные владения, добыча приисков и шахт, отсутствие подземного штрафа движения."
    },
    "modifiers": [],
-   "faction": "dark"
+   "faction": "dark",
+   "disabled": true
   }
  ],
  "buildings": [

@@ -446,3 +446,20 @@ func TestMyLandsTerraformer(t *testing.T) {
 		t.Fatalf("level 2 terraformSeconds %v, want 86400 (1 day)", got)
 	}
 }
+
+// D-27: only four of the eight races are playable for now, two light and two dark; the other four stay in the pack.
+func TestMyLandsPlayableRaces(t *testing.T) {
+	l := loadMyLands(t)
+	if len(l.Races) != 8 {
+		t.Fatalf("%d races in the pack, want all 8 kept", len(l.Races))
+	}
+	enabled := map[string]int{}
+	for _, r := range l.Races {
+		if !r.Disabled {
+			enabled[r.Faction]++
+		}
+	}
+	if enabled["light"] != 2 || enabled["dark"] != 2 || len(enabled) != 2 {
+		t.Fatalf("enabled races by faction %v, want 2 light and 2 dark", enabled)
+	}
+}

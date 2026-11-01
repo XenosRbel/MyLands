@@ -229,6 +229,8 @@ type Race struct {
 	Modifiers []Modifier `json:"modifiers"`
 	Color     string     `json:"color,omitempty"`
 	Faction   string     `json:"faction,omitempty"` // races sharing a faction get SameFactionAttackPct
+	// Disabled keeps the race and its data in the pack but a player cannot choose it yet (customer decision D-27).
+	Disabled bool `json:"disabled,omitempty"`
 }
 
 // Requirement gates buildings, techs, units and quests.

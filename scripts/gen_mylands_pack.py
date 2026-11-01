@@ -18,6 +18,10 @@ SRC = ROOT / "docs/reference/mylands/tables-dom.json"
 ROSTER = ROOT / "docs/reference/mylands/units-roster.csv"
 OUT = ROOT / "packs/mylands/pack.json"
 
+# D-27: only four races are playable for now, two light and two dark. The other four stay in the pack.
+# PROPOSED pair choice: knights and elves (light), demons and undead (dark). Change this set to change the choice.
+PLAYABLE_RACES = {"knights", "elves", "demons", "undead"}
+
 RACES = [  # id, ru name, faction, qualitative description (docs/reference/mylands/ECONOMY_RACES_BUILDINGS.md 1.1)
     ("knights", "Рыцари", "light", "Золото, вместимость носильщиков и складов, повышенная добыча злаков."),
     ("elves", "Эльфы", "light", "Максимальная добыча дерева; особенность лекарей."),
@@ -643,7 +647,8 @@ def build():
             for i, n, k, c, t, l in RESOURCES
         ],
         "races": [
-            {"id": i, "name": {"ru": n}, "desc": {"ru": d}, "modifiers": [], "faction": f}
+            {"id": i, "name": {"ru": n}, "desc": {"ru": d}, "modifiers": [], "faction": f,
+             **({} if i in PLAYABLE_RACES else {"disabled": True})}
             for i, n, f, d in RACES
         ],
         "buildings": buildings,

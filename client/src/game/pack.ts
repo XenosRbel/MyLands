@@ -32,7 +32,12 @@ export interface PackRace extends Named {
   modifiers: Modifier[];
   color?: string;
   faction?: string;
+  /** The race stays in the pack but cannot be chosen yet (D-27). */
+  disabled?: boolean;
 }
+
+/** Races a player can choose now. Postponed races are hidden. */
+export const playableRaces = (races: PackRace[]): PackRace[] => races.filter((r) => !r.disabled);
 export interface PackBuilding extends Named {
   category: string;
   maxLevel: number;

@@ -385,6 +385,15 @@ func (v *validator) races() {
 	if len(v.p.Races) == 0 {
 		v.errf("races must not be empty")
 	}
+	enabled := 0
+	for _, r := range v.p.Races {
+		if !r.Disabled {
+			enabled++
+		}
+	}
+	if len(v.p.Races) > 0 && enabled == 0 {
+		v.errf("at least one race must be enabled")
+	}
 	for i, r := range v.p.Races {
 		w := fmt.Sprintf("races[%d](%s)", i, r.ID)
 		v.text(w+".name", r.Name, true)

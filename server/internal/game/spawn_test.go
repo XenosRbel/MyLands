@@ -1,10 +1,17 @@
 package game_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 	"time"
+
+	"realmforge/server/internal/game"
+	"realmforge/server/internal/pack"
+	"realmforge/server/internal/platform"
+	"realmforge/server/internal/testutil"
 )
 
 type cityPos struct{ x, y int }
@@ -97,4 +104,40 @@ func TestSpawnKeepsSpacingForConcurrentJoins(t *testing.T) {
 		}
 	}
 	e.assertSpawnRules()
+}
+
+// D-27: a race that is postponed (disabled in the pack) cannot be chosen; an enabled race still can.
+func TestJoinRejectsADisabledRace(t *testing.T) {
+	raw, err := os.ReadFile("../pack/testdata/minimal.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["races"] = append(m["races"].([]any), map[string]any{"id": "orc", "name": map[string]any{"en": "Orc"}, "desc": map[string]any{"en": "x"},
+		"modifiers": []any{}, "disabled": true})
+	b, _ := json.Marshal(m)
+	p, err := pack.Parse(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := testutil.DB(t, "game")
+	clk := platform.NewFakeClock(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
+	s := game.New(db, clk, testutil.Logger())
+	wid, err := s.CreateWorld(ctx, "test", "Test", p, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess, err := s.Register(ctx, "dis1", "password123", "dis1", time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Join(ctx, sess.Account.ID, wid, "P_dis1", "orc"); code(err) != "race_unavailable" {
+		t.Fatalf("a disabled race: %v", err)
+	}
+	if _, err := s.Join(ctx, sess.Account.ID, wid, "P_dis1", "human"); err != nil {
+		t.Fatalf("an enabled race: %v", err)
+	}
 }

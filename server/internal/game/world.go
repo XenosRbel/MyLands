@@ -138,6 +138,9 @@ func (s *Service) Join(ctx context.Context, accountID, worldID int64, name, race
 		if status != "open" {
 			return rule("world_closed", "world is not open for new players")
 		}
+		if r := p.Race(race); r != nil && r.Disabled {
+			return rule("race_unavailable", "race %q cannot be chosen yet", race)
+		}
 		if p.Race(race) == nil {
 			return invalid("unknown race %q", race)
 		}

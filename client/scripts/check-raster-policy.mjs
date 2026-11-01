@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve, relative } from "node:path";
 
-const root = resolve(import.meta.dirname, "../..");
+const rootArg = process.argv.indexOf("--root");
+const root = rootArg < 0 ? resolve(import.meta.dirname, "../..") : resolve(process.argv[rootArg + 1]);
 const legacy = new Set([
   "client/public/ui/city-landscape.svg",
   "client/public/ui/dark-wood.svg",
@@ -15,17 +16,17 @@ const legacy = new Set([
   ...["barrow","brigand_camp","crater","wolf_den"].map(x=>`packs/ashen-crowns/assets/neutrals/${x}.svg`),
   ...["ballista","brigand","drake","golem","griffin","settler","troll","wagon","wolf","wraith"].map(x=>`packs/ashen-crowns/assets/units/${x}.svg`)
 ]);
-const scan = (directory) => {
+const scan = (directory, includeAll = false) => {
   const files = [];
   for (const item of readdirSync(directory,{withFileTypes:true})) {
-    if (item.name.startsWith(".") || ["node_modules","dist","painted","research","glyphs"].includes(item.name)) continue;
+    if (item.name.startsWith(".") || (!includeAll && ["node_modules","dist","painted","research","glyphs"].includes(item.name))) continue;
     const path = resolve(directory,item.name);
-    if (item.isDirectory()) files.push(...scan(path)); else files.push(path);
+    if (item.isDirectory()) files.push(...scan(path, includeAll)); else files.push(path);
   }
   return files;
 };
 let errors = 0;
-const all=[...scan(resolve(root,"client/src")),...scan(resolve(root,"client/public")),...scan(resolve(root,"packs/ashen-crowns/assets"))];
+const all=[...scan(resolve(root,"client/src")),...scan(resolve(root,"client/public")),...scan(resolve(root,"packs/ashen-crowns/assets")),...scan(resolve(root,"packs/mylands/assets"), true)];
 for(const file of all) {
   const path=relative(root,file).replaceAll("\\","/");
   if (path.endsWith(".svg")) {

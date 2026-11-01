@@ -17,7 +17,8 @@
     "check:package": "node scripts/check-package.mjs",
     "predev": "node scripts/extract-pack-ui.mjs && python3 scripts/paint_research_sprites.py && python3 scripts/paint_world_scene.py",
     "prebuild": "node scripts/extract-pack-ui.mjs && python3 scripts/paint_research_sprites.py && python3 scripts/paint_world_scene.py",
-    "prebuild:yandex": "node scripts/extract-pack-ui.mjs && python3 scripts/paint_research_sprites.py && python3 scripts/paint_world_scene.py"
+    "prebuild:yandex": "node scripts/extract-pack-ui.mjs && python3 scripts/paint_research_sprites.py && python3 scripts/paint_world_scene.py",
+    "check:mylands-art-audit": "python3 ../scripts/check_mylands_sprite_audit.py"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.3",

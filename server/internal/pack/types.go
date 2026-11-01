@@ -104,6 +104,7 @@ type Params struct {
 	CombatRounds              int                `json:"combatRounds"`
 	LootPct                   int                `json:"lootPct"` // max share of unprotected stock that can be looted
 	ScoutDetectBasePct        int                `json:"scoutDetectBasePct"`
+	BurnPct                   int                `json:"burnPct,omitempty"`
 	PopGrowthPctPerHour       float64            `json:"popGrowthPctPerHour"` // of free housing per hour
 	FoodPerPopPerHour         float64            `json:"foodPerPopPerHour"`
 	StarvationPctPerTick      float64            `json:"starvationPctPerTick"`      // population lost per tick while food is 0 and deficit

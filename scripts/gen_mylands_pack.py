@@ -581,6 +581,7 @@ def build():
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
                    "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7},
+                   "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
                    "combat": combat_params(tables)},
         "resources": [
             {"id": i, "name": {"ru": n}, "kind": k, "capped": c, "tradable": t, "lootable": l}

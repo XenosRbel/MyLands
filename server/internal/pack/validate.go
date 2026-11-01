@@ -677,6 +677,7 @@ func (v *validator) params() {
 	rng("restSeconds", float64(pr.RestSeconds), 0, 3600)
 	rng("combatRounds", float64(pr.CombatRounds), 1, 20)
 	rng("lootPct", float64(pr.LootPct), 0, 100)
+	rng("burnPct", float64(pr.BurnPct), 0, 100)
 	rng("scoutDetectBasePct", float64(pr.ScoutDetectBasePct), 0, 100)
 	rng("popGrowthPctPerHour", pr.PopGrowthPctPerHour, 0, 100)
 	rng("foodPerPopPerHour", pr.FoodPerPopPerHour, 0, 10)

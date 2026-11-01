@@ -45,6 +45,7 @@
    ],
    "extraCities": 7
   },
+  "burnPct": 10,
   "combat": {
    "maxRounds": 20,
    "defenseCap": 50,

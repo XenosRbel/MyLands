@@ -922,7 +922,7 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 		}
 	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
-	loot := pack.Amounts{}
+	loot, burned := pack.Amounts{}, pack.Amounts{}
 	if res.AttackerWon {
 		// Expose escrowed resources to the same raid as city stock.
 		if err := c.releaseRaidEscrow(ci); err != nil {
@@ -930,12 +930,22 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 		}
 		capacity := c.carryOf(m.Units, attMods)
 		lootPct := attMods.Apply(float64(c.p.Params.LootPct), "loot")
-		loot = rules.Loot(rules.Whole(ci.Res), c.rates(ci).Protected, func(r string) bool {
+		stock, protected := rules.Whole(ci.Res), c.rates(ci).Protected
+		loot = rules.Loot(stock, protected, func(r string) bool {
 			x := c.p.Resource(r)
 			return x != nil && x.Lootable
 		}, math.Min(100, lootPct), capacity)
+		ref := fmt.Sprintf("mission:%d", m.ID)
 		if len(loot) > 0 {
-			if err := c.spend(ci, loot, "plundered", fmt.Sprintf("mission:%d", m.ID)); err != nil {
+			if err := c.spend(ci, loot, "plundered", ref); err != nil {
+				return err
+			}
+		}
+		// ML-M08 (S-35): part of the plunder burns at the defender. The burn leaves the
+		// economy; the clan warehouse is not credited (open design decision).
+		burned = rules.BurnWithin(loot, float64(c.p.Params.BurnPct), stock, protected)
+		if len(burned) > 0 {
+			if err := c.spend(ci, burned, "burned", ref); err != nil {
 				return err
 			}
 		}
@@ -948,7 +958,7 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 	}
 	attXP := c.xp(res.DefenderScoreLost, attMods)
 	data := map[string]any{"mission": m.ID, "attacker": owner.Name, "defender": c.pl.Name,
-		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "engine": engine, "loot": loot,
+		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "engine": engine, "loot": loot, "burned": burned,
 		"attackerHero": heroBrief(hero), "defenderHero": heroBrief(dHero), "wall": wall}
 	if hero != nil {
 		addResult(m, "heroXp", attXP)

@@ -164,6 +164,7 @@ func TestValidationErrors(t *testing.T) {
 		{"art bad path", func(p *Pack) { p.Theme.Art = map[string]string{"spear": "units/Spear Man.exe"} }, "relative asset path"},
 		{"own travel floor above general", func(p *Pack) { p.Params.MinTravelSeconds = 60; p.Params.MinTravelOwnSeconds = 61 }, "minTravelOwnSeconds"},
 		{"recall lock range", func(p *Pack) { p.Params.RecallLockSeconds = -1 }, "recallLockSeconds"},
+		{"burn range", func(p *Pack) { p.Params.BurnPct = 101 }, "burnPct"},
 		{"rest range", func(p *Pack) { p.Params.RestSeconds = 3601 }, "restSeconds"},
 		{"food resource", func(p *Pack) { p.Params.FoodResource = "bread" }, "foodResource"},
 		{"tick alignment", func(p *Pack) { p.Params.EconomyTickSeconds = 700 }, "divide 86400"},

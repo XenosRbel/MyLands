@@ -317,3 +317,34 @@ func Scout(attPower, defPower float64, basePct int, roll float64) ScoutResult {
 	r.Detected = roll < p
 	return r
 }
+
+// Burn computes the share of the plunder that burns at the defender
+// (SUPPLEMENT_PAGES S-35, ML-M08): floor(loot_r × pct/100) per resource.
+// pct ≤ 0 burns nothing; pct above 100 is treated as 100. The input is not changed.
+func Burn(loot pack.Amounts, pct float64) pack.Amounts {
+	out := pack.Amounts{}
+	pct = math.Min(100, pct)
+	if pct <= 0 {
+		return out
+	}
+	for _, r := range sortedKeys(loot) {
+		if b := int64(math.Floor(float64(loot[r]) * pct / 100)); b > 0 {
+			out[r] = b
+		}
+	}
+	return out
+}
+
+// BurnWithin is Burn limited so that loot + burn never exceeds
+// max(0, stock − protected) for each resource (whole units).
+func BurnWithin(loot pack.Amounts, pct float64, stock pack.Amounts, protected map[string]int64) pack.Amounts {
+	out := pack.Amounts{}
+	for r, b := range Burn(loot, pct) {
+		if room := max(0, stock[r]-protected[r]) - loot[r]; room > 0 {
+			if b = min(b, room); b > 0 {
+				out[r] = b
+			}
+		}
+	}
+	return out
+}

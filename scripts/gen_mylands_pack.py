@@ -239,6 +239,15 @@ def races_in(h):
     return out
 
 
+def build_seconds(cost):
+    """PROPOSED P-073: the source gives no building times. seconds = max(10, round(60 * (cost/1000)^0.7)),
+    cost = the sum of the non-premium resources. A free level has no time."""
+    total = sum(v for k, v in cost.items() if k != "pearl")
+    if total <= 0:
+        return 0
+    return max(10, round(60 * (total / 1000) ** 0.7))
+
+
 def parse_crystals(cell, mult_a=1, mult_b=1):
     if not cell:
         return {}
@@ -439,6 +448,9 @@ def building_table(page, bid, rows, strings):
             lv["cost"] = cost
         if crystals:
             lv["crystals"] = crystals
+        seconds = build_seconds(cost)
+        if seconds:
+            lv["timeSeconds"] = seconds
         e = eff.effects()
         if e:
             lv["effects"] = e

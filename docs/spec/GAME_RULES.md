@@ -1253,3 +1253,10 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The building named by `params.cityLayout.levelBuilding` (the central building) takes no cell. `checkFreeCell` does not count it and its build order needs no free cell.
 - `city_buildings` has no row for it. `syncCityBuildings` removes a row that exists from before this rule and frees the cell.
 - The cells of a city are for every other building. A pack without `levelBuilding` keeps the old behaviour.
+
+### R-BLD-7 — Cost and time from the level tables (ML-M05, PROPOSED P-073)
+- When a pack has a level table for a building (`buildingTables`), the cost of the next level is the cost of that row. The legacy `Building.Cost` is used only without a row.
+- The time of the next level is the row `timeSeconds` when it is positive, divided by the world speed and changed by the build time factors. Otherwise the legacy `Building.Time` applies.
+- A premium-kind part of the cost (pearls) is paid from the wallet of the account: ledger reason `service_spend`, ref `job:<id>`. Cancelling a queued build refunds `cancelRefundPct` of it to the wallet: reason `refund`, ref `job:<id>:cancel`. A balance below the price gives `insufficient_premium`.
+- A level with a crystal cost is blocked with `crystals_required` until crystal spending is wired (slice B2). `NextStep.crystals` shows the need.
+- `NextStep.affordable` includes the wallet. `NextStep.blocked` can be `premium` or `crystals`.

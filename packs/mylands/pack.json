@@ -1547,6 +1547,7 @@
       "wood": 3000,
       "stone": 800
      },
+     "timeSeconds": 153,
      "effects": {
       "housingCapacity": 500,
       "populationGrowth": 7,
@@ -1561,6 +1562,7 @@
       "wood": 4000,
       "stone": 1000
      },
+     "timeSeconds": 210,
      "effects": {
       "housingCapacity": 600,
       "populationGrowth": 9,
@@ -1575,6 +1577,7 @@
       "wood": 5000,
       "stone": 1500
      },
+     "timeSeconds": 257,
      "effects": {
       "housingCapacity": 700,
       "populationGrowth": 11,
@@ -1589,6 +1592,7 @@
       "wood": 7000,
       "stone": 2500
      },
+     "timeSeconds": 332,
      "effects": {
       "housingCapacity": 800,
       "populationGrowth": 13,
@@ -1606,6 +1610,7 @@
      "cost": {
       "wood": 500
      },
+     "timeSeconds": 37,
      "effects": {
       "housingCapacity": 100,
       "populationGrowth": 2
@@ -1618,6 +1623,7 @@
       "wood": 1500,
       "stone": 650
      },
+     "timeSeconds": 119,
      "effects": {
       "housingCapacity": 150,
       "populationGrowth": 3
@@ -1630,6 +1636,7 @@
       "wood": 4500,
       "stone": 1100
      },
+     "timeSeconds": 220,
      "effects": {
       "housingCapacity": 200,
       "populationGrowth": 4
@@ -1643,6 +1650,7 @@
       "stone": 2500,
       "iron": 500
      },
+     "timeSeconds": 361,
      "effects": {
       "housingCapacity": 250,
       "populationGrowth": 5
@@ -1656,6 +1664,7 @@
       "stone": 7500,
       "iron": 800
      },
+     "timeSeconds": 623,
      "effects": {
       "housingCapacity": 300,
       "populationGrowth": 6
@@ -1670,6 +1679,7 @@
       "iron": 2000,
       "pearl": 10
      },
+     "timeSeconds": 1023,
      "effects": {
       "housingCapacity": 400,
       "populationGrowth": 7
@@ -1684,6 +1694,7 @@
       "iron": 4000,
       "pearl": 20
      },
+     "timeSeconds": 2039,
      "effects": {
       "housingCapacity": 500,
       "populationGrowth": 8
@@ -1703,6 +1714,7 @@
       "green": 1,
       "blue": 1
      },
+     "timeSeconds": 10404,
      "effects": {
       "growthPerOtherHouse": 1,
       "housingCapacity": 600,
@@ -1723,6 +1735,7 @@
       "red_heart": 1,
       "white": 1
      },
+     "timeSeconds": 50047,
      "effects": {
       "growthPerOtherHouse": 1,
       "housingPerOtherHouse": 10,
@@ -1743,6 +1756,7 @@
       "stone": 1000,
       "iron": 100
      },
+     "timeSeconds": 161,
      "effects": {
       "resourceCapacity": {
        "base": 5000,
@@ -1760,6 +1774,7 @@
       "stone": 3000,
       "iron": 200
      },
+     "timeSeconds": 262,
      "effects": {
       "resourceCapacity": {
        "base": 10000,
@@ -1777,6 +1792,7 @@
       "stone": 4000,
       "iron": 300
      },
+     "timeSeconds": 367,
      "effects": {
       "resourceCapacity": {
        "base": 15000,
@@ -1794,6 +1810,7 @@
       "stone": 10000,
       "iron": 1000
      },
+     "timeSeconds": 634,
      "effects": {
       "resourceCapacity": {
        "base": 25000,
@@ -1811,6 +1828,7 @@
       "stone": 20000,
       "iron": 3000
      },
+     "timeSeconds": 1042,
      "effects": {
       "resourceCapacity": {
        "base": 35000,
@@ -1829,6 +1847,7 @@
       "iron": 5000,
       "pearl": 25
      },
+     "timeSeconds": 1475,
      "effects": {
       "resourceCapacity": {
        "base": 50000,
@@ -1847,6 +1866,7 @@
       "iron": 8000,
       "pearl": 50
      },
+     "timeSeconds": 2020,
      "effects": {
       "resourceCapacity": {
        "base": 75000,
@@ -1869,6 +1889,7 @@
       "green": 2,
       "blue": 1
      },
+     "timeSeconds": 10496,
      "effects": {
       "overflowPlunderPct": -5,
       "resourceCapacity": {
@@ -1891,6 +1912,7 @@
      "crystals": {
       "orange": 3
      },
+     "timeSeconds": 49103,
      "effects": {
       "overflowPlunderPct": -10,
       "resourceCapacity": {
@@ -1913,6 +1935,7 @@
       "wood": 200,
       "stone": 200
      },
+     "timeSeconds": 42,
      "effects": {
       "marketCapacity": 3000
      }
@@ -1924,6 +1947,7 @@
       "wood": 600,
       "stone": 800
      },
+     "timeSeconds": 91,
      "effects": {
       "marketCapacity": 6000
      }
@@ -1935,6 +1959,7 @@
       "wood": 1800,
       "stone": 2000
      },
+     "timeSeconds": 175,
      "effects": {
       "marketCapacity": 9000
      }
@@ -1947,6 +1972,7 @@
       "stone": 5000,
       "iron": 500
      },
+     "timeSeconds": 361,
      "effects": {
       "marketCapacity": 18000
      }
@@ -1959,6 +1985,7 @@
       "stone": 10000,
       "iron": 1500
      },
+     "timeSeconds": 595,
      "effects": {
       "marketCapacity": 36000
      }
@@ -1972,6 +1999,7 @@
       "iron": 2500,
       "pearl": 15
      },
+     "timeSeconds": 960,
      "effects": {
       "marketCapacity": 72000
      }
@@ -1985,6 +2013,7 @@
       "iron": 3000,
       "pearl": 30
      },
+     "timeSeconds": 1432,
      "effects": {
       "marketCapacity": 144000
      }
@@ -2004,6 +2033,7 @@
       "blue": 1,
       "violet": 1
      },
+     "timeSeconds": 7341,
      "effects": {
       "marketCapacity": 300000
      }
@@ -2024,6 +2054,7 @@
       "red_heart": 1,
       "white": 1
      },
+     "timeSeconds": 36791,
      "effects": {
       "marketCapacity": 1000000
      }
@@ -2039,6 +2070,7 @@
       "wood": 300,
       "stone": 50
      },
+     "timeSeconds": 29,
      "effects": {
       "goldPerHour": {
        "base": 15,
@@ -2055,6 +2087,7 @@
       "wood": 600,
       "stone": 100
      },
+     "timeSeconds": 47,
      "effects": {
       "goldPerHour": {
        "base": 18,
@@ -2071,6 +2104,7 @@
       "wood": 900,
       "stone": 300
      },
+     "timeSeconds": 68,
      "effects": {
       "goldPerHour": {
        "base": 21,
@@ -2088,6 +2122,7 @@
       "stone": 700,
       "iron": 20
      },
+     "timeSeconds": 115,
      "effects": {
       "goldPerHour": {
        "base": 24,
@@ -2105,6 +2140,7 @@
       "stone": 800,
       "iron": 70
      },
+     "timeSeconds": 126,
      "effects": {
       "goldPerHour": {
        "base": 27,
@@ -2122,6 +2158,7 @@
       "stone": 900,
       "iron": 80
      },
+     "timeSeconds": 144,
      "effects": {
       "goldPerHour": {
        "base": 30,
@@ -2139,6 +2176,7 @@
       "stone": 1000,
       "iron": 100
      },
+     "timeSeconds": 161,
      "effects": {
       "goldPerHour": {
        "base": 33,
@@ -2159,6 +2197,7 @@
      "crystals": {
       "yellow": 1
      },
+     "timeSeconds": 1742,
      "effects": {
       "weeklyRewardMax": 500000,
       "goldPerHour": {
@@ -2181,6 +2220,7 @@
       "emerald": 1,
       "orange": 1
      },
+     "timeSeconds": 8731,
      "effects": {
       "anyTerrainBonusPct": 70,
       "weeklyRewardMax": 500000,
@@ -2204,6 +2244,7 @@
       "wood": 2000,
       "stone": 1000
      },
+     "timeSeconds": 129,
      "effects": {
       "grainPerHour": {
        "base": 9,
@@ -2241,6 +2282,7 @@
       "wood": 4000,
       "stone": 1500
      },
+     "timeSeconds": 198,
      "effects": {
       "grainPerHour": {
        "base": 12,
@@ -2278,6 +2320,7 @@
       "wood": 5000,
       "stone": 2000
      },
+     "timeSeconds": 234,
      "effects": {
       "grainPerHour": {
        "base": 15,
@@ -2315,6 +2358,7 @@
       "wood": 6000,
       "stone": 2500
      },
+     "timeSeconds": 268,
      "effects": {
       "grainPerHour": {
        "base": 18,
@@ -2352,6 +2396,7 @@
       "wood": 7000,
       "stone": 3000
      },
+     "timeSeconds": 301,
      "effects": {
       "grainPerHour": {
        "base": 21,
@@ -2389,6 +2434,7 @@
       "wood": 8000,
       "stone": 3500
      },
+     "timeSeconds": 332,
      "effects": {
       "grainPerHour": {
        "base": 24,
@@ -2426,6 +2472,7 @@
       "wood": 10000,
       "stone": 4000
      },
+     "timeSeconds": 381,
      "effects": {
       "grainPerHour": {
        "base": 27,
@@ -2468,6 +2515,7 @@
      "crystals": {
       "green": 1
      },
+     "timeSeconds": 2814,
      "effects": {
       "noCellDeposit": 1,
       "grainPerHour": {
@@ -2511,6 +2559,7 @@
      "crystals": {
       "amethyst": 1
      },
+     "timeSeconds": 14103,
      "effects": {
       "anyTerrainBonusPct": 200,
       "noCellDeposit": 1,
@@ -2554,6 +2603,7 @@
      "cost": {
       "gold": 500
      },
+     "timeSeconds": 37,
      "effects": {
       "woodPerHour": {
        "base": 15,
@@ -2594,6 +2644,7 @@
       "gold": 700,
       "stone": 300
      },
+     "timeSeconds": 60,
      "effects": {
       "woodPerHour": {
        "base": 18,
@@ -2634,6 +2685,7 @@
       "gold": 900,
       "stone": 500
      },
+     "timeSeconds": 76,
      "effects": {
       "woodPerHour": {
        "base": 21,
@@ -2675,6 +2727,7 @@
       "stone": 800,
       "iron": 20
      },
+     "timeSeconds": 124,
      "effects": {
       "woodPerHour": {
        "base": 24,
@@ -2716,6 +2769,7 @@
       "stone": 1000,
       "iron": 50
      },
+     "timeSeconds": 160,
      "effects": {
       "woodPerHour": {
        "base": 27,
@@ -2757,6 +2811,7 @@
       "stone": 1100,
       "iron": 100
      },
+     "timeSeconds": 177,
      "effects": {
       "woodPerHour": {
        "base": 30,
@@ -2798,6 +2853,7 @@
       "stone": 1200,
       "iron": 150
      },
+     "timeSeconds": 194,
      "effects": {
       "woodPerHour": {
        "base": 33,
@@ -2842,6 +2898,7 @@
      "crystals": {
       "green": 1
      },
+     "timeSeconds": 1292,
      "effects": {
       "weeklyRewardMax": 150000,
       "woodPerHour": {
@@ -2887,6 +2944,7 @@
      "crystals": {
       "white": 1
      },
+     "timeSeconds": 6475,
      "effects": {
       "anyTerrainBonusPct": 100,
       "weeklyRewardMax": 150000,
@@ -2934,6 +2992,7 @@
       "wood": 500,
       "stone": 400
      },
+     "timeSeconds": 56,
      "effects": {
       "goldPerHour": {
        "base": 75,
@@ -2958,6 +3017,7 @@
       "stone": 450,
       "iron": 10
      },
+     "timeSeconds": 62,
      "effects": {
       "goldPerHour": {
        "base": 100,
@@ -2982,6 +3042,7 @@
       "stone": 500,
       "iron": 20
      },
+     "timeSeconds": 73,
      "effects": {
       "goldPerHour": {
        "base": 125,
@@ -3006,6 +3067,7 @@
       "stone": 550,
       "iron": 30
      },
+     "timeSeconds": 93,
      "effects": {
       "goldPerHour": {
        "base": 150,
@@ -3030,6 +3092,7 @@
       "stone": 600,
       "iron": 40
      },
+     "timeSeconds": 99,
      "effects": {
       "goldPerHour": {
        "base": 175,
@@ -3054,6 +3117,7 @@
       "stone": 700,
       "iron": 50
      },
+     "timeSeconds": 106,
      "effects": {
       "goldPerHour": {
        "base": 200,
@@ -3078,6 +3142,7 @@
       "stone": 800,
       "iron": 60
      },
+     "timeSeconds": 113,
      "effects": {
       "goldPerHour": {
        "base": 225,
@@ -3105,6 +3170,7 @@
      "crystals": {
       "yellow": 1
      },
+     "timeSeconds": 750,
      "effects": {
       "noCellDeposit": 1,
       "goldPerHour": {
@@ -3133,6 +3199,7 @@
      "crystals": {
       "red_heart": 1
      },
+     "timeSeconds": 3759,
      "effects": {
       "anyTerrainBonusPct": 70,
       "noCellDeposit": 1,
@@ -3164,6 +3231,7 @@
       "wood": 1500,
       "stone": 1500
      },
+     "timeSeconds": 134,
      "effects": {
       "ironPerHour": {
        "base": 6,
@@ -3202,6 +3270,7 @@
       "wood": 2000,
       "stone": 1700
      },
+     "timeSeconds": 156,
      "effects": {
       "ironPerHour": {
        "base": 8,
@@ -3240,6 +3309,7 @@
       "wood": 2500,
       "stone": 1900
      },
+     "timeSeconds": 176,
      "effects": {
       "ironPerHour": {
        "base": 10,
@@ -3278,6 +3348,7 @@
       "wood": 3000,
       "stone": 2100
      },
+     "timeSeconds": 195,
      "effects": {
       "ironPerHour": {
        "base": 12,
@@ -3316,6 +3387,7 @@
       "wood": 3500,
       "stone": 2300
      },
+     "timeSeconds": 214,
      "effects": {
       "ironPerHour": {
        "base": 14,
@@ -3354,6 +3426,7 @@
       "wood": 4000,
       "stone": 2500
      },
+     "timeSeconds": 232,
      "effects": {
       "ironPerHour": {
        "base": 16,
@@ -3392,6 +3465,7 @@
       "wood": 4500,
       "stone": 2700
      },
+     "timeSeconds": 249,
      "effects": {
       "ironPerHour": {
        "base": 18,
@@ -3433,6 +3507,7 @@
      "crystals": {
       "red": 1
      },
+     "timeSeconds": 1660,
      "effects": {
       "noCellDeposit": 1,
       "ironPerHour": {
@@ -3475,6 +3550,7 @@
      "crystals": {
       "emerald": 1
      },
+     "timeSeconds": 8317,
      "effects": {
       "anyTerrainBonusPct": 50,
       "noCellDeposit": 1,
@@ -3518,6 +3594,7 @@
      "cost": {
       "wood": 600
      },
+     "timeSeconds": 42,
      "effects": {
       "stonePerHour": {
        "base": 15,
@@ -3555,6 +3632,7 @@
       "gold": 400,
       "wood": 800
      },
+     "timeSeconds": 68,
      "effects": {
       "stonePerHour": {
        "base": 18,
@@ -3592,6 +3670,7 @@
       "gold": 600,
       "wood": 1000
      },
+     "timeSeconds": 83,
      "effects": {
       "stonePerHour": {
        "base": 21,
@@ -3630,6 +3709,7 @@
       "wood": 2000,
       "iron": 20
      },
+     "timeSeconds": 124,
      "effects": {
       "stonePerHour": {
        "base": 24,
@@ -3668,6 +3748,7 @@
       "wood": 3000,
       "iron": 100
      },
+     "timeSeconds": 161,
      "effects": {
       "stonePerHour": {
        "base": 27,
@@ -3706,6 +3787,7 @@
       "wood": 4000,
       "iron": 200
      },
+     "timeSeconds": 195,
      "effects": {
       "stonePerHour": {
        "base": 30,
@@ -3744,6 +3826,7 @@
       "wood": 5000,
       "iron": 400
      },
+     "timeSeconds": 232,
      "effects": {
       "stonePerHour": {
        "base": 33,
@@ -3785,6 +3868,7 @@
      "crystals": {
       "blue": 1
      },
+     "timeSeconds": 1660,
      "effects": {
       "noCellDeposit": 1,
       "stonePerHour": {
@@ -3827,6 +3911,7 @@
      "crystals": {
       "orange": 1
      },
+     "timeSeconds": 8317,
      "effects": {
       "anyTerrainBonusPct": 70,
       "noCellDeposit": 1,
@@ -3871,6 +3956,7 @@
       "wood": 100,
       "stone": 300
      },
+     "timeSeconds": 32,
      "effects": {
       "sciencePerHour": {
        "base": 5,
@@ -3886,6 +3972,7 @@
       "wood": 500,
       "stone": 800
      },
+     "timeSeconds": 72,
      "effects": {
       "sciencePerHour": {
        "base": 10,
@@ -3902,6 +3989,7 @@
       "stone": 2000,
       "iron": 500
      },
+     "timeSeconds": 222,
      "effects": {
       "sciencePerHour": {
        "base": 15,
@@ -3918,6 +4006,7 @@
       "stone": 4000,
       "iron": 1000
      },
+     "timeSeconds": 399,
      "effects": {
       "sciencePerHour": {
        "base": 20,
@@ -3934,6 +4023,7 @@
       "stone": 15000,
       "iron": 2500
      },
+     "timeSeconds": 759,
      "effects": {
       "sciencePerHour": {
        "base": 25,
@@ -3951,6 +4041,7 @@
       "iron": 5000,
       "pearl": 15
      },
+     "timeSeconds": 1232,
      "effects": {
       "sciencePerHour": {
        "base": 35,
@@ -3968,6 +4059,7 @@
       "iron": 7500,
       "pearl": 30
      },
+     "timeSeconds": 1687,
      "effects": {
       "sciencePerHour": {
        "base": 45,
@@ -3989,6 +4081,7 @@
       "red": 1,
       "green": 1
      },
+     "timeSeconds": 8831,
      "effects": {
       "sciencePerHour": {
        "base": 60,
@@ -4010,6 +4103,7 @@
       "amethyst": 2,
       "red_heart": 1
      },
+     "timeSeconds": 24912,
      "effects": {
       "sciencePerHour": {
        "base": 80,
@@ -4030,6 +4124,7 @@
       "wood": 12000,
       "stone": 10000
      },
+     "timeSeconds": 522,
      "effects": {
       "goldRecoveryPerHour": 10000,
       "stoneRecoveryPerHour": 900,
@@ -4043,6 +4138,7 @@
       "wood": 4000,
       "stone": 2000
      },
+     "timeSeconds": 210,
      "effects": {
       "goldRecoveryPerHour": 20000,
       "stoneRecoveryPerHour": 1800,
@@ -4061,6 +4157,7 @@
       "wood": 100000,
       "stone": 50000
      },
+     "timeSeconds": 2002,
      "effects": {
       "prisonerCapacity": 1,
       "captureChanceFactor": 1
@@ -4072,6 +4169,7 @@
       "wood": 110000,
       "stone": 60000
      },
+     "timeSeconds": 2185,
      "effects": {
       "prisonerCapacity": 2,
       "captureChanceFactor": 2
@@ -4083,6 +4181,7 @@
       "wood": 120000,
       "stone": 70000
      },
+     "timeSeconds": 2362,
      "effects": {
       "prisonerCapacity": 3,
       "captureChanceFactor": 3
@@ -4094,6 +4193,7 @@
       "wood": 130000,
       "stone": 80000
      },
+     "timeSeconds": 2533,
      "effects": {
       "prisonerCapacity": 4,
       "captureChanceFactor": 4
@@ -4105,6 +4205,7 @@
       "wood": 140000,
       "stone": 90000
      },
+     "timeSeconds": 2700,
      "effects": {
       "prisonerCapacity": 5,
       "captureChanceFactor": 5
@@ -4117,6 +4218,7 @@
       "stone": 90000,
       "pearl": 100
      },
+     "timeSeconds": 2700,
      "effects": {
       "prisonerCapacity": 6,
       "captureChanceFactor": 7
@@ -4129,6 +4231,7 @@
       "stone": 90000,
       "pearl": 200
      },
+     "timeSeconds": 2700,
      "effects": {
       "prisonerCapacity": 7,
       "captureChanceFactor": 10
@@ -4148,6 +4251,7 @@
       "blue": 1,
       "violet": 1
      },
+     "timeSeconds": 14745,
      "effects": {
       "ransomPricePct": 50,
       "prisonerCapacity": 10,
@@ -4169,6 +4273,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 73898,
      "effects": {
       "ransomPricePct": 100,
       "prisonerCapacity": 15,
@@ -4188,6 +4293,7 @@
       "stone": 20000,
       "iron": 3000
      },
+     "timeSeconds": 966,
      "effects": {
       "buildersRequired": 2000
      }
@@ -4206,6 +4312,7 @@
       "blue": 1,
       "violet": 2
      },
+     "timeSeconds": 22316,
      "effects": {
       "buildersRequired": 4000
      }
@@ -4223,7 +4330,8 @@
       "orange": 1,
       "white": 1,
       "red_heart": 2
-     }
+     },
+     "timeSeconds": 111846
     }
    ]
   },
@@ -4235,6 +4343,7 @@
      "cost": {
       "wood": 100
      },
+     "timeSeconds": 12,
      "effects": {
       "itemCapacity": 10
      }
@@ -4247,6 +4356,7 @@
       "stone": 40000,
       "iron": 6000
      },
+     "timeSeconds": 1672,
      "effects": {
       "itemCapacity": 20
      }
@@ -4259,6 +4369,7 @@
       "stone": 200000,
       "iron": 30000
      },
+     "timeSeconds": 6630,
      "effects": {
       "itemCapacity": 30
      }
@@ -4271,6 +4382,7 @@
       "stone": 250000,
       "iron": 35000
      },
+     "timeSeconds": 7474,
      "effects": {
       "itemCapacity": 40
      }
@@ -4283,6 +4395,7 @@
       "stone": 300000,
       "iron": 40000
      },
+     "timeSeconds": 8279,
      "effects": {
       "itemCapacity": 50
      }
@@ -4296,6 +4409,7 @@
       "iron": 50000,
       "pearl": 300
      },
+     "timeSeconds": 10266,
      "effects": {
       "itemCapacity": 90
      }
@@ -4309,6 +4423,7 @@
       "iron": 100000,
       "pearl": 500
      },
+     "timeSeconds": 12697,
      "effects": {
       "itemCapacity": 150
      }
@@ -4326,6 +4441,7 @@
       "blue": 2,
       "violet": 2
      },
+     "timeSeconds": 20627,
      "effects": {
       "itemCapacity": 300
      }
@@ -4343,6 +4459,7 @@
       "orange": 2,
       "red_heart": 2
      },
+     "timeSeconds": 103377,
      "effects": {
       "itemCapacity": 600
      }
@@ -4357,6 +4474,7 @@
      "cost": {
       "stone": 1000
      },
+     "timeSeconds": 60,
      "effects": {
       "mercyLimit": 100,
       "mercyGainPerHour": 3
@@ -4369,6 +4487,7 @@
       "stone": 5000,
       "iron": 500
      },
+     "timeSeconds": 311,
      "effects": {
       "mercyLimit": 150,
       "mercyGainPerHour": 4
@@ -4381,6 +4500,7 @@
       "stone": 10000,
       "iron": 1000
      },
+     "timeSeconds": 505,
      "effects": {
       "mercyLimit": 200,
       "mercyGainPerHour": 5
@@ -4393,6 +4513,7 @@
       "stone": 20000,
       "iron": 2000
      },
+     "timeSeconds": 821,
      "effects": {
       "mercyLimit": 250,
       "mercyGainPerHour": 6
@@ -4405,6 +4526,7 @@
       "stone": 40000,
       "iron": 3000
      },
+     "timeSeconds": 1323,
      "effects": {
       "mercyLimit": 300,
       "mercyGainPerHour": 7
@@ -4418,6 +4540,7 @@
       "iron": 4000,
       "pearl": 25
      },
+     "timeSeconds": 1752,
      "effects": {
       "mercyLimit": 350,
       "mercyGainPerHour": 8
@@ -4431,6 +4554,7 @@
       "iron": 5000,
       "pearl": 50
      },
+     "timeSeconds": 2140,
      "effects": {
       "mercyLimit": 400,
       "mercyGainPerHour": 9
@@ -4449,6 +4573,7 @@
       "red": 2,
       "green": 2
      },
+     "timeSeconds": 12697,
      "effects": {
       "mercyLimit": 500,
       "mercyGainPerHour": 10
@@ -4470,6 +4595,7 @@
       "red_heart": 1,
       "white": 1
      },
+     "timeSeconds": 63636,
      "effects": {
       "mercyLimit": 750,
       "mercyGainPerHour": 12
@@ -4487,6 +4613,7 @@
       "stone": 800,
       "iron": 20
      },
+     "timeSeconds": 206,
      "effects": {
       "terraformSeconds": 345600
      }
@@ -4497,6 +4624,7 @@
       "wood": 2000,
       "stone": 500
      },
+     "timeSeconds": 114,
      "effects": {
       "terraformSeconds": 86400
      }
@@ -4511,6 +4639,7 @@
      "cost": {
       "stone": 800
      },
+     "timeSeconds": 51,
      "effects": {
       "resurrectPct": 30
      },
@@ -4526,6 +4655,7 @@
       "wood": 1000,
       "stone": 3000
      },
+     "timeSeconds": 158,
      "effects": {
       "resurrectPct": 33
      },
@@ -4542,6 +4672,7 @@
       "stone": 10000,
       "iron": 200
      },
+     "timeSeconds": 403,
      "effects": {
       "resurrectPct": 36
      },
@@ -4558,6 +4689,7 @@
       "stone": 20000,
       "iron": 1000
      },
+     "timeSeconds": 664,
      "effects": {
       "resurrectPct": 39
      },
@@ -4574,6 +4706,7 @@
       "stone": 40000,
       "iron": 2000
      },
+     "timeSeconds": 1079,
      "effects": {
       "resurrectPct": 42
      },
@@ -4591,6 +4724,7 @@
       "iron": 4000,
       "pearl": 20
      },
+     "timeSeconds": 1549,
      "effects": {
       "resurrectPct": 45
      },
@@ -4609,6 +4743,7 @@
       "iron": 8000,
       "pearl": 40
      },
+     "timeSeconds": 1983,
      "effects": {
       "resurrectPct": 50
      },
@@ -4633,6 +4768,7 @@
       "yellow": 2,
       "violet": 1
      },
+     "timeSeconds": 10996,
      "effects": {
       "resurrectPct": 55,
       "resurrectCostDiscountPct": 50
@@ -4657,6 +4793,7 @@
       "amethyst": 2,
       "emerald": 2
      },
+     "timeSeconds": 55112,
      "effects": {
       "resurrectPct": 60,
       "resurrectCostDiscountPct": 75
@@ -4681,6 +4818,7 @@
       "stone": 2000,
       "iron": 250
      },
+     "timeSeconds": 263,
      "effects": {
       "settlerTrainSeconds": 259200,
       "settlerCount": 1
@@ -4697,6 +4835,7 @@
       "gold": 4000,
       "stone": 1000
      },
+     "timeSeconds": 185,
      "effects": {
       "explorerCount": 1,
       "explorerTrainSeconds": 5400
@@ -4708,6 +4847,7 @@
       "gold": 6000,
       "stone": 3500
      },
+     "timeSeconds": 290,
      "effects": {
       "explorerCount": 2,
       "explorerTrainSeconds": 4800
@@ -4719,6 +4859,7 @@
       "gold": 8000,
       "stone": 12000
      },
+     "timeSeconds": 489,
      "effects": {
       "explorerCount": 3,
       "explorerTrainSeconds": 4200
@@ -4731,6 +4872,7 @@
       "stone": 25000,
       "iron": 500
      },
+     "timeSeconds": 730,
      "effects": {
       "explorerCount": 4,
       "explorerTrainSeconds": 3600
@@ -4743,6 +4885,7 @@
       "stone": 35000,
       "iron": 1500
      },
+     "timeSeconds": 947,
      "effects": {
       "explorerCount": 5,
       "explorerTrainSeconds": 3000
@@ -4756,6 +4899,7 @@
       "iron": 3000,
       "pearl": 50
      },
+     "timeSeconds": 1323,
      "effects": {
       "explorerCount": 6,
       "explorerTrainSeconds": 2400
@@ -4769,6 +4913,7 @@
       "iron": 6000,
       "pearl": 100
      },
+     "timeSeconds": 1964,
      "effects": {
       "explorerCount": 7,
       "explorerTrainSeconds": 1800
@@ -4788,6 +4933,7 @@
       "blue": 1,
       "violet": 1
      },
+     "timeSeconds": 1964,
      "effects": {
       "explorerCount": 10,
       "explorerTrainSeconds": 900
@@ -4807,6 +4953,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 11619,
      "effects": {
       "explorerCount": 15,
       "explorerTrainSeconds": 600
@@ -4824,6 +4971,7 @@
       "wood": 5000,
       "stone": 1000
      },
+     "timeSeconds": 222,
      "effects": {
       "kills": 30,
       "garrisonDefenseBonus": 2
@@ -4837,6 +4985,7 @@
       "stone": 3000,
       "iron": 150
      },
+     "timeSeconds": 383,
      "effects": {
       "kills": 60,
       "garrisonDefenseBonus": 3
@@ -4850,6 +4999,7 @@
       "stone": 9000,
       "iron": 500
      },
+     "timeSeconds": 716,
      "effects": {
       "kills": 90,
       "garrisonDefenseBonus": 4
@@ -4863,6 +5013,7 @@
       "stone": 27000,
       "iron": 3000
      },
+     "timeSeconds": 1289,
      "effects": {
       "kills": 120,
       "garrisonDefenseBonus": 5
@@ -4876,6 +5027,7 @@
       "stone": 60000,
       "iron": 6000
      },
+     "timeSeconds": 1964,
      "effects": {
       "kills": 150,
       "garrisonDefenseBonus": 6
@@ -4890,6 +5042,7 @@
       "iron": 9000,
       "pearl": 25
      },
+     "timeSeconds": 2525,
      "effects": {
       "kills": 180,
       "garrisonDefenseBonus": 7
@@ -4904,6 +5057,7 @@
       "iron": 12000,
       "pearl": 50
      },
+     "timeSeconds": 3036,
      "effects": {
       "kills": 210,
       "garrisonDefenseBonus": 8
@@ -4922,6 +5076,7 @@
       "green": 2,
       "yellow": 2
      },
+     "timeSeconds": 15685,
      "effects": {
       "kills": 300,
       "garrisonDefenseBonus": 10
@@ -4941,6 +5096,7 @@
       "white": 1,
       "amethyst": 2
      },
+     "timeSeconds": 56012,
      "effects": {
       "kills": 1000,
       "garrisonDefenseBonus": 15
@@ -4956,6 +5112,7 @@
      "cost": {
       "stone": 400
      },
+     "timeSeconds": 32,
      "effects": {
       "seerCount": 4,
       "seerTrainSeconds": 500
@@ -4966,6 +5123,7 @@
      "cost": {
       "stone": 800
      },
+     "timeSeconds": 51,
      "effects": {
       "seerCount": 6,
       "seerTrainSeconds": 300
@@ -4977,6 +5135,7 @@
       "stone": 1200,
       "iron": 200
      },
+     "timeSeconds": 76,
      "effects": {
       "seerCount": 8,
       "seerTrainSeconds": 100
@@ -4988,6 +5147,7 @@
       "stone": 3000,
       "iron": 300
      },
+     "timeSeconds": 138,
      "effects": {
       "seerCount": 10,
       "seerTrainSeconds": 50
@@ -4999,6 +5159,7 @@
       "stone": 5000,
       "iron": 400
      },
+     "timeSeconds": 195,
      "effects": {
       "seerCount": 12,
       "seerTrainSeconds": 15
@@ -5011,6 +5172,7 @@
       "iron": 500,
       "pearl": 10
      },
+     "timeSeconds": 311,
      "effects": {
       "seerCount": 15,
       "seerTrainSeconds": 10
@@ -5023,6 +5185,7 @@
       "iron": 600,
       "pearl": 25
      },
+     "timeSeconds": 581,
      "effects": {
       "seerCount": 20,
       "seerTrainSeconds": 5
@@ -5042,6 +5205,7 @@
       "green": 1,
       "blue": 1
      },
+     "timeSeconds": 4545,
      "effects": {
       "seerCount": 25,
       "seerTrainSeconds": 2
@@ -5060,6 +5224,7 @@
       "emerald": 1,
       "white": 2
      },
+     "timeSeconds": 22779,
      "effects": {
       "seerCount": 30,
       "seerTrainSeconds": 2
@@ -5075,6 +5240,7 @@
      "cost": {
       "stone": 800
      },
+     "timeSeconds": 51,
      "effects": {
       "mirrorCount": 4,
       "mirrorTrainSeconds": 14400
@@ -5085,6 +5251,7 @@
      "cost": {
       "stone": 1000
      },
+     "timeSeconds": 60,
      "effects": {
       "mirrorCount": 6,
       "mirrorTrainSeconds": 10800
@@ -5096,6 +5263,7 @@
       "gold": 300,
       "stone": 1500
      },
+     "timeSeconds": 91,
      "effects": {
       "mirrorCount": 8,
       "mirrorTrainSeconds": 7200
@@ -5108,6 +5276,7 @@
       "stone": 3000,
       "iron": 500
      },
+     "timeSeconds": 161,
      "effects": {
       "mirrorCount": 10,
       "mirrorTrainSeconds": 3600
@@ -5120,6 +5289,7 @@
       "stone": 5000,
       "iron": 1000
      },
+     "timeSeconds": 239,
      "effects": {
       "mirrorCount": 12,
       "mirrorTrainSeconds": 1800
@@ -5133,6 +5303,7 @@
       "iron": 1500,
       "pearl": 10
      },
+     "timeSeconds": 480,
      "effects": {
       "mirrorCount": 15,
       "mirrorTrainSeconds": 1200
@@ -5146,6 +5317,7 @@
       "iron": 3000,
       "pearl": 25
      },
+     "timeSeconds": 766,
      "effects": {
       "mirrorCount": 20,
       "mirrorTrainSeconds": 600
@@ -5165,6 +5337,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 4519,
      "effects": {
       "mirrorCount": 25,
       "mirrorTrainSeconds": 300
@@ -5184,6 +5357,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 26322,
      "effects": {
       "mirrorCount": 30,
       "mirrorTrainSeconds": 180
@@ -5200,6 +5374,7 @@
       "gold": 500,
       "stone": 400
      },
+     "timeSeconds": 56,
      "effects": {
       "spyCount": 10,
       "spyTrainSeconds": 420
@@ -5211,6 +5386,7 @@
       "gold": 1000,
       "stone": 800
      },
+     "timeSeconds": 91,
      "effects": {
       "spyCount": 15,
       "spyTrainSeconds": 360
@@ -5222,6 +5398,7 @@
       "gold": 1500,
       "stone": 3500
      },
+     "timeSeconds": 185,
      "effects": {
       "spyCount": 20,
       "spyTrainSeconds": 300
@@ -5234,6 +5411,7 @@
       "stone": 10000,
       "iron": 900
      },
+     "timeSeconds": 350,
      "effects": {
       "spyCount": 25,
       "spyTrainSeconds": 240
@@ -5246,6 +5424,7 @@
       "stone": 27000,
       "iron": 1500
      },
+     "timeSeconds": 694,
      "effects": {
       "spyCount": 30,
       "spyTrainSeconds": 180
@@ -5259,6 +5438,7 @@
       "iron": 3000,
       "pearl": 25
      },
+     "timeSeconds": 1091,
      "effects": {
       "spyCount": 40,
       "spyTrainSeconds": 120
@@ -5272,6 +5452,7 @@
       "iron": 5000,
       "pearl": 50
      },
+     "timeSeconds": 1454,
      "effects": {
       "spyCount": 50,
       "spyTrainSeconds": 60
@@ -5291,6 +5472,7 @@
       "green": 1,
       "blue": 1
      },
+     "timeSeconds": 8330,
      "effects": {
       "spyCount": 60,
       "spyTrainSeconds": 30
@@ -5309,6 +5491,7 @@
       "orange": 1,
       "white": 2
      },
+     "timeSeconds": 41748,
      "effects": {
       "spyCount": 75,
       "spyTrainSeconds": 20
@@ -5325,6 +5508,7 @@
       "gold": 2000,
       "stone": 2000
      },
+     "timeSeconds": 158,
      "effects": {
       "antispyTrainSeconds": 10800,
       "antispyCount": 10
@@ -5336,6 +5520,7 @@
       "gold": 3000,
       "stone": 3500
      },
+     "timeSeconds": 222,
      "effects": {
       "antispyTrainSeconds": 9000,
       "antispyCount": 15
@@ -5348,6 +5533,7 @@
       "stone": 5000,
       "iron": 500
      },
+     "timeSeconds": 290,
      "effects": {
       "antispyTrainSeconds": 7200,
       "antispyCount": 20
@@ -5360,6 +5546,7 @@
       "stone": 15000,
       "iron": 1500
      },
+     "timeSeconds": 514,
      "effects": {
       "antispyTrainSeconds": 5400,
       "antispyCount": 25
@@ -5372,6 +5559,7 @@
       "stone": 35000,
       "iron": 3000
      },
+     "timeSeconds": 848,
      "effects": {
       "antispyTrainSeconds": 3600,
       "antispyCount": 30
@@ -5385,6 +5573,7 @@
       "iron": 6000,
       "pearl": 25
      },
+     "timeSeconds": 1186,
      "effects": {
       "antispyTrainSeconds": 3000,
       "antispyCount": 40
@@ -5398,6 +5587,7 @@
       "iron": 9000,
       "pearl": 50
      },
+     "timeSeconds": 1702,
      "effects": {
       "antispyTrainSeconds": 2400,
       "antispyCount": 50
@@ -5417,6 +5607,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 9703,
      "effects": {
       "antispyTrainSeconds": 1200,
       "antispyCount": 60
@@ -5436,6 +5627,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 48628,
      "effects": {
       "antispyTrainSeconds": 600,
       "antispyCount": 75
@@ -5451,6 +5643,7 @@
      "cost": {
       "gold": 1000
      },
+     "timeSeconds": 60,
      "effects": {
       "merchantCount": 1,
       "merchantTrainSeconds": 3600
@@ -5462,6 +5655,7 @@
       "gold": 2000,
       "stone": 1000
      },
+     "timeSeconds": 129,
      "effects": {
       "merchantCount": 2,
       "merchantTrainSeconds": 2400
@@ -5474,6 +5668,7 @@
       "stone": 2000,
       "iron": 100
      },
+     "timeSeconds": 188,
      "effects": {
       "merchantCount": 3,
       "merchantTrainSeconds": 1800
@@ -5486,6 +5681,7 @@
       "stone": 3000,
       "iron": 300
      },
+     "timeSeconds": 286,
      "effects": {
       "merchantCount": 4,
       "merchantTrainSeconds": 1200
@@ -5498,6 +5694,7 @@
       "stone": 5000,
       "iron": 500
      },
+     "timeSeconds": 409,
      "effects": {
       "merchantCount": 5,
       "merchantTrainSeconds": 600
@@ -5511,6 +5708,7 @@
       "iron": 1500,
       "pearl": 15
      },
+     "timeSeconds": 671,
      "effects": {
       "merchantCount": 7,
       "merchantTrainSeconds": 300
@@ -5524,6 +5722,7 @@
       "iron": 3000,
       "pearl": 30
      },
+     "timeSeconds": 1151,
      "effects": {
       "merchantCount": 10,
       "merchantTrainSeconds": 120
@@ -5543,6 +5742,7 @@
       "blue": 1,
       "violet": 1
      },
+     "timeSeconds": 6797,
      "effects": {
       "merchantCount": 20,
       "merchantTrainSeconds": 60
@@ -5562,6 +5762,7 @@
       "orange": 1,
       "amethyst": 1
      },
+     "timeSeconds": 37857,
      "effects": {
       "merchantCount": 40,
       "merchantTrainSeconds": 30
@@ -5578,6 +5779,7 @@
       "gold": 500,
       "wood": 1000
      },
+     "timeSeconds": 80,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 1200
@@ -5590,6 +5792,7 @@
       "wood": 2000,
       "stone": 1200
      },
+     "timeSeconds": 190,
      "effects": {
       "orderLimit": 45,
       "trainSecondsPerUnit": 1080
@@ -5603,6 +5806,7 @@
       "stone": 2400,
       "iron": 150
      },
+     "timeSeconds": 291,
      "effects": {
       "orderLimit": 65,
       "trainSecondsPerUnit": 960
@@ -5616,6 +5820,7 @@
       "stone": 6000,
       "iron": 3000
      },
+     "timeSeconds": 505,
      "effects": {
       "orderLimit": 100,
       "trainSecondsPerUnit": 840
@@ -5629,6 +5834,7 @@
       "stone": 12000,
       "iron": 5000
      },
+     "timeSeconds": 766,
      "effects": {
       "orderLimit": 150,
       "trainSecondsPerUnit": 720
@@ -5642,6 +5848,7 @@
       "stone": 18000,
       "iron": 7000
      },
+     "timeSeconds": 1091,
      "effects": {
       "orderLimit": 200,
       "trainSecondsPerUnit": 600
@@ -5655,6 +5862,7 @@
       "stone": 25000,
       "iron": 8000
      },
+     "timeSeconds": 1549,
      "effects": {
       "orderLimit": 300,
       "trainSecondsPerUnit": 480
@@ -5673,6 +5881,7 @@
       "green": 1,
       "blue": 1
      },
+     "timeSeconds": 8177,
      "effects": {
       "freeUnitsPerDay": 50,
       "orderLimit": 540,
@@ -5694,6 +5903,7 @@
       "white": 1,
       "amethyst": 1
      },
+     "timeSeconds": 40983,
      "effects": {
       "freeUnitsPerDay": 50,
       "orderLimit": 750,
@@ -5711,6 +5921,7 @@
       "gold": 500,
       "wood": 3000
      },
+     "timeSeconds": 144,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 1800
@@ -5723,6 +5934,7 @@
       "wood": 5000,
       "stone": 1200
      },
+     "timeSeconds": 262,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 1680
@@ -5735,6 +5947,7 @@
       "wood": 7000,
       "stone": 3600
      },
+     "timeSeconds": 373,
      "effects": {
       "orderLimit": 40,
       "trainSecondsPerUnit": 1560
@@ -5748,6 +5961,7 @@
       "stone": 6000,
       "iron": 500
      },
+     "timeSeconds": 497,
      "effects": {
       "orderLimit": 55,
       "trainSecondsPerUnit": 1440
@@ -5761,6 +5975,7 @@
       "stone": 8000,
       "iron": 700
      },
+     "timeSeconds": 629,
      "effects": {
       "orderLimit": 75,
       "trainSecondsPerUnit": 1320
@@ -5774,6 +5989,7 @@
       "stone": 12000,
       "iron": 1000
      },
+     "timeSeconds": 780,
      "effects": {
       "orderLimit": 110,
       "trainSecondsPerUnit": 1140
@@ -5787,6 +6003,7 @@
       "stone": 18000,
       "iron": 1500
      },
+     "timeSeconds": 1011,
      "effects": {
       "orderLimit": 170,
       "trainSecondsPerUnit": 900
@@ -5806,6 +6023,7 @@
       "blue": 1,
       "violet": 1
      },
+     "timeSeconds": 5527,
      "effects": {
       "freeUnitsPerDay": 25,
       "orderLimit": 270,
@@ -5825,6 +6043,7 @@
       "emerald": 2,
       "white": 2
      },
+     "timeSeconds": 27700,
      "effects": {
       "freeUnitsPerDay": 25,
       "orderLimit": 380,
@@ -5843,6 +6062,7 @@
       "wood": 5000,
       "stone": 2500
      },
+     "timeSeconds": 352,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 3600
@@ -5855,6 +6075,7 @@
       "wood": 7000,
       "stone": 5000
      },
+     "timeSeconds": 471,
      "effects": {
       "orderLimit": 15,
       "trainSecondsPerUnit": 3240
@@ -5868,6 +6089,7 @@
       "stone": 10000,
       "iron": 2000
      },
+     "timeSeconds": 664,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 2880
@@ -5881,6 +6103,7 @@
       "stone": 15000,
       "iron": 4000
      },
+     "timeSeconds": 875,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 2520
@@ -5894,6 +6117,7 @@
       "stone": 25000,
       "iron": 8000
      },
+     "timeSeconds": 1209,
      "effects": {
       "orderLimit": 45,
       "trainSecondsPerUnit": 2160
@@ -5907,6 +6131,7 @@
       "stone": 32000,
       "iron": 12000
      },
+     "timeSeconds": 1528,
      "effects": {
       "orderLimit": 70,
       "trainSecondsPerUnit": 1800
@@ -5920,6 +6145,7 @@
       "stone": 40000,
       "iron": 18000
      },
+     "timeSeconds": 1907,
      "effects": {
       "orderLimit": 110,
       "trainSecondsPerUnit": 1440
@@ -5938,6 +6164,7 @@
       "green": 2,
       "blue": 1
      },
+     "timeSeconds": 10404,
      "effects": {
       "freeUnitsPerDay": 20,
       "orderLimit": 180,
@@ -5957,6 +6184,7 @@
       "orange": 2,
       "amethyst": 2
      },
+     "timeSeconds": 52145,
      "effects": {
       "freeUnitsPerDay": 20,
       "orderLimit": 240,
@@ -5975,6 +6203,7 @@
       "wood": 10000,
       "stone": 10000
      },
+     "timeSeconds": 571,
      "effects": {
       "orderLimit": 5,
       "trainSecondsPerUnit": 7200
@@ -5987,6 +6216,7 @@
       "wood": 15000,
       "stone": 15000
      },
+     "timeSeconds": 794,
      "effects": {
       "orderLimit": 7,
       "trainSecondsPerUnit": 6600
@@ -6000,6 +6230,7 @@
       "stone": 20000,
       "iron": 2500
      },
+     "timeSeconds": 1023,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 6000
@@ -6013,6 +6244,7 @@
       "stone": 30000,
       "iron": 4000
      },
+     "timeSeconds": 1334,
      "effects": {
       "orderLimit": 15,
       "trainSecondsPerUnit": 5400
@@ -6026,6 +6258,7 @@
       "stone": 40000,
       "iron": 7000
      },
+     "timeSeconds": 1632,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 4800
@@ -6039,6 +6272,7 @@
       "stone": 60000,
       "iron": 10000
      },
+     "timeSeconds": 2094,
      "effects": {
       "orderLimit": 35,
       "trainSecondsPerUnit": 3600
@@ -6052,6 +6286,7 @@
       "stone": 80000,
       "iron": 18000
      },
+     "timeSeconds": 2601,
      "effects": {
       "orderLimit": 75,
       "trainSecondsPerUnit": 2100
@@ -6071,6 +6306,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 13778,
      "effects": {
       "freeUnitsPerDay": 10,
       "orderLimit": 130,
@@ -6092,6 +6328,7 @@
       "red_heart": 1,
       "white": 1
      },
+     "timeSeconds": 69054,
      "effects": {
       "freeUnitsPerDay": 10,
       "orderLimit": 165,
@@ -6110,6 +6347,7 @@
       "wood": 15000,
       "stone": 15000
      },
+     "timeSeconds": 794,
      "effects": {
       "orderLimit": 4,
       "trainSecondsPerUnit": 10800
@@ -6122,6 +6360,7 @@
       "wood": 20000,
       "stone": 20000
      },
+     "timeSeconds": 992,
      "effects": {
       "orderLimit": 6,
       "trainSecondsPerUnit": 9600
@@ -6135,6 +6374,7 @@
       "stone": 25000,
       "iron": 2000
      },
+     "timeSeconds": 1198,
      "effects": {
       "orderLimit": 8,
       "trainSecondsPerUnit": 8400
@@ -6148,6 +6388,7 @@
       "stone": 35000,
       "iron": 4000
      },
+     "timeSeconds": 1549,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 7200
@@ -6161,6 +6402,7 @@
       "stone": 50000,
       "iron": 7000
      },
+     "timeSeconds": 1974,
      "effects": {
       "orderLimit": 17,
       "trainSecondsPerUnit": 6000
@@ -6174,6 +6416,7 @@
       "stone": 70000,
       "iron": 15000
      },
+     "timeSeconds": 2491,
      "effects": {
       "orderLimit": 25,
       "trainSecondsPerUnit": 4800
@@ -6187,6 +6430,7 @@
       "stone": 90000,
       "iron": 18000
      },
+     "timeSeconds": 2926,
      "effects": {
       "orderLimit": 45,
       "trainSecondsPerUnit": 3600
@@ -6205,6 +6449,7 @@
       "blue": 1,
       "violet": 2
      },
+     "timeSeconds": 15374,
      "effects": {
       "freeUnitsPerDay": 7,
       "orderLimit": 72,
@@ -6226,6 +6471,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 77053,
      "effects": {
       "freeUnitsPerDay": 7,
       "orderLimit": 90,
@@ -6244,6 +6490,7 @@
       "stone": 20000,
       "iron": 2000
      },
+     "timeSeconds": 603,
      "effects": {
       "orderLimit": 3,
       "trainSecondsPerUnit": 27000
@@ -6256,6 +6503,7 @@
       "stone": 25000,
       "iron": 3000
      },
+     "timeSeconds": 766,
      "effects": {
       "orderLimit": 5,
       "trainSecondsPerUnit": 24600
@@ -6268,6 +6516,7 @@
       "stone": 35000,
       "iron": 5000
      },
+     "timeSeconds": 992,
      "effects": {
       "orderLimit": 7,
       "trainSecondsPerUnit": 22200
@@ -6280,6 +6529,7 @@
       "stone": 45000,
       "iron": 8000
      },
+     "timeSeconds": 1209,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 19800
@@ -6292,6 +6542,7 @@
       "stone": 60000,
       "iron": 10000
      },
+     "timeSeconds": 1454,
      "effects": {
       "orderLimit": 15,
       "trainSecondsPerUnit": 17400
@@ -6304,6 +6555,7 @@
       "stone": 80000,
       "iron": 15000
      },
+     "timeSeconds": 1762,
      "effects": {
       "orderLimit": 25,
       "trainSecondsPerUnit": 15000
@@ -6316,6 +6568,7 @@
       "stone": 100000,
       "iron": 20000
      },
+     "timeSeconds": 2094,
      "effects": {
       "orderLimit": 50,
       "trainSecondsPerUnit": 12600
@@ -6333,6 +6586,7 @@
       "yellow": 2,
       "violet": 1
      },
+     "timeSeconds": 11398,
      "effects": {
       "freeUnitsPerDay": 3,
       "orderLimit": 80,
@@ -6351,6 +6605,7 @@
       "emerald": 2,
       "red_heart": 2
      },
+     "timeSeconds": 57127,
      "effects": {
       "freeUnitsPerDay": 3,
       "orderLimit": 100,
@@ -6368,6 +6623,7 @@
       "gold": 20000,
       "iron": 2500
      },
+     "timeSeconds": 530,
      "effects": {
       "orderLimit": 75,
       "trainSecondsPerUnit": 480
@@ -6379,6 +6635,7 @@
       "gold": 30000,
       "iron": 3000
      },
+     "timeSeconds": 694,
      "effects": {
       "orderLimit": 110,
       "trainSecondsPerUnit": 420
@@ -6390,6 +6647,7 @@
       "gold": 40000,
       "iron": 3500
      },
+     "timeSeconds": 842,
      "effects": {
       "orderLimit": 170,
       "trainSecondsPerUnit": 360
@@ -6401,6 +6659,7 @@
       "gold": 50000,
       "iron": 4000
      },
+     "timeSeconds": 979,
      "effects": {
       "orderLimit": 260,
       "trainSecondsPerUnit": 300
@@ -6412,6 +6671,7 @@
       "gold": 60000,
       "iron": 5000
      },
+     "timeSeconds": 1115,
      "effects": {
       "orderLimit": 420,
       "trainSecondsPerUnit": 240
@@ -6423,6 +6683,7 @@
       "gold": 80000,
       "iron": 6000
      },
+     "timeSeconds": 1356,
      "effects": {
       "orderLimit": 700,
       "trainSecondsPerUnit": 180
@@ -6434,6 +6695,7 @@
       "gold": 100000,
       "iron": 7000
      },
+     "timeSeconds": 1580,
      "effects": {
       "orderLimit": 1200,
       "trainSecondsPerUnit": 120
@@ -6450,6 +6712,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 8279,
      "effects": {
       "freeUnitsPerDay": 300,
       "orderLimit": 3200,
@@ -6467,6 +6730,7 @@
       "orange": 2,
       "red_heart": 2
      },
+     "timeSeconds": 41494,
      "effects": {
       "freeUnitsPerDay": 300,
       "orderLimit": 4000,
@@ -6484,6 +6748,7 @@
       "gold": 30000,
       "iron": 6000
      },
+     "timeSeconds": 737,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 36000,
@@ -6500,6 +6765,7 @@
       "gold": 35000,
       "iron": 8000
      },
+     "timeSeconds": 835,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 31800,
@@ -6516,6 +6782,7 @@
       "gold": 40000,
       "iron": 10000
      },
+     "timeSeconds": 928,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 27600,
@@ -6532,6 +6799,7 @@
       "gold": 45000,
       "iron": 12000
      },
+     "timeSeconds": 1017,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 23400,
@@ -6548,6 +6816,7 @@
       "gold": 50000,
       "iron": 15000
      },
+     "timeSeconds": 1115,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 19200,
@@ -6564,6 +6833,7 @@
       "gold": 55000,
       "iron": 20000
      },
+     "timeSeconds": 1232,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 15000,
@@ -6580,6 +6850,7 @@
       "gold": 60000,
       "iron": 25000
      },
+     "timeSeconds": 1345,
      "effects": {
       "trainSecondsPerUnit": {
        "base": 10800,
@@ -6601,6 +6872,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 8075,
      "effects": {
       "freeUnitsPerDay": 3,
       "trainSecondsPerUnit": {
@@ -6623,6 +6895,7 @@
       "white": 2,
       "red_heart": 2
      },
+     "timeSeconds": 30952,
      "effects": {
       "freeUnitsPerDay": 3,
       "trainSecondsPerUnit": {
@@ -6652,6 +6925,7 @@
       "gold": 2000,
       "stone": 500
      },
+     "timeSeconds": 114,
      "effects": {
       "merchantCount": 2,
       "merchantTrainSeconds": 3000
@@ -6663,6 +6937,7 @@
       "gold": 2500,
       "stone": 1000
      },
+     "timeSeconds": 144,
      "effects": {
       "merchantCount": 3,
       "merchantTrainSeconds": 2400
@@ -6675,6 +6950,7 @@
       "stone": 1500,
       "iron": 100
      },
+     "timeSeconds": 175,
      "effects": {
       "merchantCount": 4,
       "merchantTrainSeconds": 1800
@@ -6687,6 +6963,7 @@
       "stone": 2000,
       "iron": 200
      },
+     "timeSeconds": 203,
      "effects": {
       "merchantCount": 5,
       "merchantTrainSeconds": 1200
@@ -6699,6 +6976,7 @@
       "stone": 2500,
       "iron": 300
      },
+     "timeSeconds": 230,
      "effects": {
       "merchantCount": 6,
       "merchantTrainSeconds": 600
@@ -6711,6 +6989,7 @@
       "stone": 3000,
       "iron": 400
      },
+     "timeSeconds": 255,
      "effects": {
       "merchantCount": 7,
       "merchantTrainSeconds": 300
@@ -6729,6 +7008,7 @@
       "stone": 5000,
       "iron": 500
      },
+     "timeSeconds": 497,
      "effects": {
       "resourceCapacity": 500000
      }
@@ -6741,6 +7021,7 @@
       "stone": 15000,
       "iron": 1000
      },
+     "timeSeconds": 807,
      "effects": {
       "resourceCapacity": 1000000
      }
@@ -6753,6 +7034,7 @@
       "stone": 20000,
       "iron": 1500
      },
+     "timeSeconds": 1133,
      "effects": {
       "resourceCapacity": 1500000
      }
@@ -6765,6 +7047,7 @@
       "stone": 50000,
       "iron": 5000
      },
+     "timeSeconds": 1955,
      "effects": {
       "resourceCapacity": 2000000
      }
@@ -6777,6 +7060,7 @@
       "stone": 100000,
       "iron": 15000
      },
+     "timeSeconds": 3214,
      "effects": {
       "resourceCapacity": 2500000
      }
@@ -6790,6 +7074,7 @@
       "iron": 25000,
       "pearl": 125
      },
+     "timeSeconds": 4552,
      "effects": {
       "resourceCapacity": 3500000
      }
@@ -6803,6 +7088,7 @@
       "iron": 40000,
       "pearl": 250
      },
+     "timeSeconds": 6233,
      "effects": {
       "resourceCapacity": 4500000
      }
@@ -6817,6 +7103,7 @@
      "cost": {
       "wood": 10000
      },
+     "timeSeconds": 301,
      "effects": {
       "housingCapacity": 200,
       "populationGrowth": 4
@@ -6829,6 +7116,7 @@
       "wood": 20000,
       "stone": 6250
      },
+     "timeSeconds": 614,
      "effects": {
       "housingCapacity": 300,
       "populationGrowth": 6
@@ -6841,6 +7129,7 @@
       "wood": 40000,
       "stone": 12500
      },
+     "timeSeconds": 1000,
      "effects": {
       "housingCapacity": 400,
       "populationGrowth": 8
@@ -6854,6 +7143,7 @@
       "stone": 25000,
       "iron": 2500
      },
+     "timeSeconds": 1649,
      "effects": {
       "housingCapacity": 500,
       "populationGrowth": 10
@@ -6867,6 +7157,7 @@
       "stone": 50000,
       "iron": 5000
      },
+     "timeSeconds": 2679,
      "effects": {
       "housingCapacity": 600,
       "populationGrowth": 12
@@ -6881,6 +7172,7 @@
       "iron": 10000,
       "pearl": 50
      },
+     "timeSeconds": 4353,
      "effects": {
       "housingCapacity": 800,
       "populationGrowth": 14
@@ -6895,6 +7187,7 @@
       "iron": 20000,
       "pearl": 100
      },
+     "timeSeconds": 7071,
      "effects": {
       "housingCapacity": 1000,
       "populationGrowth": 16
@@ -6912,6 +7205,7 @@
       "wood": 25000,
       "stone": 5000
      },
+     "timeSeconds": 686,
      "effects": {
       "kills": 300,
       "garrisonDefenseBonus": 3
@@ -6925,6 +7219,7 @@
       "stone": 15000,
       "iron": 750
      },
+     "timeSeconds": 1183,
      "effects": {
       "kills": 900,
       "garrisonDefenseBonus": 4
@@ -6938,6 +7233,7 @@
       "stone": 45000,
       "iron": 2500
      },
+     "timeSeconds": 2208,
      "effects": {
       "kills": 1200,
       "garrisonDefenseBonus": 5
@@ -6951,6 +7247,7 @@
       "stone": 135000,
       "iron": 15000
      },
+     "timeSeconds": 3977,
      "effects": {
       "kills": 1500,
       "garrisonDefenseBonus": 6
@@ -6964,6 +7261,7 @@
       "stone": 300000,
       "iron": 30000
      },
+     "timeSeconds": 6060,
      "effects": {
       "kills": 1800,
       "garrisonDefenseBonus": 7
@@ -6978,6 +7276,7 @@
       "iron": 45000,
       "pearl": 125
      },
+     "timeSeconds": 7790,
      "effects": {
       "kills": 2400,
       "garrisonDefenseBonus": 11
@@ -6992,6 +7291,7 @@
       "iron": 60000,
       "pearl": 250
      },
+     "timeSeconds": 9368,
      "effects": {
       "kills": 3000,
       "garrisonDefenseBonus": 15
@@ -7007,6 +7307,7 @@
      "cost": {
       "stone": 4000
      },
+     "timeSeconds": 158,
      "effects": {
       "resurrectPct": 38
      }
@@ -7017,6 +7318,7 @@
       "wood": 5000,
       "stone": 15000
      },
+     "timeSeconds": 489,
      "effects": {
       "resurrectPct": 41
      }
@@ -7028,6 +7330,7 @@
       "stone": 50000,
       "iron": 1000
      },
+     "timeSeconds": 1066,
      "effects": {
       "resurrectPct": 44
      }
@@ -7039,6 +7342,7 @@
       "stone": 100000,
       "iron": 5000
      },
+     "timeSeconds": 2048,
      "effects": {
       "resurrectPct": 47
      }
@@ -7050,6 +7354,7 @@
       "stone": 200000,
       "iron": 10000
      },
+     "timeSeconds": 3327,
      "effects": {
       "resurrectPct": 50
      }
@@ -7062,6 +7367,7 @@
       "iron": 20000,
       "pearl": 100
      },
+     "timeSeconds": 4779,
      "effects": {
       "resurrectPct": 56
      }
@@ -7074,6 +7380,7 @@
       "iron": 40000,
       "pearl": 200
      },
+     "timeSeconds": 6118,
      "effects": {
       "resurrectPct": 63
      }
@@ -7088,6 +7395,7 @@
      "cost": {
       "stone": 4000
      },
+     "timeSeconds": 158,
      "effects": {
       "mirrorCount": 8,
       "mirrorTrainSeconds": 7200
@@ -7098,6 +7406,7 @@
      "cost": {
       "stone": 5000
      },
+     "timeSeconds": 185,
      "effects": {
       "mirrorCount": 12,
       "mirrorTrainSeconds": 5400
@@ -7109,6 +7418,7 @@
       "gold": 1500,
       "stone": 7500
      },
+     "timeSeconds": 279,
      "effects": {
       "mirrorCount": 16,
       "mirrorTrainSeconds": 3600
@@ -7121,6 +7431,7 @@
       "stone": 15000,
       "iron": 2500
      },
+     "timeSeconds": 497,
      "effects": {
       "mirrorCount": 20,
       "mirrorTrainSeconds": 1800
@@ -7133,6 +7444,7 @@
       "stone": 15000,
       "iron": 5000
      },
+     "timeSeconds": 587,
      "effects": {
       "mirrorCount": 24,
       "mirrorTrainSeconds": 900
@@ -7146,6 +7458,7 @@
       "iron": 7500,
       "pearl": 50
      },
+     "timeSeconds": 1481,
      "effects": {
       "mirrorCount": 30,
       "mirrorTrainSeconds": 600
@@ -7159,6 +7472,7 @@
       "iron": 10000,
       "pearl": 125
      },
+     "timeSeconds": 2318,
      "effects": {
       "mirrorCount": 40,
       "mirrorTrainSeconds": 300
@@ -7175,6 +7489,7 @@
       "gold": 10000,
       "stone": 10000
      },
+     "timeSeconds": 489,
      "effects": {
       "antispyTrainSeconds": 5400,
       "antispyCount": 20
@@ -7186,6 +7501,7 @@
       "gold": 15000,
       "stone": 17500
      },
+     "timeSeconds": 686,
      "effects": {
       "antispyTrainSeconds": 4500,
       "antispyCount": 30
@@ -7198,6 +7514,7 @@
       "stone": 25000,
       "iron": 2500
      },
+     "timeSeconds": 895,
      "effects": {
       "antispyTrainSeconds": 3600,
       "antispyCount": 40
@@ -7210,6 +7527,7 @@
       "stone": 75000,
       "iron": 7500
      },
+     "timeSeconds": 1585,
      "effects": {
       "antispyTrainSeconds": 2700,
       "antispyCount": 50
@@ -7222,6 +7540,7 @@
       "stone": 175000,
       "iron": 15000
      },
+     "timeSeconds": 2617,
      "effects": {
       "antispyTrainSeconds": 1800,
       "antispyCount": 60
@@ -7235,6 +7554,7 @@
       "iron": 30000,
       "pearl": 125
      },
+     "timeSeconds": 3659,
      "effects": {
       "antispyTrainSeconds": 1500,
       "antispyCount": 80
@@ -7248,6 +7568,7 @@
       "iron": 45000,
       "pearl": 250
      },
+     "timeSeconds": 5252,
      "effects": {
       "antispyTrainSeconds": 1200,
       "antispyCount": 100
@@ -7264,6 +7585,7 @@
       "gold": 2500,
       "wood": 500
      },
+     "timeSeconds": 129,
      "effects": {
       "orderLimit": 60,
       "trainSecondsPerUnit": 600
@@ -7276,6 +7598,7 @@
       "wood": 10000,
       "stone": 6000
      },
+     "timeSeconds": 587,
      "effects": {
       "orderLimit": 90,
       "trainSecondsPerUnit": 540
@@ -7289,6 +7612,7 @@
       "stone": 12000,
       "iron": 750
      },
+     "timeSeconds": 898,
      "effects": {
       "orderLimit": 130,
       "trainSecondsPerUnit": 480
@@ -7302,6 +7626,7 @@
       "stone": 30000,
       "iron": 15000
      },
+     "timeSeconds": 1559,
      "effects": {
       "orderLimit": 200,
       "trainSecondsPerUnit": 420
@@ -7315,6 +7640,7 @@
       "stone": 60000,
       "iron": 25000
      },
+     "timeSeconds": 2362,
      "effects": {
       "orderLimit": 300,
       "trainSecondsPerUnit": 360
@@ -7328,6 +7654,7 @@
       "stone": 90000,
       "iron": 35000
      },
+     "timeSeconds": 3365,
      "effects": {
       "orderLimit": 400,
       "trainSecondsPerUnit": 300
@@ -7341,6 +7668,7 @@
       "stone": 125000,
       "iron": 40000
      },
+     "timeSeconds": 4779,
      "effects": {
       "orderLimit": 600,
       "trainSecondsPerUnit": 240
@@ -7357,6 +7685,7 @@
       "gold": 2500,
       "wood": 15000
      },
+     "timeSeconds": 445,
      "effects": {
       "orderLimit": 40,
       "trainSecondsPerUnit": 900
@@ -7369,6 +7698,7 @@
       "wood": 25000,
       "stone": 6000
      },
+     "timeSeconds": 807,
      "effects": {
       "orderLimit": 60,
       "trainSecondsPerUnit": 840
@@ -7381,6 +7711,7 @@
       "wood": 35000,
       "stone": 18000
      },
+     "timeSeconds": 1151,
      "effects": {
       "orderLimit": 80,
       "trainSecondsPerUnit": 780
@@ -7394,6 +7725,7 @@
       "stone": 30000,
       "iron": 2500
      },
+     "timeSeconds": 1533,
      "effects": {
       "orderLimit": 110,
       "trainSecondsPerUnit": 720
@@ -7407,6 +7739,7 @@
       "stone": 40000,
       "iron": 3500
      },
+     "timeSeconds": 1941,
      "effects": {
       "orderLimit": 150,
       "trainSecondsPerUnit": 660
@@ -7420,6 +7753,7 @@
       "stone": 60000,
       "iron": 5000
      },
+     "timeSeconds": 2405,
      "effects": {
       "orderLimit": 220,
       "trainSecondsPerUnit": 570
@@ -7433,6 +7767,7 @@
       "stone": 90000,
       "iron": 7500
      },
+     "timeSeconds": 3118,
      "effects": {
       "orderLimit": 340,
       "trainSecondsPerUnit": 450
@@ -7450,6 +7785,7 @@
       "wood": 25000,
       "stone": 12500
      },
+     "timeSeconds": 1085,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 1800
@@ -7462,6 +7798,7 @@
       "wood": 35000,
       "stone": 25000
      },
+     "timeSeconds": 1454,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 1620
@@ -7475,6 +7812,7 @@
       "stone": 50000,
       "iron": 10000
      },
+     "timeSeconds": 2048,
      "effects": {
       "orderLimit": 40,
       "trainSecondsPerUnit": 1440
@@ -7488,6 +7826,7 @@
       "stone": 75000,
       "iron": 20000
      },
+     "timeSeconds": 2700,
      "effects": {
       "orderLimit": 60,
       "trainSecondsPerUnit": 1260
@@ -7501,6 +7840,7 @@
       "stone": 125000,
       "iron": 40000
      },
+     "timeSeconds": 3730,
      "effects": {
       "orderLimit": 90,
       "trainSecondsPerUnit": 1080
@@ -7514,6 +7854,7 @@
       "stone": 160000,
       "iron": 60000
      },
+     "timeSeconds": 4715,
      "effects": {
       "orderLimit": 140,
       "trainSecondsPerUnit": 900
@@ -7527,6 +7868,7 @@
       "stone": 200000,
       "iron": 90000
      },
+     "timeSeconds": 5885,
      "effects": {
       "orderLimit": 220,
       "trainSecondsPerUnit": 720
@@ -7544,6 +7886,7 @@
       "wood": 50000,
       "stone": 50000
      },
+     "timeSeconds": 1762,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 3600
@@ -7556,6 +7899,7 @@
       "wood": 75000,
       "stone": 75000
      },
+     "timeSeconds": 2448,
      "effects": {
       "orderLimit": 14,
       "trainSecondsPerUnit": 3300
@@ -7569,6 +7913,7 @@
       "stone": 100000,
       "iron": 12500
      },
+     "timeSeconds": 3156,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 3000
@@ -7582,6 +7927,7 @@
       "stone": 150000,
       "iron": 20000
      },
+     "timeSeconds": 4116,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 2700
@@ -7595,6 +7941,7 @@
       "stone": 200000,
       "iron": 35000
      },
+     "timeSeconds": 5034,
      "effects": {
       "orderLimit": 40,
       "trainSecondsPerUnit": 2400
@@ -7608,6 +7955,7 @@
       "stone": 300000,
       "iron": 50000
      },
+     "timeSeconds": 6461,
      "effects": {
       "orderLimit": 70,
       "trainSecondsPerUnit": 1800
@@ -7621,6 +7969,7 @@
       "stone": 400000,
       "iron": 90000
      },
+     "timeSeconds": 8023,
      "effects": {
       "orderLimit": 150,
       "trainSecondsPerUnit": 1050
@@ -7638,6 +7987,7 @@
       "wood": 75000,
       "stone": 75000
      },
+     "timeSeconds": 2448,
      "effects": {
       "orderLimit": 8,
       "trainSecondsPerUnit": 5400
@@ -7650,6 +8000,7 @@
       "wood": 100000,
       "stone": 100000
      },
+     "timeSeconds": 3060,
      "effects": {
       "orderLimit": 12,
       "trainSecondsPerUnit": 4800
@@ -7663,6 +8014,7 @@
       "stone": 125000,
       "iron": 10000
      },
+     "timeSeconds": 3695,
      "effects": {
       "orderLimit": 16,
       "trainSecondsPerUnit": 4200
@@ -7676,6 +8028,7 @@
       "stone": 175000,
       "iron": 20000
      },
+     "timeSeconds": 4779,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 3600
@@ -7689,6 +8042,7 @@
       "stone": 250000,
       "iron": 35000
      },
+     "timeSeconds": 6089,
      "effects": {
       "orderLimit": 34,
       "trainSecondsPerUnit": 3000
@@ -7702,6 +8056,7 @@
       "stone": 350000,
       "iron": 75000
      },
+     "timeSeconds": 7685,
      "effects": {
       "orderLimit": 50,
       "trainSecondsPerUnit": 2400
@@ -7715,6 +8070,7 @@
       "stone": 450000,
       "iron": 90000
      },
+     "timeSeconds": 9027,
      "effects": {
       "orderLimit": 90,
       "trainSecondsPerUnit": 1800
@@ -7732,6 +8088,7 @@
       "stone": 100000,
       "iron": 10000
      },
+     "timeSeconds": 1859,
      "effects": {
       "orderLimit": 6,
       "trainSecondsPerUnit": 13500
@@ -7744,6 +8101,7 @@
       "stone": 125000,
       "iron": 15000
      },
+     "timeSeconds": 2362,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 12300
@@ -7756,6 +8114,7 @@
       "stone": 175000,
       "iron": 25000
      },
+     "timeSeconds": 3060,
      "effects": {
       "orderLimit": 14,
       "trainSecondsPerUnit": 11100
@@ -7768,6 +8127,7 @@
       "stone": 225000,
       "iron": 40000
      },
+     "timeSeconds": 3730,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 9900
@@ -7780,6 +8140,7 @@
       "stone": 300000,
       "iron": 50000
      },
+     "timeSeconds": 4486,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 8700
@@ -7792,6 +8153,7 @@
       "stone": 400000,
       "iron": 75000
      },
+     "timeSeconds": 5436,
      "effects": {
       "orderLimit": 50,
       "trainSecondsPerUnit": 7500
@@ -7804,6 +8166,7 @@
       "stone": 500000,
       "iron": 100000
      },
+     "timeSeconds": 6461,
      "effects": {
       "orderLimit": 100,
       "trainSecondsPerUnit": 6300
@@ -7820,6 +8183,7 @@
       "gold": 100000,
       "iron": 12500
      },
+     "timeSeconds": 1637,
      "effects": {
       "orderLimit": 75,
       "trainSecondsPerUnit": 480
@@ -7831,6 +8195,7 @@
       "gold": 150000,
       "iron": 15000
      },
+     "timeSeconds": 2140,
      "effects": {
       "orderLimit": 110,
       "trainSecondsPerUnit": 420
@@ -7842,6 +8207,7 @@
       "gold": 200000,
       "iron": 17500
      },
+     "timeSeconds": 2596,
      "effects": {
       "orderLimit": 170,
       "trainSecondsPerUnit": 360
@@ -7853,6 +8219,7 @@
       "gold": 250000,
       "iron": 20000
      },
+     "timeSeconds": 3021,
      "effects": {
       "orderLimit": 260,
       "trainSecondsPerUnit": 300
@@ -7864,6 +8231,7 @@
       "gold": 300000,
       "iron": 25000
      },
+     "timeSeconds": 3439,
      "effects": {
       "orderLimit": 420,
       "trainSecondsPerUnit": 240
@@ -7875,6 +8243,7 @@
       "gold": 400000,
       "iron": 30000
      },
+     "timeSeconds": 4184,
      "effects": {
       "orderLimit": 700,
       "trainSecondsPerUnit": 180
@@ -7886,6 +8255,7 @@
       "gold": 500000,
       "iron": 35000
      },
+     "timeSeconds": 4875,
      "effects": {
       "orderLimit": 1200,
       "trainSecondsPerUnit": 120
@@ -7902,6 +8272,7 @@
       "gold": 150000,
       "iron": 30000
      },
+     "timeSeconds": 2274,
      "effects": {
       "orderLimit": 6,
       "trainSecondsPerUnit": 18000
@@ -7913,6 +8284,7 @@
       "gold": 175000,
       "iron": 40000
      },
+     "timeSeconds": 2575,
      "effects": {
       "orderLimit": 10,
       "trainSecondsPerUnit": 15900
@@ -7924,6 +8296,7 @@
       "gold": 200000,
       "iron": 50000
      },
+     "timeSeconds": 2862,
      "effects": {
       "orderLimit": 14,
       "trainSecondsPerUnit": 13800
@@ -7935,6 +8308,7 @@
       "gold": 225000,
       "iron": 60000
      },
+     "timeSeconds": 3137,
      "effects": {
       "orderLimit": 20,
       "trainSecondsPerUnit": 11700
@@ -7946,6 +8320,7 @@
       "gold": 250000,
       "iron": 75000
      },
+     "timeSeconds": 3439,
      "effects": {
       "orderLimit": 30,
       "trainSecondsPerUnit": 9600
@@ -7957,6 +8332,7 @@
       "gold": 275000,
       "iron": 100000
      },
+     "timeSeconds": 3802,
      "effects": {
       "orderLimit": 50,
       "trainSecondsPerUnit": 7500
@@ -7968,6 +8344,7 @@
       "gold": 300000,
       "iron": 125000
      },
+     "timeSeconds": 4150,
      "effects": {
       "orderLimit": 100,
       "trainSecondsPerUnit": 5400
@@ -7986,6 +8363,7 @@
       "stone": 3000,
       "iron": 200
      },
+     "timeSeconds": 365,
      "effects": {
       "towerDamageMin": 600,
       "towerDamageMax": 700
@@ -7999,6 +8377,7 @@
       "stone": 9000,
       "iron": 400
      },
+     "timeSeconds": 624,
      "effects": {
       "towerDamageMin": 1100,
       "towerDamageMax": 1200
@@ -8012,6 +8391,7 @@
       "stone": 22000,
       "iron": 1000
      },
+     "timeSeconds": 1017,
      "effects": {
       "towerDamageMin": 2000,
       "towerDamageMax": 2500
@@ -8025,6 +8405,7 @@
       "stone": 40000,
       "iron": 4000
      },
+     "timeSeconds": 1591,
      "effects": {
       "towerDamageMin": 5000,
       "towerDamageMax": 7000
@@ -8038,6 +8419,7 @@
       "stone": 60000,
       "iron": 10000
      },
+     "timeSeconds": 2167,
      "effects": {
       "towerDamageMin": 10000,
       "towerDamageMax": 12000
@@ -8052,6 +8434,7 @@
       "iron": 15000,
       "pearl": 50
      },
+     "timeSeconds": 2642,
      "effects": {
       "towerDamageMin": 15000,
       "towerDamageMax": 18000
@@ -8066,6 +8449,7 @@
       "iron": 20000,
       "pearl": 100
      },
+     "timeSeconds": 3083,
      "effects": {
       "towerDamageMin": 20000,
       "towerDamageMax": 25000
@@ -8085,6 +8469,7 @@
       "yellow": 1,
       "violet": 1
      },
+     "timeSeconds": 16222,
      "effects": {
       "towerDamageMin": 50000,
       "towerDamageMax": 60000
@@ -8105,6 +8490,7 @@
       "amethyst": 1,
       "red_heart": 1
      },
+     "timeSeconds": 83580,
      "effects": {
       "towerDamageMin": 150000,
       "towerDamageMax": 200000
@@ -8122,6 +8508,7 @@
       "stone": 10000,
       "iron": 500
      },
+     "timeSeconds": 656,
      "effects": {
       "magicTowerDamageFactor": 0.5
      }
@@ -8134,6 +8521,7 @@
       "stone": 30000,
       "iron": 2000
      },
+     "timeSeconds": 1367,
      "effects": {
       "magicTowerDamageFactor": 0.7
      }
@@ -8146,6 +8534,7 @@
       "stone": 50000,
       "iron": 7000
      },
+     "timeSeconds": 1926,
      "effects": {
       "magicTowerDamageFactor": 0.9
      }
@@ -8158,6 +8547,7 @@
       "stone": 70000,
       "iron": 15000
      },
+     "timeSeconds": 2448,
      "effects": {
       "magicTowerDamageFactor": 1.1
      }
@@ -8170,6 +8560,7 @@
       "stone": 90000,
       "iron": 20000
      },
+     "timeSeconds": 2862,
      "effects": {
       "magicTowerDamageFactor": 1.3
      }
@@ -8183,6 +8574,7 @@
       "iron": 25000,
       "pearl": 100
      },
+     "timeSeconds": 3513,
      "effects": {
       "magicTowerDamageFactor": 1.5
      }
@@ -8196,6 +8588,7 @@
       "iron": 30000,
       "pearl": 200
      },
+     "timeSeconds": 4252,
      "effects": {
       "magicTowerDamageFactor": 1.8
      }
@@ -8214,6 +8607,7 @@
       "blue": 2,
       "violet": 1
      },
+     "timeSeconds": 22316,
      "effects": {
       "magicTowerDamageFactor": 2.2
      }
@@ -8231,6 +8625,7 @@
       "emerald": 2,
       "red_heart": 2
      },
+     "timeSeconds": 147815,
      "effects": {
       "magicTowerDamageFactor": 3
      }
@@ -8248,6 +8643,7 @@
       "stone": 15000,
       "iron": 1000
      },
+     "timeSeconds": 1127,
      "effects": {
       "towerDamageMin": 3600,
       "towerDamageMax": 4200
@@ -8261,6 +8657,7 @@
       "stone": 45000,
       "iron": 2000
      },
+     "timeSeconds": 1926,
      "effects": {
       "towerDamageMin": 6600,
       "towerDamageMax": 7200
@@ -8274,6 +8671,7 @@
       "stone": 110000,
       "iron": 5000
      },
+     "timeSeconds": 3137,
      "effects": {
       "towerDamageMin": 12000,
       "towerDamageMax": 15000
@@ -8287,6 +8685,7 @@
       "stone": 200000,
       "iron": 20000
      },
+     "timeSeconds": 4907,
      "effects": {
       "towerDamageMin": 30000,
       "towerDamageMax": 42000
@@ -8300,6 +8699,7 @@
       "stone": 300000,
       "iron": 50000
      },
+     "timeSeconds": 6686,
      "effects": {
       "towerDamageMin": 60000,
       "towerDamageMax": 72000
@@ -8314,6 +8714,7 @@
       "iron": 75000,
       "pearl": 250
      },
+     "timeSeconds": 8152,
      "effects": {
       "towerDamageMin": 90000,
       "towerDamageMax": 108000
@@ -8328,6 +8729,7 @@
       "iron": 100000,
       "pearl": 500
      },
+     "timeSeconds": 9512,
      "effects": {
       "towerDamageMin": 120000,
       "towerDamageMax": 150000
@@ -8345,6 +8747,7 @@
       "stone": 50000,
       "iron": 2500
      },
+     "timeSeconds": 2025,
      "effects": {
       "magicTowerDamageFactor": 1
      }
@@ -8357,6 +8760,7 @@
       "stone": 150000,
       "iron": 10000
      },
+     "timeSeconds": 4218,
      "effects": {
       "magicTowerDamageFactor": 1.4
      }
@@ -8369,6 +8773,7 @@
       "stone": 250000,
       "iron": 35000
      },
+     "timeSeconds": 5943,
      "effects": {
       "magicTowerDamageFactor": 1.8
      }
@@ -8381,6 +8786,7 @@
       "stone": 350000,
       "iron": 75000
      },
+     "timeSeconds": 7554,
      "effects": {
       "magicTowerDamageFactor": 2.2
      }
@@ -8393,6 +8799,7 @@
       "stone": 450000,
       "iron": 100000
      },
+     "timeSeconds": 8831,
      "effects": {
       "magicTowerDamageFactor": 2.6
      }
@@ -8406,6 +8813,7 @@
       "iron": 125000,
       "pearl": 500
      },
+     "timeSeconds": 10838,
      "effects": {
       "magicTowerDamageFactor": 3
      }
@@ -8419,6 +8827,7 @@
       "iron": 150000,
       "pearl": 1000
      },
+     "timeSeconds": 13117,
      "effects": {
       "magicTowerDamageFactor": 3.6
      }
@@ -8434,6 +8843,7 @@
       "stone": 30000,
       "iron": 5000
      },
+     "timeSeconds": 723,
      "effects": {
       "resourceCapacity": 100000,
       "tunnelWaitSeconds": 7200
@@ -8445,6 +8855,7 @@
       "stone": 40000,
       "iron": 6000
      },
+     "timeSeconds": 875,
      "effects": {
       "resourceCapacity": 200000,
       "tunnelWaitSeconds": 10800
@@ -8456,6 +8867,7 @@
       "stone": 50000,
       "iron": 7000
      },
+     "timeSeconds": 1017,
      "effects": {
       "resourceCapacity": 400000,
       "tunnelWaitSeconds": 14400
@@ -8469,6 +8881,7 @@
       "stone": 60000,
       "iron": 10000
      },
+     "timeSeconds": 1859,
      "effects": {
       "resourceCapacity": 800000,
       "tunnelWaitSeconds": 18000
@@ -8482,6 +8895,7 @@
       "stone": 100000,
       "iron": 15000
      },
+     "timeSeconds": 2822,
      "effects": {
       "resourceCapacity": 1500000,
       "tunnelWaitSeconds": 21600
@@ -8495,6 +8909,7 @@
       "stone": 200000,
       "iron": 30000
      },
+     "timeSeconds": 4519,
      "effects": {
       "resourceCapacity": 3000000,
       "tunnelWaitSeconds": 25200
@@ -8508,6 +8923,7 @@
       "stone": 400000,
       "iron": 50000
      },
+     "timeSeconds": 6741,
      "effects": {
       "resourceCapacity": 6000000,
       "tunnelWaitSeconds": 28800
@@ -8526,6 +8942,7 @@
       "yellow": 1,
       "violet": 2
      },
+     "timeSeconds": 21647,
      "effects": {
       "resourceCapacity": 12000000,
       "tunnelWaitSeconds": 28800
@@ -8544,6 +8961,7 @@
       "emerald": 1,
       "red_heart": 2
      },
+     "timeSeconds": 108493,
      "effects": {
       "resourceCapacity": 25000000,
       "tunnelWaitSeconds": 28800
@@ -8560,6 +8978,7 @@
       "stone": 30000,
       "iron": 5000
      },
+     "timeSeconds": 723,
      "effects": {
       "populationCapacity": 10000,
       "tunnelWaitSeconds": 7200
@@ -8571,6 +8990,7 @@
       "stone": 40000,
       "iron": 6000
      },
+     "timeSeconds": 875,
      "effects": {
       "populationCapacity": 20000,
       "tunnelWaitSeconds": 10800
@@ -8582,6 +9002,7 @@
       "stone": 50000,
       "iron": 7000
      },
+     "timeSeconds": 1017,
      "effects": {
       "populationCapacity": 30000,
       "tunnelWaitSeconds": 14400
@@ -8593,6 +9014,7 @@
       "stone": 60000,
       "iron": 8000
      },
+     "timeSeconds": 1151,
      "effects": {
       "populationCapacity": 40000,
       "tunnelWaitSeconds": 18000
@@ -8604,6 +9026,7 @@
       "stone": 70000,
       "iron": 9000
      },
+     "timeSeconds": 1278,
      "effects": {
       "populationCapacity": 60000,
       "tunnelWaitSeconds": 21600
@@ -8615,6 +9038,7 @@
       "stone": 80000,
       "iron": 10000
      },
+     "timeSeconds": 1400,
      "effects": {
       "populationCapacity": 80000,
       "tunnelWaitSeconds": 25200
@@ -8626,6 +9050,7 @@
       "stone": 90000,
       "iron": 11000
      },
+     "timeSeconds": 1518,
      "effects": {
       "populationCapacity": 100000,
       "tunnelWaitSeconds": 28800
@@ -8644,6 +9069,7 @@
       "yellow": 1,
       "violet": 2
      },
+     "timeSeconds": 8885,
      "effects": {
       "populationCapacity": 200000,
       "tunnelWaitSeconds": 28800
@@ -8662,6 +9088,7 @@
       "red_heart": 1,
       "white": 1
      },
+     "timeSeconds": 44530,
      "effects": {
       "populationCapacity": 500000,
       "tunnelWaitSeconds": 28800

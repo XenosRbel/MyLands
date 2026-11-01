@@ -65,6 +65,8 @@ type pctx struct {
 	prof   *pack.ResolvedProfile // server profile of the world (nil = none)
 	mods   *rules.Mods           // race + techs (player-wide)
 	failed int64                 // event id that failed (for worker bookkeeping)
+	// premiumBal caches the wallet balance inside one transaction; writers reset it.
+	premiumBal *int64
 }
 
 func (c *pctx) city(id int64) *City {

@@ -1,6 +1,7 @@
 package pack
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -375,5 +376,36 @@ func TestMyLandsGateProtects(t *testing.T) {
 	g := loadMyLands(t).Params.Gate
 	if g == nil || !g.Protects || g.OpenSeconds != 300 || g.CloseSeconds != 21600 {
 		t.Fatalf("gate %+v", g)
+	}
+}
+
+// ML-M05 (PROPOSED P-073): the source gives no building times, so the pack derives them from the cost:
+// seconds = max(10, round(60 × (cost/1000)^0.7)) where cost is the sum of the non-premium resources.
+func TestMyLandsBuildTimesFollowTheCost(t *testing.T) {
+	l := loadMyLands(t)
+	timed := 0
+	for _, tb := range l.BuildingTables {
+		for _, lv := range tb.Levels {
+			var cost int64
+			for r, n := range lv.Cost {
+				if rs := l.Resource(r); rs != nil && rs.Kind != "premium" {
+					cost += n
+				}
+			}
+			if cost <= 0 {
+				if lv.TimeSeconds != 0 {
+					t.Fatalf("%s level %d is free but takes %d s", tb.Building, lv.Level, lv.TimeSeconds)
+				}
+				continue
+			}
+			want := int64(math.Max(10, math.Round(60*math.Pow(float64(cost)/1000, 0.7))))
+			if lv.TimeSeconds != want {
+				t.Fatalf("%s level %d: %d s, want %d", tb.Building, lv.Level, lv.TimeSeconds, want)
+			}
+			timed++
+		}
+	}
+	if timed < 400 {
+		t.Fatalf("only %d timed levels", timed)
 	}
 }

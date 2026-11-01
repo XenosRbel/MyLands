@@ -220,3 +220,18 @@ type EstateParams struct {
 	// CaptureDamageLevels is how many levels every estate building loses on capture.
 	CaptureDamageLevels int `json:"captureDamageLevels"`
 }
+
+// BuildingLevelRow returns the level table row of a building, or nil when the pack has no table or level for it.
+func (p *Pack) BuildingLevelRow(building string, level int) *BuildingLevel {
+	for i := range p.BuildingTables {
+		if p.BuildingTables[i].Building != building {
+			continue
+		}
+		for j := range p.BuildingTables[i].Levels {
+			if p.BuildingTables[i].Levels[j].Level == level {
+				return &p.BuildingTables[i].Levels[j]
+			}
+		}
+	}
+	return nil
+}

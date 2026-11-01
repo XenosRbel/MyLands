@@ -23,6 +23,7 @@ type Job struct {
 type NextStep struct {
 	Level      int                `json:"level"`
 	Cost       pack.Amounts       `json:"cost"`
+	Crystals   pack.Amounts       `json:"crystals,omitempty"`
 	Seconds    int64              `json:"seconds"`
 	Unmet      []pack.Requirement `json:"unmet"`
 	Affordable bool               `json:"affordable"`
@@ -159,10 +160,21 @@ func (c *pctx) buildStep(ci *City, b *pack.Building, jobs []Job) *NextStep {
 		return nil
 	}
 	lvl := tl + 1
-	cost := rules.CostAt(b.Cost, lvl)
-	n := &NextStep{Level: lvl, Cost: cost, Unmet: c.unmet(ci, b.Requires),
-		Seconds:    rules.DurationAt(b.Time, lvl, c.cityMods(ci).TimeFactor("build_time"), c.profileSpeed(paramBuildSpeed)),
-		Affordable: rules.CanAfford(ci.Res, cost)}
+	cost, crystals, dur, durLevel := rules.CostAt(b.Cost, lvl), pack.Amounts(nil), b.Time, lvl
+	if row := c.p.BuildingLevelRow(b.ID, lvl); row != nil { // the level table is the source of the cost (ML-M05)
+		cost, crystals = row.Cost, row.Crystals
+		if row.TimeSeconds > 0 {
+			dur, durLevel = pack.Duration{BaseSeconds: int(row.TimeSeconds), Growth: 1}, 1
+		}
+	}
+	res, premium := c.splitPremium(cost)
+	n := &NextStep{Level: lvl, Cost: cost, Crystals: crystals, Unmet: c.unmet(ci, b.Requires),
+		Seconds: rules.DurationAt(dur, durLevel, c.cityMods(ci).TimeFactor("build_time"), c.profileSpeed(paramBuildSpeed))}
+	bal, err := c.premiumBalance()
+	if err != nil {
+		bal = 0
+	}
+	n.Affordable = rules.CanAfford(ci.Res, res) && bal >= premium && len(crystals) == 0
 	switch {
 	case !pack.Allowed(b.Races, c.pl.Race):
 		n.Blocked = "race"
@@ -170,8 +182,12 @@ func (c *pctx) buildStep(ci *City, b *pack.Building, jobs []Job) *NextStep {
 		n.Blocked = "requirements"
 	case len(jobs) >= c.p.Params.BuildQueueMax:
 		n.Blocked = "queue_full"
-	case !n.Affordable:
+	case len(crystals) > 0: // crystal stock and spending come with slice B2
+		n.Blocked = "crystals"
+	case !rules.CanAfford(ci.Res, res):
 		n.Blocked = "resources"
+	case bal < premium:
+		n.Blocked = "premium"
 	}
 	return n
 }
@@ -411,6 +427,10 @@ func blockedErr(n *NextStep) error {
 		e := rule("requirements_not_met", "requirements not met")
 		e.Details = map[string]any{"unmet": n.Unmet}
 		return e
+	case "premium":
+		return rule("insufficient_premium", "not enough pearls in the wallet")
+	case "crystals":
+		return rule("crystals_required", "this level needs crystals")
 	case "queue_full":
 		return rule("queue_full", "queue is full")
 	case "race":
@@ -443,16 +463,26 @@ func (c *pctx) Build(ci *City, buildingID string) (*Job, error) {
 	if err := c.checkFreeCell(ci, b.ID, jobs); err != nil {
 		return nil, err
 	}
+	res, premium := c.splitPremium(n.Cost)
 	if err := blockedErr(n); err != nil {
 		if e, ok := AsError(err); ok && e.Code == "insufficient_resources" {
-			e.Details = map[string]any{"missing": rules.Missing(ci.Res, n.Cost)}
+			e.Details = map[string]any{"missing": rules.Missing(ci.Res, res)}
 		}
 		return nil, err
 	}
-	if err := c.spend(ci, n.Cost, "build", fmt.Sprintf("%s:%d", b.ID, n.Level)); err != nil {
+	if err := c.spend(ci, res, "build", fmt.Sprintf("%s:%d", b.ID, n.Level)); err != nil {
 		return nil, err
 	}
-	return c.insertJob(ci, "build", b.ID, n.Level, 1, n.Cost, queueEnd(c.now, jobs), n.Seconds)
+	j, err := c.insertJob(ci, "build", b.ID, n.Level, 1, n.Cost, queueEnd(c.now, jobs), n.Seconds)
+	if err != nil {
+		return nil, err
+	}
+	if premium > 0 { // the job id makes the ledger ref unique even when a cancelled level is built again
+		if err := c.debitPremium(premium, fmt.Sprintf("job:%d", j.ID)); err != nil {
+			return nil, err
+		}
+	}
+	return j, nil
 }
 
 // Research queues the next level of a technology (player-wide effect).
@@ -561,7 +591,11 @@ func (c *pctx) CancelJob(ci *City, jobID int64) (pack.Amounts, error) {
 	if target == nil {
 		target = ci
 	}
-	_, err = c.grant(target, refund, "cancel_refund", fmt.Sprintf("job:%d", jobID))
+	refundRes, refundPremium := c.splitPremium(refund)
+	if err := c.refundPremium(refundPremium, fmt.Sprintf("job:%d:cancel", jobID)); err != nil {
+		return nil, err
+	}
+	_, err = c.grant(target, refundRes, "cancel_refund", fmt.Sprintf("job:%d", jobID))
 	return refund, err
 }
 

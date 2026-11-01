@@ -340,11 +340,17 @@ func (s *Server) routes() {
 	playerCmd(s, "POST /api/v1/worlds/{wid}/payments", func(c game.PCtx, r *http.Request, req struct {
 		Package string `json:"package"`
 	}) (any, error) {
+		if !s.Cfg.MockPayments {
+			return nil, &game.Error{Status: 404, Code: "not_found", Message: "payments are not available"}
+		}
 		return c.CreatePayment(r.Header.Get("Idempotency-Key"), req.Package)
 	})
 	playerCmd(s, "POST /api/v1/worlds/{wid}/payments/{pid}/confirm", func(c game.PCtx, r *http.Request, req struct {
 		Token string `json:"token"`
 	}) (any, error) {
+		if !s.Cfg.MockPayments {
+			return nil, &game.Error{Status: 404, Code: "not_found", Message: "payments are not available"}
+		}
 		id, err := pathID(r, "pid")
 		if err != nil {
 			return nil, err

@@ -41,7 +41,7 @@ func newHarness(t *testing.T, packPath string) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := platform.Config{SessionTTL: 10000 * time.Hour, RateLimitRPS: 1000, RateLimitBurst: 1000, DevPlatformAuth: true,
+	cfg := platform.Config{SessionTTL: 10000 * time.Hour, RateLimitRPS: 1000, RateLimitBurst: 1000, DevPlatformAuth: true, MockPayments: true,
 		AllowedOrigins: []string{"http://localhost:5173"}, PacksDir: "../../../packs"}
 	srv := httptest.NewServer(api.New(g, cfg, testutil.Logger()))
 	t.Cleanup(srv.Close)

@@ -70,3 +70,26 @@ func TestConfigProfileAgainstMyLandsPack(t *testing.T) {
 		}
 	}
 }
+
+// ML-M16: mock payments are on by default in development and forbidden in production.
+func TestLoadConfigMockPayments(t *testing.T) {
+	t.Setenv("RF_ENV", "development")
+	t.Setenv("RF_MOCK_PAYMENTS", "")
+	if c, err := platform.LoadConfig(); err != nil || !c.MockPayments {
+		t.Fatalf("development default: %+v %v", c, err)
+	}
+	t.Setenv("RF_MOCK_PAYMENTS", "false")
+	if c, err := platform.LoadConfig(); err != nil || c.MockPayments {
+		t.Fatalf("explicit off: %+v %v", c, err)
+	}
+	t.Setenv("RF_ENV", "production")
+	t.Setenv("RF_MOCK_PAYMENTS", "")
+	t.Setenv("RF_ALLOW_INSECURE_DB", "true")
+	if c, err := platform.LoadConfig(); err != nil || c.MockPayments {
+		t.Fatalf("production default: %+v %v", c, err)
+	}
+	t.Setenv("RF_MOCK_PAYMENTS", "true")
+	if _, err := platform.LoadConfig(); err == nil || !strings.Contains(err.Error(), "RF_MOCK_PAYMENTS") {
+		t.Fatalf("production with mock payments must fail, got %v", err)
+	}
+}

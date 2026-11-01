@@ -33,6 +33,7 @@ type Config struct {
 	RateLimitRPS    float64
 	RateLimitBurst  int
 	DevPlatformAuth bool   // accept unsigned "dev" platform identities (never in production)
+	MockPayments    bool   // expose the mock payment endpoints (RF_MOCK_PAYMENTS; never in production)
 	MetricsToken    string // if set, /metrics requires "Authorization: Bearer <token>"; in production /metrics is disabled without it
 	TrustProxy      bool   // use the left-most X-Forwarded-For address for per-IP limits (only behind a trusted proxy)
 	// AutoMigratePacks moves existing RF_WORLDS worlds to the pack on disk at
@@ -112,7 +113,11 @@ func LoadConfig() (Config, error) {
 	}
 	c.AutoMigratePacks = env("RF_AUTO_MIGRATE_PACKS", map[bool]string{true: "true", false: "false"}[c.Env != "production"]) == "true"
 	c.DevPlatformAuth = env("RF_DEV_PLATFORM_AUTH", map[bool]string{true: "true", false: "false"}[c.Env != "production"]) == "true"
+	c.MockPayments = env("RF_MOCK_PAYMENTS", map[bool]string{true: "true", false: "false"}[c.Env != "production"]) == "true"
 	if c.Env == "production" {
+		if c.MockPayments {
+			return c, fmt.Errorf("RF_MOCK_PAYMENTS must be false in production")
+		}
 		if c.DevPlatformAuth {
 			return c, fmt.Errorf("RF_DEV_PLATFORM_AUTH must be false in production")
 		}

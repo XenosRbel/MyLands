@@ -3,7 +3,13 @@ package api_test
 import (
 	"bytes"
 	"fmt"
+	"net/http/httptest"
 	"testing"
+	"time"
+
+	"realmforge/server/internal/api"
+	"realmforge/server/internal/platform"
+	"realmforge/server/internal/testutil"
 )
 
 // ML-M16 over HTTP: idempotency key required, provider "mock" in every response, repeat confirm is stable.
@@ -49,5 +55,23 @@ func TestMockPaymentsHTTP(t *testing.T) {
 	}
 	if r := h.do("GET", base+"/services", tok, nil, ""); r.Status != 200 {
 		t.Fatalf("services: %d %s", r.Status, r.Raw)
+	}
+}
+
+// With RF_MOCK_PAYMENTS off the payment endpoints do not exist (404), so nobody can mint pearls.
+func TestMockPaymentsDisabledReturns404(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json")
+	tok, _ := h.register("payer")
+	h.join(tok, "Payer", "human")
+	off := httptest.NewServer(api.New(h.g, platform.Config{SessionTTL: 10000 * time.Hour, RateLimitRPS: 1000, RateLimitBurst: 1000,
+		DevPlatformAuth: true, MockPayments: false, AllowedOrigins: []string{"http://localhost:5173"}, PacksDir: "../../../packs"}, testutil.Logger()))
+	t.Cleanup(off.Close)
+	h.srv = off
+	base := fmt.Sprintf("/api/v1/worlds/%d", h.world)
+	if r := h.do("POST", base+"/payments", tok, map[string]string{"package": "mock_small"}, "pay-off-0001"); r.Status != 404 {
+		t.Fatalf("create with mock off: %d", r.Status)
+	}
+	if r := h.do("POST", base+"/payments/1/confirm", tok, map[string]string{"token": "mock-confirm"}, "conf-off-0001"); r.Status != 404 {
+		t.Fatalf("confirm with mock off: %d", r.Status)
 	}
 }

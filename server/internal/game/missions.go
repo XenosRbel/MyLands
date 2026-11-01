@@ -432,6 +432,9 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 			}
 		}
 	}
+	if err := c.checkGates(ci, req.Kind, targetCity); err != nil {
+		return nil, err
+	}
 	if err := c.checkRest(ci); err != nil {
 		return nil, err
 	}
@@ -685,6 +688,10 @@ func (c *pctx) missionArrive(id int64) error {
 		case "scout":
 			return c.scoutCity(m, ci, owner, attMods, outbound)
 		case "attack":
+			if !gateAllowsAttack(c.p, effectiveGate(ci.GateState, ci.GateChangesAt, c.now)) { // the gate closed while the army was on its way (P-056)
+				addResult(m, "outcome", "gate_closed")
+				return c.sendBack(m, outbound)
+			}
 			return c.battleCity(m, ci, owner, attMods, hero, outbound)
 		}
 		return c.sendBack(m, outbound)

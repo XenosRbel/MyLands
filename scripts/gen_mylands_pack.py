@@ -617,7 +617,8 @@ def build():
                                "defensiveBuildings": ["fortification", "tower", "magic_tower"],
                                "renewal": {"base": 200, "growth": 2, "days": 30}},
                    "combat": combat_params(tables),
-                   "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200}}},
+                   "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200},
+                            "protects": True}},  # PROPOSED P-056: customer CW-03, source W-21
         "resources": [
             {"id": i, "name": {"ru": n}, "kind": k, "capped": c, "tradable": t, "lootable": l}
             for i, n, k, c, t, l in RESOURCES

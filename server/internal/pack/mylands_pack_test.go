@@ -369,3 +369,11 @@ func TestMyLandsTerritoryRules(t *testing.T) {
 		t.Fatalf("territory params %+v", p)
 	}
 }
+
+// T-037 CW-03 (P-056): in mylands a closed gate protects the city.
+func TestMyLandsGateProtects(t *testing.T) {
+	g := loadMyLands(t).Params.Gate
+	if g == nil || !g.Protects || g.OpenSeconds != 300 || g.CloseSeconds != 21600 {
+		t.Fatalf("gate %+v", g)
+	}
+}

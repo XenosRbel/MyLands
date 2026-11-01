@@ -111,7 +111,8 @@
    "closeSeconds": 21600,
    "closeSecondsByRace": {
     "elementals": 7200
-   }
+   },
+   "protects": true
   }
  },
  "resources": [

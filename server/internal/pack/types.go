@@ -177,6 +177,9 @@ type GateRules struct {
 	OpenSeconds        int            `json:"openSeconds"`
 	CloseSeconds       int            `json:"closeSeconds"`
 	CloseSecondsByRace map[string]int `json:"closeSecondsByRace,omitempty"`
+	// Protects turns the gate into a rule (T-037, PROPOSED P-056): a closed gate protects the city from attacks,
+	// and combat missions and city founding need the gate of the sending city open. Without it gates only change state.
+	Protects bool `json:"protects,omitempty"`
 }
 
 // Defaults returns engine default parameters.

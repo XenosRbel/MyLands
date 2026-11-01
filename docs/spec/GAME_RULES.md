@@ -1240,3 +1240,11 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The pending `estate_expire` event of the open tenure is cancelled and a new one is scheduled at the new time.
 - Refusals: `not_owner`, `not_an_estate` (ended or past its time), `not_renewable` (Salt Lake and Grail).
 - Ruin reward: `premium_ledger` reason `ruin_reward` (100 pearls, D-24) is reserved by migration 0017 and used by the Ruins card.
+
+### R-CITY-7 — Gates as a rule (T-037, PROPOSED P-056)
+- Only when `params.gate.protects` is true. Otherwise gates only change state (R-CITY-4).
+- A city is attackable while its gate is `open` or `closing`. A `closed` or `opening` gate protects it. A transition whose time has come counts as done even when its event has not run yet.
+- `SendMission` refuses `attack` on a protected city with `target_gate_closed`.
+- `SendMission` refuses `attack` and `settle` from a city whose own gate is not open or closing with `gate_closed`. Scout, transport, reinforce and occupy need no open gate.
+- An attack that reaches a city whose gate is closed does not fight: the mission turns back with outcome `gate_closed`.
+- `packs/mylands` sets `protects` true.

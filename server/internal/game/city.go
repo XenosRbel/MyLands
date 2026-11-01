@@ -579,7 +579,18 @@ func (c *pctx) completeJob(jobID int64) error {
 	}
 	ci := c.city(j.CityID)
 	if ci == nil {
-		return fmt.Errorf("job %d city %d not owned by player %d", j.ID, j.CityID, c.pl.ID)
+		gone, err := c.cityDeleted(j.CityID)
+		if err != nil {
+			return err
+		}
+		if !gone {
+			return fmt.Errorf("job %d city %d not owned by player %d", j.ID, j.CityID, c.pl.ID)
+		}
+		if j.Kind != "research" { // build and train die with the city; research is player-wide (P-022)
+			_, err := c.tx.Exec(c.ctx, `UPDATE jobs SET status='cancelled' WHERE id=$1`, j.ID)
+			return err
+		}
+		ci = c.capital()
 	}
 	switch j.Kind {
 	case "build":

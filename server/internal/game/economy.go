@@ -271,9 +271,10 @@ func (c *pctx) CancelOrder(id int64) (*Order, error) {
 	if _, err := c.tx.Exec(c.ctx, `UPDATE market_orders SET status='cancelled', closed_at=$2 WHERE id=$1`, o.ID, c.now); err != nil {
 		return nil, err
 	}
-	ci := c.city(o.CityID)
-	if _, err := c.grant(ci, pack.Amounts{o.SellRes: o.SellAmount}, "market_cancel", fmt.Sprintf("order:%d", o.ID)); err != nil {
-		return nil, err
+	if ci := c.city(o.CityID); ci != nil { // the escrow of a deleted city is lost with the city (P-017)
+		if _, err := c.grant(ci, pack.Amounts{o.SellRes: o.SellAmount}, "market_cancel", fmt.Sprintf("order:%d", o.ID)); err != nil {
+			return nil, err
+		}
 	}
 	o.Status = "cancelled"
 	return o, nil

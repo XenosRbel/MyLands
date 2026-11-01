@@ -1027,7 +1027,8 @@ Progress is retroactive: stats from before unlocking count.
 - `POST /api/v1/cities/{cid}/cells/expand` buys one cell for a non-capital city (`ExpandCity`). The cost is `params.cityLayout.expandCost`, paid from all cities of the player: the issuing city first, then the others by ID (P-012). The unlock is always true until ML-D05 (P-013).
 - Refusals: `expansion_not_available` (pack without cell rules), `cells_at_maximum` (capital or 43 cells), `insufficient_resources` (nothing is spent).
 - A city is deleted softly (migration 0014): `cities.deleted_at` is set and the row stays, because the ledger and other tables reference it. The engine loads only rows with `deleted_at IS NULL`, so a deleted city is `not_found`, does not count against the city limit and frees its tile (P-021). The capital cannot be soft-deleted.
-- Not wired: city deletion command, the escape mission and the handling of events that target a deleted city.
+- Events that meet a deleted city do not block the player: an arrival at it turns the mission back with `target_changed` (R-CON-6); a mission returning to it lands in the capital; a build or train job of it is cancelled; a research job applies to the player (P-022); cancelling its market order loses the escrow (P-017).
+- Not wired: city deletion command and the escape mission.
 
 ### R-CITY-6 — Cell mirror
 - `save()` writes `city_cells` and `city_buildings` in the same transaction as `cities.buildings`.

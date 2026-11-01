@@ -3,6 +3,7 @@ package game_test
 import (
 	"sync"
 	"testing"
+	"time"
 
 	"realmforge/server/internal/game"
 	"realmforge/server/internal/pack"
@@ -236,5 +237,131 @@ func TestSoftDeletedCityIsIgnored(t *testing.T) {
 	}
 	if err := settle(); err != nil {
 		t.Fatalf("a deleted city must not count against the limit: %v", err)
+	}
+}
+
+func (e *env) failedEvents() int {
+	e.t.Helper()
+	var n int
+	e.s.DB.QueryRow(ctx, `SELECT count(*) FROM game_events WHERE status='failed'`).Scan(&n)
+	return n
+}
+
+// ML-M01 step 7: an attack on a city that is deleted before arrival turns back and blocks nobody (R-CON-6).
+func TestArrivalAtDeletedCityTurnsBack(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	att, def := e.player("att7"), e.player("def7")
+	e.setUnits(att, map[string]int64{"rider": 50})
+	second := foundSecondCity(t, e, def)
+	dx, dy := func() (int, int) {
+		var x, y int
+		e.s.DB.QueryRow(ctx, `SELECT x, y FROM cities WHERE id=$1`, second.city).Scan(&x, &y)
+		return x, y
+	}()
+	m := e.mustCity(att, func(c game.PCtx, ci *game.City) (any, error) {
+		return c.SendMission(ci, game.MissionRequest{Kind: "attack", X: dx, Y: dy, Units: map[string]int64{"rider": 10}})
+	}).(*game.Mission)
+	e.softDelete(second)
+	e.clk.Set(m.ArriveAt.Add(time.Second))
+	e.processAll()
+	e.clk.Advance(2 * m.ArriveAt.Sub(m.DepartAt))
+	e.processAll()
+	var outcome string
+	e.s.DB.QueryRow(ctx, `SELECT coalesce(result->>'outcome','') FROM missions WHERE id=$1`, m.ID).Scan(&outcome)
+	if outcome != "target_changed" {
+		t.Fatalf("outcome %q, want target_changed", outcome)
+	}
+	if n := e.failedEvents(); n != 0 {
+		t.Fatalf("%d failed events", n)
+	}
+	if v := e.view(att); v.City.Units["rider"] != 50 {
+		t.Fatalf("riders did not come home: %v", v.City.Units)
+	}
+	e.view(def) // the defender is not locked out
+}
+
+// ML-M01 step 7: finished jobs of a deleted city are cancelled, research survives (P-022).
+func TestJobOfDeletedCityDoesNotBlockPlayer(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("job7")
+	second := foundSecondCity(t, e, a)
+	e.give(second, pack.Amounts{"wood": 100000, "food": 100000, "gold": 100000})
+	buildJob := e.mustCity(second, func(c game.PCtx, ci *game.City) (any, error) { return c.Build(ci, "lumber") }).(*game.Job)
+	e.softDelete(second)
+	e.clk.Advance(48 * time.Hour)
+	e.processAll()
+	var status string
+	e.s.DB.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, buildJob.ID).Scan(&status)
+	if status != "cancelled" {
+		t.Fatalf("build job of a deleted city: %q, want cancelled", status)
+	}
+	if n := e.failedEvents(); n != 0 {
+		t.Fatalf("%d failed events", n)
+	}
+	e.view(a) // the owner is not locked out
+}
+
+// ML-M01 step 7: a mission returning to a deleted home city lands in the capital.
+func TestMissionReturnToDeletedCityGoesToCapital(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a, d := e.player("ret7"), e.player("tgt7")
+	second := foundSecondCity(t, e, a)
+	e.setUnits(second, map[string]int64{"rider": 20})
+	dx, dy := e.location(d)
+	m := e.mustCity(second, func(c game.PCtx, ci *game.City) (any, error) {
+		return c.SendMission(ci, game.MissionRequest{Kind: "attack", X: dx, Y: dy, Units: map[string]int64{"rider": 7}})
+	}).(*game.Mission)
+	before := e.view(a).City.Units["rider"]
+	e.softDelete(second)
+	e.clk.Set(m.ArriveAt.Add(time.Second))
+	e.processAll()
+	e.clk.Advance(4 * m.ArriveAt.Sub(m.DepartAt))
+	e.processAll()
+	if n := e.failedEvents(); n != 0 {
+		t.Fatalf("%d failed events", n)
+	}
+	if got := e.view(a).City.Units["rider"]; got <= before {
+		t.Fatalf("riders did not reach the capital: %d before, %d after", before, got)
+	}
+}
+
+// ML-M01 step 7: cancelling an order of a deleted city does not panic; the escrow is lost with the city.
+func TestCancelOrderOfDeletedCity(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("ord7")
+	second := foundSecondCity(t, e, a)
+	e.give(second, pack.Amounts{"wood": 1000})
+	o := e.mustCity(second, func(c game.PCtx, ci *game.City) (any, error) { return c.PlaceOrder(ci, "wood", 100, "gold", 50) }).(*game.Order)
+	e.softDelete(second)
+	if _, err := e.pl(a, func(c game.PCtx) (any, error) { return c.CancelOrder(o.ID) }); err != nil {
+		t.Fatalf("cancel: %v", err)
+	}
+	var status string
+	e.s.DB.QueryRow(ctx, `SELECT status FROM market_orders WHERE id=$1`, o.ID).Scan(&status)
+	if status != "cancelled" {
+		t.Fatalf("order status %q", status)
+	}
+}
+
+// ML-M01 step 7, P-022: research queued in a city that is deleted before completion still applies to the player.
+func TestResearchOfDeletedCityStillApplies(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("res7")
+	second := foundSecondCity(t, e, a)
+	e.setBuildings(second, map[string]int{"hall": 5, "barracks": 5, "lumber": 5})
+	e.give(second, pack.Amounts{"wood": 1000000, "food": 1000000, "gold": 1000000})
+	job := e.mustCity(second, func(c game.PCtx, ci *game.City) (any, error) { return c.Research(ci, "axes") }).(*game.Job)
+	e.softDelete(second)
+	e.clk.Advance(72 * time.Hour)
+	e.processAll()
+	var status string
+	e.s.DB.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, job.ID).Scan(&status)
+	if failed := e.failedEvents(); status == "queued" || failed != 0 {
+		t.Fatalf("research job %q, failed events %d", status, failed)
+	}
+	var lvl int
+	e.s.DB.QueryRow(ctx, `SELECT coalesce((techs->>'axes')::int, 0) FROM players WHERE id=$1`, a.pid).Scan(&lvl)
+	if lvl < 1 {
+		t.Fatalf("axes level %d, want at least 1", lvl)
 	}
 }

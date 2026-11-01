@@ -610,6 +610,14 @@ func (c *pctx) missionArrive(id int64) error {
 	if m.TargetCityID != nil {
 		ci := c.city(*m.TargetCityID)
 		if ci == nil {
+			gone, err := c.cityDeleted(*m.TargetCityID)
+			if err != nil {
+				return err
+			}
+			if gone { // the target was deleted after departure: nothing to hit (R-CON-6)
+				addResult(m, "outcome", "target_changed")
+				return c.sendBack(m, outbound)
+			}
 			return fmt.Errorf("mission %d arrival processed by non-owner %d", m.ID, c.pl.ID)
 		}
 		switch m.Kind {
@@ -1240,7 +1248,16 @@ func (c *pctx) missionReturn(id int64) error {
 	}
 	ci := c.city(m.FromCityID)
 	if ci == nil {
-		return fmt.Errorf("mission %d returns to foreign city", m.ID)
+		gone, err := c.cityDeleted(m.FromCityID)
+		if err != nil {
+			return err
+		}
+		if !gone {
+			return fmt.Errorf("mission %d returns to foreign city", m.ID)
+		}
+		if ci = c.capital(); ci == nil { // the home city was deleted: the capital takes the army
+			return fmt.Errorf("mission %d returns to deleted city and the player has no capital", m.ID)
+		}
 	}
 	for u, n := range m.Units {
 		ci.Units[u] += n

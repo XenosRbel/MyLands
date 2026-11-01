@@ -76,6 +76,16 @@ func (c *pctx) city(id int64) *City {
 	return nil
 }
 
+// cityDeleted reports whether the city row exists and is soft-deleted (ML-M01).
+func (c *pctx) cityDeleted(id int64) (bool, error) {
+	var gone bool
+	err := c.tx.QueryRow(c.ctx, `SELECT deleted_at IS NOT NULL FROM cities WHERE id=$1`, id).Scan(&gone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return gone, err
+}
+
 func (c *pctx) capital() *City {
 	for _, x := range c.cities {
 		if x.IsCapital {

@@ -1368,7 +1368,7 @@ type MissionView struct {
 // Missions lists own missions plus foreign missions targeting own cities.
 func (c *pctx) Missions() ([]MissionView, error) {
 	rows, err := c.tx.Query(c.ctx, `SELECT `+prefixed("m", missionCols)+`, p.name FROM missions m JOIN players p ON p.id=m.player_id
-		WHERE m.status <> 'done' AND (m.player_id=$1 OR m.target_city_id IN (SELECT id FROM cities WHERE player_id=$1))
+		WHERE m.status <> 'done' AND (m.player_id=$1 OR m.target_city_id IN (SELECT id FROM cities WHERE player_id=$1 AND deleted_at IS NULL))
 		ORDER BY m.arrive_at, m.id LIMIT 500`, c.pl.ID)
 	if err != nil {
 		return nil, err

@@ -297,7 +297,7 @@ func (c *pctx) checkCooldown(code string, levels []pack.ServiceLevel) error {
 // openAttackOnMe reports an open attack mission against the player's cities or tiles.
 // With `until`, it also counts the player's own outbound attacks and limits to those arriving by `until`.
 func (c *pctx) openAttackOnMe(until *time.Time) (bool, error) {
-	target := `(EXISTS (SELECT 1 FROM cities ci WHERE ci.player_id=$2 AND ci.x=m.target_x AND ci.y=m.target_y)
+	target := `(EXISTS (SELECT 1 FROM cities ci WHERE ci.deleted_at IS NULL AND ci.player_id=$2 AND ci.x=m.target_x AND ci.y=m.target_y)
 		OR EXISTS (SELECT 1 FROM tiles t WHERE t.world_id=m.world_id AND t.x=m.target_x AND t.y=m.target_y AND t.owner_player_id=$2))`
 	var found bool
 	var err error

@@ -548,7 +548,7 @@ type RankRow struct {
 }
 
 func (s *Service) Rankings(ctx contextT, q querier, worldID int64, limit, offset int) ([]RankRow, error) {
-	rows, err := q.Query(ctx, `SELECT p.id, p.name, p.race_id, p.score, a.tag, (SELECT count(*) FROM cities c WHERE c.player_id=p.id)
+	rows, err := q.Query(ctx, `SELECT p.id, p.name, p.race_id, p.score, a.tag, (SELECT count(*) FROM cities c WHERE c.player_id=p.id AND c.deleted_at IS NULL)
 		FROM players p LEFT JOIN alliances a ON a.id=p.alliance_id WHERE p.world_id=$1 ORDER BY p.score DESC, p.id LIMIT $2 OFFSET $3`, worldID, limit, offset)
 	if err != nil {
 		return nil, err

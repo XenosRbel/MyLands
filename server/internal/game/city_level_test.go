@@ -201,3 +201,40 @@ func TestConcurrentExpandAtLastCell(t *testing.T) {
 	}
 	e.assertCityMirror(second.city, 43)
 }
+
+func (e *env) softDelete(p player) {
+	e.t.Helper()
+	e.exec(`UPDATE cities SET deleted_at=now() WHERE id=$1`, p.city)
+	e.exec(`UPDATE tiles SET city_id=NULL WHERE city_id=$1`, p.city)
+}
+
+// ML-M01 step 6: a soft-deleted city is not loaded, not addressable and does not count against the city limit.
+func TestSoftDeletedCityIsIgnored(t *testing.T) {
+	l := levelLayout()
+	l.ExtraCities = 1
+	e := newLayoutEnv(t, l)
+	a := e.player("soft")
+	second := foundSecondCity(t, e, a)
+	ax, ay := e.location(a)
+	var x, y int
+	if err := e.s.DB.QueryRow(ctx, `SELECT x, y FROM tiles WHERE world_id=$1 AND neutral_id IS NULL AND city_id IS NULL AND terrain IN ('plains','forest')
+		AND abs(x-$2) + abs(y-$3) BETWEEN 7 AND 10 ORDER BY x, y LIMIT 1`, e.world, ax, ay).Scan(&x, &y); err != nil {
+		t.Fatal(err)
+	}
+	settle := func() error {
+		_, err := e.city(a, func(c game.PCtx, ci *game.City) (any, error) {
+			return c.SendMission(ci, game.MissionRequest{Kind: "settle", X: x, Y: y, Units: map[string]int64{"settler": 1}, Cargo: pack.Amounts{}})
+		})
+		return err
+	}
+	if err := settle(); code(err) != "city_limit" {
+		t.Fatalf("limit reached with two cities: %v", err)
+	}
+	e.softDelete(second)
+	if _, err := e.city(second, func(c game.PCtx, ci *game.City) (any, error) { return nil, nil }); code(err) != "not_found" {
+		t.Fatalf("a deleted city must be not_found: %v", err)
+	}
+	if err := settle(); err != nil {
+		t.Fatalf("a deleted city must not count against the limit: %v", err)
+	}
+}

@@ -212,7 +212,7 @@ func (s *Service) findSpawn(ctx context.Context, tx pgx.Tx, worldID int64, p *pa
 		}
 	}
 	var cities int64
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM cities WHERE world_id=$1`, worldID).Scan(&cities); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM cities WHERE world_id=$1 AND deleted_at IS NULL`, worldID).Scan(&cities); err != nil {
 		return 0, 0, err
 	}
 	cx, cy := (p.Params.MapWidth-1)/2, (p.Params.MapHeight-1)/2
@@ -261,7 +261,7 @@ func (s *Service) spawnOnRing(ctx context.Context, tx pgx.Tx, worldID int64, pas
 		)
 		SELECT t.x, t.y FROM ring JOIN tiles t ON t.world_id=$1 AND t.x=ring.x AND t.y=ring.y
 		WHERE t.city_id IS NULL AND t.neutral_id IS NULL AND t.owner_player_id IS NULL AND t.terrain = ANY($2)
-		  AND NOT EXISTS (SELECT 1 FROM cities c WHERE c.world_id=t.world_id AND c.x BETWEEN t.x-2 AND t.x+2 AND c.y BETWEEN t.y-2 AND t.y+2)
+		  AND NOT EXISTS (SELECT 1 FROM cities c WHERE c.deleted_at IS NULL AND c.world_id=t.world_id AND c.x BETWEEN t.x-2 AND t.x+2 AND c.y BETWEEN t.y-2 AND t.y+2)
 		ORDER BY random() LIMIT 1 FOR UPDATE OF t`,
 		worldID, passable, cx, cy, r).Scan(&x, &y)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -283,7 +283,7 @@ func (s *Service) playerFor(ctx context.Context, q querier, accountID, worldID i
 // cityOwner returns (playerID, worldID) of a city, verifying the account owns it.
 func (s *Service) cityOwner(ctx context.Context, q querier, accountID, cityID int64) (int64, int64, error) {
 	var pid, wid, acc int64
-	err := q.QueryRow(ctx, `SELECT p.id, p.world_id, p.account_id FROM cities c JOIN players p ON p.id=c.player_id WHERE c.id=$1`, cityID).Scan(&pid, &wid, &acc)
+	err := q.QueryRow(ctx, `SELECT p.id, p.world_id, p.account_id FROM cities c JOIN players p ON p.id=c.player_id WHERE c.id=$1 AND c.deleted_at IS NULL`, cityID).Scan(&pid, &wid, &acc)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, 0, notFound("city")
 	}

@@ -23,3 +23,18 @@ func TestCityFieldColumns(t *testing.T) {
 	wantCode(t, "23514", db, `UPDATE cities SET field_cells=0 WHERE id=$1`, city)
 	wantCode(t, "23514", db, `UPDATE cities SET science_cells=-1 WHERE id=$1`, city)
 }
+
+// 0014 (ML-M01, P-021): a soft-deleted city frees its tile, the capital cannot be soft-deleted.
+func TestCityDeletedAtFreesTileAndProtectsCapital(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "cd1")
+	ins := `INSERT INTO cities(world_id,player_id,name,x,y,is_capital,resources,population,econ_updated_at)
+		VALUES ($1,$2,'c',$3,$4,$5,'{}',0,now()) RETURNING id`
+	capital := mustID(t, db, ins, s.world, s.player, 1, 1, true)
+	city := mustID(t, db, ins, s.world, s.player, 2, 2, false)
+	wantCode(t, "23505", db, `INSERT INTO cities(world_id,player_id,name,x,y,resources,population,econ_updated_at)
+		VALUES ($1,$2,'dup',2,2,'{}',0,now())`, s.world, s.player) // two live cities on one tile
+	wantCode(t, "23514", db, `UPDATE cities SET deleted_at=now() WHERE id=$1`, capital)
+	mustExec(t, db, `UPDATE cities SET deleted_at=now() WHERE id=$1`, city)
+	mustID(t, db, ins, s.world, s.player, 2, 2, false) // the freed tile takes a new city
+}

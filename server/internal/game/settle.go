@@ -155,7 +155,7 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 		return nil, err
 	}
 	c := &pctx{s: s, tx: tx, ctx: ctx, p: p, pl: pl, now: upTo, prof: prof}
-	rows, err := tx.Query(ctx, `SELECT `+cityCols+` FROM cities WHERE player_id=$1 ORDER BY id FOR UPDATE`, pl.ID)
+	rows, err := tx.Query(ctx, `SELECT `+cityCols+` FROM cities WHERE player_id=$1 AND deleted_at IS NULL ORDER BY id FOR UPDATE`, pl.ID)
 	if err != nil {
 		return nil, err
 	}

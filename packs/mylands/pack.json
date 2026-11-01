@@ -1,7 +1,7 @@
 {
  "formatVersion": 1,
  "id": "mylands",
- "version": "0.2.0",
+ "version": "0.2.2",
  "meta": {
   "title": {
    "ru": "My Lands"
@@ -204,6 +204,23 @@
     }
    }
   },
+  "art": {
+   "cell_terrain_mountains": "terrain/cells/cell_terrain_mountains.webp",
+   "cell_terrain_desert": "terrain/cells/cell_terrain_desert.webp",
+   "cell_terrain_forest": "terrain/cells/cell_terrain_forest.webp",
+   "cell_terrain_steppe": "terrain/cells/cell_terrain_steppe.webp",
+   "cell_terrain_underground": "terrain/cells/cell_terrain_underground.webp",
+   "cell_terrain_default": "terrain/cells/cell_terrain_steppe.webp",
+   "cell_plain": "terrain/cells/cell_plain.webp",
+   "cell_dead": "terrain/cells/cell_dead.webp",
+   "cell_deposit_stone": "terrain/cells/cell_deposit_stone.webp",
+   "cell_deposit_grain": "terrain/cells/cell_deposit_grain.webp",
+   "cell_deposit_iron": "terrain/cells/cell_deposit_iron.webp",
+   "cell_deposit_gold": "terrain/cells/cell_deposit_gold.webp"
+  },
+  "icons": {
+   "pearl": "resources/amber.webp"
+  },
   "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md"
  },
  "params": {
@@ -390,7 +407,7 @@
   {
    "id": "pearl",
    "name": {
-    "ru": "Чёрный жемчуг"
+    "ru": "Янтарь"
    },
    "kind": "premium",
    "capped": false,
@@ -1716,6 +1733,41 @@
   ],
   "cityGateArt": {
    "knights": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "elves": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "wizards": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "elementals": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "demons": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "dark_elves": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "undead": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "chimeras": {
     "wall": "terrain/wall_knight.webp",
     "closed": "terrain/gate_knight_closed.webp",
     "open": "terrain/gate_knight_open.webp"

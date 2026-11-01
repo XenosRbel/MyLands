@@ -39,6 +39,19 @@ func TestMinimalPackValid(t *testing.T) {
 	}
 }
 
+func TestCellArtThemeKeysValid(t *testing.T) {
+	p := loadMinimal(t)
+	p.Theme.Art = map[string]string{
+		"cell_terrain_forest": "terrain/cells/forest.webp",
+		"cell_deposit_stone":  "terrain/cells/stone.webp",
+		"cell_plain":          "terrain/cells/plain.webp",
+		"cell_dead":           "terrain/cells/dead.webp",
+	}
+	if errs := Validate(p); len(errs) > 0 {
+		t.Fatalf("cell art keys rejected: %v", errs)
+	}
+}
+
 func loadCombatBlock(t *testing.T) *CombatRules {
 	t.Helper()
 	data, err := os.ReadFile("testdata/combat_block.json")
@@ -166,6 +179,7 @@ func TestValidationErrors(t *testing.T) {
 		{"palette", func(p *Pack) { p.Theme.Palette["bg"] = "red" }, "invalid colour"},
 		{"icon path traversal", func(p *Pack) { p.Theme.Icons = map[string]string{"wood": "../../etc/passwd"} }, "relative"},
 		{"art unknown entity", func(p *Pack) { p.Theme.Art = map[string]string{"dragon": "units/dragon.webp"} }, `theme.art: unknown entity "dragon"`},
+		{"cell art key malformed", func(p *Pack) { p.Theme.Art = map[string]string{"cell_terrain_": "terrain/cells/forest.webp"} }, `theme.art: unknown entity "cell_terrain_"`},
 		{"art bad path", func(p *Pack) { p.Theme.Art = map[string]string{"spear": "units/Spear Man.exe"} }, "relative asset path"},
 		{"own travel floor above general", func(p *Pack) { p.Params.MinTravelSeconds = 60; p.Params.MinTravelOwnSeconds = 61 }, "minTravelOwnSeconds"},
 		{"recall lock range", func(p *Pack) { p.Params.RecallLockSeconds = -1 }, "recallLockSeconds"},

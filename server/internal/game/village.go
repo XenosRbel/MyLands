@@ -17,14 +17,22 @@ import (
 
 // VillageCellView is one cell of a village. Durability is 100 for a building that does not wear.
 type VillageCellView struct {
-	Index         int    `json:"index"`
-	Deposit       string `json:"deposit,omitempty"`
-	Building      string `json:"building,omitempty"`
-	Level         int    `json:"level,omitempty"`
-	Durability    int    `json:"durability,omitempty"`
-	Reserved      string `json:"reserved,omitempty"` // the building under construction
-	ReservedLevel int    `json:"reservedLevel,omitempty"`
-	Repairing     bool   `json:"repairing,omitempty"` // a repair order is queued on this cell
+	Index         int                  `json:"index"`
+	Deposit       string               `json:"deposit,omitempty"`
+	Building      string               `json:"building,omitempty"`
+	Level         int                  `json:"level,omitempty"`
+	Durability    int                  `json:"durability,omitempty"`
+	Reserved      string               `json:"reserved,omitempty"` // the building under construction
+	ReservedLevel int                  `json:"reservedLevel,omitempty"`
+	Repairing     bool                 `json:"repairing,omitempty"` // a repair order is queued on this cell
+	Options       []VillageBuildOption `json:"options"`
+}
+
+// VillageBuildOption carries the server-quoted next level for this exact village cell.
+type VillageBuildOption struct {
+	ID      string    `json:"id"`
+	Next    *NextStep `json:"next,omitempty"`
+	Blocked string    `json:"blocked,omitempty"`
 }
 
 // VillageView is one village of the city view.
@@ -75,6 +83,44 @@ func (c *pctx) villageViews(ci *City, buildJobs []Job) ([]VillageView, error) {
 				continue
 			}
 			out[*j.Village].Cells[*j.VillageCell].Reserved, out[*j.Village].Cells[*j.VillageCell].ReservedLevel = j.Item, j.Level
+		}
+	}
+	block := ""
+	if vp.RequiresTech != "" && c.pl.Techs[vp.RequiresTech] < 1 {
+		block = "village_tech_required"
+	}
+	if block == "" {
+		if l := c.p.Params.CityLayout; l != nil && l.LevelBuilding != "" && ci.Buildings[l.LevelBuilding] < c.cityLevelLimit(ci) {
+			block = "village_hall_level"
+		}
+	}
+	if block == "" && c.p.Params.Gate != nil && ci.GateState != "open" {
+		block = "gate_not_open"
+	}
+	for vi := range out {
+		for cellIndex := range out[vi].Cells {
+			cell := &out[vi].Cells[cellIndex]
+			cell.Options = []VillageBuildOption{}
+			if cell.Reserved != "" {
+				continue
+			}
+			for _, buildingID := range vp.Buildings {
+				if cell.Building != "" && cell.Building != buildingID {
+					continue
+				}
+				b := c.p.Building(buildingID)
+				if b == nil || !pack.Allowed(b.Races, c.pl.Race) || !c.cellFits(buildingID, cellInfo{deposit: cell.Deposit}) {
+					continue
+				}
+				next := c.buildStepAt(ci, b, cell.Level, buildJobs)
+				option := VillageBuildOption{ID: buildingID, Next: next, Blocked: block}
+				if next != nil && block != "" {
+					copy := *next
+					copy.Blocked = block
+					option.Next = &copy
+				}
+				cell.Options = append(cell.Options, option)
+			}
 		}
 	}
 	return out, nil

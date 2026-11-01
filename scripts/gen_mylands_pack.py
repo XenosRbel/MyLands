@@ -46,7 +46,7 @@ RESOURCES = [  # id, ru, kind, capped, tradable, lootable
     ("stone", "Камень", "basic", True, True, True),
     ("iron", "Железо", "basic", True, True, True),
     ("grain", "Зерно", "food", True, True, True),
-    ("pearl", "Чёрный жемчуг", "premium", False, False, False),
+    ("pearl", "Янтарь", "premium", False, False, False),
     ("people_free", "Свободное население", "basic", True, False, False),
     ("people_workers", "Рабочие и учёные", "basic", True, False, False),
     ("people_builders", "Строители", "basic", True, False, False),
@@ -273,6 +273,22 @@ def race_art(building_ids, unit_ids):
                 ents.setdefault(f.stem, {})["default"] = f"units/{dirname}/{f.name}"
         if ents:
             out[race] = ents
+    return out
+
+
+def cell_art():
+    """Terrain and cell-state layers used by the painted city/village cell board."""
+    cells = OUT.parent / "assets/terrain/cells"
+    ids = ["mountains", "desert", "forest", "steppe", "underground"]
+    out = {f"cell_terrain_{terrain}": f"terrain/cells/cell_terrain_{terrain}.webp" for terrain in ids}
+    out["cell_terrain_default"] = "terrain/cells/cell_terrain_steppe.webp"
+    out["cell_plain"] = "terrain/cells/cell_plain.webp"
+    out["cell_dead"] = "terrain/cells/cell_dead.webp"
+    for resource in ("stone", "grain", "iron", "gold"):
+        out[f"cell_deposit_{resource}"] = f"terrain/cells/cell_deposit_{resource}.webp"
+    missing = [path for path in out.values() if not (cells / Path(path).name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"missing T-039 cell art: {', '.join(missing)}")
     return out
 
 
@@ -629,7 +645,7 @@ def build():
     return {
         "formatVersion": 1,
         "id": "mylands",
-        "version": "0.2.0",
+        "version": "0.2.2",
         "meta": {
             "title": {"ru": "My Lands"},
             "description": {"ru": "Игровые данные My Lands, перенесённые из таблиц энциклопедии ru.mlgame.org/wiki-ru. Пак содержит только данные."},
@@ -642,6 +658,8 @@ def build():
             "palette": {"bg": "#14110f", "surface": "#221d19", "text": "#f1e8d8", "muted": "#9a8f80",
                         "accent": "#d9a441", "danger": "#c0392b", "ok": "#4f9d5d"},
             "raceArt": race_art({b["id"] for b in buildings}, {u["id"] for u in units}),
+            "art": cell_art(),
+            "icons": {"pearl": "resources/amber.webp"},
             "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
@@ -671,7 +689,7 @@ def build():
                                 "yieldBonusPct": 30, "decaySeconds": 691200, "repairPct": 50},
                    "combat": combat_params(tables),
                    "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200},
-                            "protects": True}},  # PROPOSED P-056: customer CW-03, source W-21
+                            "protects": True}},  # PROPOSED P-056: customer CW-03, source W-21},
         "resources": [
             {"id": i, "name": {"ru": n}, "kind": k, "capped": c, "tradable": t, "lootable": l}
             for i, n, k, c, t, l in RESOURCES
@@ -690,8 +708,10 @@ def build():
             for i, n, r, c in ONLY_MAIN_TERRAIN
         ],
         "modes": ["standard"],
+        # The current demo reuses one original wall/gate set for every race.
+        # Race-specific visual variants remain a separate art task.
         "ui": {"screens": ["city", "army", "heroes", "map", "missions", "reports", "market", "alliance", "quests", "mail", "profile", "settings"],
-               "cityGateArt": {"knights": {"wall": "terrain/wall_knight.webp", "closed": "terrain/gate_knight_closed.webp", "open": "terrain/gate_knight_open.webp"}}},
+               "cityGateArt": {race_id: {"wall": "terrain/wall_knight.webp", "closed": "terrain/gate_knight_closed.webp", "open": "terrain/gate_knight_open.webp"} for race_id, *_ in RACES}},
         "crystals": [{"id": c, "tier": 1} for c in CRYSTAL_A] + [{"id": c, "tier": 2} for c in CRYSTAL_B],
         "buildingTables": tables,
         "paramDefs": [{"id": p, "min": 0.1, "max": 10, "default": 1, "proposed": True} for p in PARAM_DEFS],

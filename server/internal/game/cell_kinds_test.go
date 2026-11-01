@@ -1,6 +1,7 @@
 package game_test
 
 import (
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -223,5 +224,46 @@ func TestCityViewShowsTheCellPlan(t *testing.T) {
 	}
 	if countCells(rows, func(r cellRow) bool { return r.building == "lumber" }) != 1 {
 		t.Fatal("setup: lumber must stand on a cell")
+	}
+}
+
+func TestCityViewShowsBiomeAndServerCompatibleBuildings(t *testing.T) {
+	l := kindLayout(8, map[string]int{"wood": 2, "dead": 1})
+	l.DepositFreeTech = "axes"
+	e := newLayoutEnvWithStart(t, l, map[string]int{"hall": 1})
+	a := e.player("cellart")
+	e.exec(`UPDATE players SET techs = jsonb_set(techs, '{axes}', '1') WHERE id=$1`, a.pid)
+	e.touch(a)
+
+	var wantTerrain string
+	if err := e.s.DB.QueryRow(ctx, `SELECT terrain FROM tiles WHERE world_id=(SELECT world_id FROM cities WHERE id=$1)
+		AND x=(SELECT x FROM cities WHERE id=$1) AND y=(SELECT y FROM cities WHERE id=$1)`, a.city).Scan(&wantTerrain); err != nil {
+		t.Fatal(err)
+	}
+	v := e.view(a)
+	if v.Terrain != wantTerrain {
+		t.Fatalf("view terrain %q, want map terrain %q", v.Terrain, wantTerrain)
+	}
+	var depositCell, plainCell *game.CellView
+	for i := range v.Plan {
+		c := &v.Plan[i]
+		if c.Building != "" || c.Reserved != "" {
+			continue
+		}
+		if c.Kind == "deposit" && c.Deposit == "wood" {
+			depositCell = c
+		}
+		if c.Kind == "plain" {
+			plainCell = c
+		}
+	}
+	if depositCell == nil || plainCell == nil {
+		t.Fatalf("setup needs an empty wood deposit and a plain cell: %+v", v.Plan)
+	}
+	if !slices.Contains(depositCell.EligibleBuildings, "lumber") || !slices.Contains(depositCell.EligibleBuildings, "farm") {
+		t.Fatalf("deposit compatibility did not include lumber and depositFreeTech farm: %+v", depositCell.EligibleBuildings)
+	}
+	if !slices.Contains(plainCell.EligibleBuildings, "farm") || slices.Contains(plainCell.EligibleBuildings, "lumber") {
+		t.Fatalf("plain compatibility is incorrect: %+v", plainCell.EligibleBuildings)
 	}
 }

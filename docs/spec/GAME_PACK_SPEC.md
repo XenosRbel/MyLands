@@ -58,7 +58,7 @@ Schema & strictness (unknown fields rejected) · ID format & global uniqueness �
 
 ## 5. Theming & assets
 
-The client applies `theme.palette` as CSS variables and loads `theme.fonts` from Google Fonts; icons use built-in original SVG glyphs (`glyph:*`) or files from `packs/<id>/assets/` served at `/packs/<id>/assets/…` (the pack directory name must equal the pack id). `theme.art` drives the isometric city scene (building sprites placed on plots; positions from `ui.cityLayout` or an automatic ring layout), unit and hero portraits and map terrain textures. Import new art with `scripts/import_art.py <src assets> packs/<id>` (trims, resizes, converts to WebP). The shipped-packs test fails if any referenced file is missing. Replacing art = replacing files + icon map, no code change. Every pack must state asset provenance in `assetsLicense`.
+The client applies `theme.palette` as CSS variables and loads `theme.fonts` from Google Fonts; icons use built-in original SVG glyphs (`glyph:*`) or files from `packs/<id>/assets/` served at `/packs/<id>/assets/…` (the pack directory name must equal the pack id). `theme.art` drives building sprites, unit and hero portraits and map terrain textures. It also accepts the namespaced cell keys `cell_terrain_<id>`, `cell_deposit_<id>`, `cell_plain` and `cell_dead`; these keys do not create game entities. The shipped-packs test fails if any referenced file is missing. Every pack must state asset provenance in `assetsLicense`.
 
 ## 6. Versioning & world migration
 

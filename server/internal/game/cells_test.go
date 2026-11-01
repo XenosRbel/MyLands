@@ -15,6 +15,10 @@ import (
 
 // newLayoutEnv is newEnv with params.cityLayout set (ML-M01).
 func newLayoutEnv(t *testing.T, l pack.CityLayout) *env {
+	return newLayoutEnvWithStart(t, l, nil)
+}
+
+func newLayoutEnvWithStart(t *testing.T, l pack.CityLayout, startBuildings map[string]int) *env {
 	t.Helper()
 	raw, err := os.ReadFile("../pack/testdata/minimal.json")
 	if err != nil {
@@ -25,6 +29,9 @@ func newLayoutEnv(t *testing.T, l pack.CityLayout) *env {
 		t.Fatal(err)
 	}
 	m["params"].(map[string]any)["cityLayout"] = l
+	if startBuildings != nil {
+		m["start"].(map[string]any)["buildings"] = startBuildings
+	}
 	b, _ := json.Marshal(m)
 	p, err := pack.Parse(b)
 	if err != nil {

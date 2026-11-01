@@ -25,6 +25,27 @@ func newVillageEnv(t *testing.T, requiresTech string) *env {
 	if err := json.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
+	if requiresTech != "" {
+		techs := m["techs"].([]any)
+		found := false
+		for _, rawTech := range techs {
+			if rawTech.(map[string]any)["id"] == requiresTech {
+				found = true
+				break
+			}
+		}
+		if !found {
+			base := techs[0].(map[string]any)
+			tech := make(map[string]any, len(base))
+			for key, value := range base {
+				tech[key] = value
+			}
+			tech["id"] = requiresTech
+			tech["name"] = map[string]any{"en": "Village Science"}
+			techs = append(techs, tech)
+			m["techs"] = techs
+		}
+	}
 	l := levelLayout()
 	l.DepositBuildings = map[string]string{"lumber": "wood"}
 	l.CellKinds, l.CapitalCellKinds = map[string]int{"dead": 1}, map[string]int{"dead": 1} // cells are chosen, as in mylands
@@ -128,6 +149,62 @@ func TestBuildInAVillage(t *testing.T) {
 	}
 	if n := e.failedEvents(); n != 0 {
 		t.Fatalf("%d failed events", n)
+	}
+}
+
+func TestVillageViewQuotesFromCellLevelNotCityBuildingLevel(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vquote")
+	v := e.view(a)
+	var cityLumber *game.BuildingView
+	for i := range v.Buildings {
+		if v.Buildings[i].ID == "lumber" {
+			cityLumber = &v.Buildings[i]
+		}
+	}
+	if cityLumber == nil || cityLumber.Next == nil || cityLumber.Next.Level != 2 {
+		t.Fatalf("setup needs city lumber level 1, got %+v", cityLumber)
+	}
+	var lumber *game.VillageBuildOption
+	for i := range v.Villages[0].Cells[0].Options {
+		if v.Villages[0].Cells[0].Options[i].ID == "lumber" {
+			lumber = &v.Villages[0].Cells[0].Options[i]
+		}
+	}
+	if lumber == nil || lumber.Next == nil || lumber.Next.Level != 1 {
+		t.Fatalf("village lumber quote must begin at cell level 0, got %+v", lumber)
+	}
+	if lumber.Next.Cost == nil {
+		t.Fatal("village option has no cell-specific cost")
+	}
+
+	if _, err := buildVillage(e, a, 0, 0, "lumber"); err != nil {
+		t.Fatal(err)
+	}
+	e.clk.Advance(time.Hour)
+	e.processAll()
+	v = e.view(a)
+	var upgrade *game.VillageBuildOption
+	for i := range v.Villages[0].Cells[0].Options {
+		if v.Villages[0].Cells[0].Options[i].ID == "lumber" {
+			upgrade = &v.Villages[0].Cells[0].Options[i]
+		}
+	}
+	if upgrade == nil || upgrade.Next == nil || upgrade.Next.Level != 2 {
+		t.Fatalf("village upgrade quote must use village cell level 1, got %+v", upgrade)
+	}
+}
+
+func TestVillageViewExplainsGlobalBuildBlocks(t *testing.T) {
+	e := newVillageEnv(t, "village_science")
+	a := e.player("vblocked")
+	e.setBuildings(a, map[string]int{"hall": 4}) // below the city level cap
+	e.touch(a)
+	v := e.view(a)
+	for _, opt := range v.Villages[0].Cells[1].Options {
+		if opt.Blocked != "village_tech_required" {
+			t.Fatalf("option %s blocked %q, want village_tech_required", opt.ID, opt.Blocked)
+		}
 	}
 }
 

@@ -77,9 +77,9 @@ type Theme struct {
 	// Icons maps entity IDs to asset paths relative to the pack's assets dir,
 	// or to a built-in glyph name prefixed with "glyph:".
 	Icons map[string]string `json:"icons,omitempty"`
-	// Art maps entity IDs to large illustrations (building sprites, unit and
-	// hero portraits, terrain textures, neutral sites), relative to the pack
-	// assets dir. Optional; the client falls back to icons/glyphs.
+	// Art maps entity IDs or namespaced visual keys such as cell_terrain_<id>
+	// to illustrations relative to the pack assets dir. Optional; the client
+	// falls back to icons/glyphs.
 	Art map[string]string `json:"art,omitempty"`
 	// RaceArt maps a race id to an entity id (a building or a unit) to a stage to an asset path (raster only).
 	// Building stages are t1, t2, t3 (tiers by level), build (under construction) and ruin; a unit has default.

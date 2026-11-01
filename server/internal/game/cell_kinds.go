@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"realmforge/server/internal/pack"
 	"realmforge/server/internal/rules"
 )
 
@@ -195,6 +196,10 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 	if err := jobRows.Err(); err != nil {
 		return nil, err
 	}
+	buildJobs, err := c.openJobs(ci.ID, "build")
+	if err != nil {
+		return nil, err
+	}
 	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index, coalesce(k.deposit,''), k.obstacle_kind IS NOT NULL, coalesce(b.building_id,''), k.terraform_until
 		FROM city_cells k LEFT JOIN city_buildings b ON b.cell_id=k.id WHERE k.city_id=$1`, ci.ID)
 	if err != nil {
@@ -228,6 +233,26 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 	for idx, item := range reserved { // a reserved cell without a row yet
 		if idx < cells && plan[idx].Reserved == "" {
 			plan[idx].Reserved = item
+		}
+	}
+	for i := range plan {
+		cell := plan[i]
+		if cell.Building != "" || cell.Reserved != "" {
+			plan[i].EligibleBuildings = []string{}
+			continue
+		}
+		kind := cellInfo{deposit: cell.Deposit, dead: cell.Kind == "dead"}
+		for j := range c.p.Buildings {
+			b := &c.p.Buildings[j]
+			if !pack.Allowed(b.Races, c.pl.Race) || b.ID == c.p.Params.CityLayout.LevelBuilding || ci.Buildings[b.ID] > 0 || hasJobFor(buildJobs, b.ID) {
+				continue
+			}
+			if c.cellFits(b.ID, kind) {
+				plan[i].EligibleBuildings = append(plan[i].EligibleBuildings, b.ID)
+			}
+		}
+		if plan[i].EligibleBuildings == nil {
+			plan[i].EligibleBuildings = []string{}
 		}
 	}
 	return plan, rows.Err()

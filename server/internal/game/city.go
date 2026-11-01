@@ -79,6 +79,7 @@ type CityView struct {
 	MaxCells   int                `json:"maxCells"`       // cell maximum after science expansion
 	Plan       []CellView         `json:"plan,omitempty"` // every cell with its kind, deposit and building
 	Villages   []VillageView      `json:"villages,omitempty"`
+	Terrain    string             `json:"terrain,omitempty"`
 }
 
 // CellView is one cell of the city plan. The citadel stands outside the cells and is not listed.
@@ -90,7 +91,8 @@ type CellView struct {
 	// Reserved is the building under construction on this cell.
 	Reserved string `json:"reserved,omitempty"`
 	// TerraformUntil is set on a dead cell that the Terraformer is freeing.
-	TerraformUntil *time.Time `json:"terraformUntil,omitempty"`
+	TerraformUntil    *time.Time `json:"terraformUntil,omitempty"`
+	EligibleBuildings []string   `json:"eligibleBuildings"`
 }
 
 type GateView struct {
@@ -288,6 +290,9 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 		v.Gate = gateView(ci)
 	}
 	if l := c.p.Params.CityLayout; l != nil {
+		if err := c.tx.QueryRow(c.ctx, `SELECT terrain FROM tiles WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, ci.X, ci.Y).Scan(&v.Terrain); err != nil {
+			return nil, err
+		}
 		cells, err := c.cellCount(ci)
 		if err != nil {
 			return nil, err

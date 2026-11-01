@@ -2,6 +2,8 @@
 """Shared local agent commands. Python 3.11+, no third-party dependencies."""
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -129,12 +131,23 @@ def run_process(command, root, timeout=CHECK_TIMEOUT, env=None):
         return code, output.read().decode(errors="replace")
 
 
+@contextmanager
+def check_lock(root, wait=True):
+    """Serialise checks of one repository: parallel runs drop and recreate the same test databases."""
+    state = root / ".harness"
+    state.mkdir(exist_ok=True)
+    with open(state / "check.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        yield
+
+
 def run_checks(root):
     env = os.environ.copy()
     database = compose_database_url(root)
     if database:
         env["RF_TEST_ADMIN_URL"] = database
-    code, output = run_process(["make", "--no-print-directory", "harness-check"], root, env=env)
+    with check_lock(root):
+        code, output = run_process(["make", "--no-print-directory", "harness-check"], root, env=env)
     state = root / ".harness"
     state.mkdir(exist_ok=True)
     (state / "check.log").write_text(output)

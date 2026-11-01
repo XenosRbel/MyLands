@@ -271,5 +271,19 @@ class ConfigurationTest(unittest.TestCase):
                         self.assertEqual(data, {})
 
 
+class CheckLockTest(unittest.TestCase):
+    """Two harness checks must not run together: they drop and recreate the same test databases."""
+
+    def test_second_check_cannot_start_while_the_first_runs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with harness.check_lock(root):
+                with self.assertRaises(BlockingIOError):
+                    with harness.check_lock(root, wait=False):
+                        pass
+            with harness.check_lock(root, wait=False):  # released after the first run
+                pass
+
+
 if __name__ == "__main__":
     unittest.main()

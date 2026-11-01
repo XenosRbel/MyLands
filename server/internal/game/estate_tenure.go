@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"realmforge/server/internal/pack"
 	"realmforge/server/internal/rules"
 )
 
@@ -110,11 +111,71 @@ func (c *pctx) estateExpire(tenureID int64) error {
 
 // escapeHome sends a stationed garrison home as an escape: no bonuses, the combat minimum, no recall (P-019, P-046).
 func (c *pctx) escapeHome(m *Mission, x, y int, outcome string) error {
-	home := c.city(m.FromCityID)
-	if home == nil {
-		home = c.capital()
+	hx, hy, err := c.homeCoords(m)
+	if err != nil {
+		return err
 	}
-	secs := rules.TravelSeconds(rules.Distance(x, y, home.X, home.Y), c.speedOf(m.Units, rules.NewMods()), 0, c.worldSpeed(), c.p.Params.MinTravelSeconds)
+	secs := rules.TravelSeconds(rules.Distance(x, y, hx, hy), c.speedOf(m.Units, rules.NewMods()), 0, c.worldSpeed(), c.p.Params.MinTravelSeconds)
 	addResult(m, "outcome", outcome)
 	return c.sendBack(m, time.Duration(secs)*time.Second)
+}
+
+// homeCoords is the position of the home city of a mission, read from the database because the mission
+// may belong to another player than the one in this transaction. A deleted home falls back to the capital.
+func (c *pctx) homeCoords(m *Mission) (int, int, error) {
+	var x, y int
+	err := c.tx.QueryRow(c.ctx, `SELECT x, y FROM cities WHERE id=$1 AND deleted_at IS NULL`, m.FromCityID).Scan(&x, &y)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = c.tx.QueryRow(c.ctx, `SELECT x, y FROM cities WHERE player_id=$1 AND deleted_at IS NULL ORDER BY is_capital DESC, id LIMIT 1`, m.PlayerID).Scan(&x, &y)
+	}
+	return x, y, err
+}
+
+func (c *pctx) estateDef(kind string) *pack.EstateDef {
+	for i := range c.p.Estates {
+		if c.p.Estates[i].ID == kind {
+			return &c.p.Estates[i]
+		}
+	}
+	return nil
+}
+
+// estateDefended tells whether a defensive building stands on the estate. Such an estate cannot be captured (P-044).
+func (c *pctx) estateDefended(estateID int64) (bool, error) {
+	par := c.p.Params.Estates
+	if par == nil || len(par.DefensiveBuildings) == 0 {
+		return false, nil
+	}
+	var n int
+	err := c.tx.QueryRow(c.ctx, `SELECT count(*) FROM estate_buildings WHERE estate_id=$1 AND building_id = ANY($2) AND level >= 1`, estateID, par.DefensiveBuildings).Scan(&n)
+	return n > 0, err
+}
+
+// captureEstate moves the estate to the attacker: the old tenure ends as captured, a new one opens, and every
+// building loses captureDamageLevels levels. A start building of the estate type never drops below level 1 (P-045).
+func (c *pctx) captureEstate(est *estateRow, attacker int64) error {
+	if err := c.closeTenureAt(est.X, est.Y, "captured"); err != nil {
+		return err
+	}
+	if err := c.openTenure(est, attacker); err != nil {
+		return err
+	}
+	dmg := 0
+	if par := c.p.Params.Estates; par != nil {
+		dmg = par.CaptureDamageLevels
+	}
+	if dmg <= 0 {
+		return nil
+	}
+	var keep []string
+	if d := c.estateDef(est.Kind); d != nil {
+		for b := range d.StartBuildings {
+			keep = append(keep, b)
+		}
+	}
+	if _, err := c.tx.Exec(c.ctx, `DELETE FROM estate_buildings WHERE estate_id=$1 AND level - $2 < 1 AND building_id <> ALL($3)`, est.ID, dmg, keep); err != nil {
+		return err
+	}
+	_, err := c.tx.Exec(c.ctx, `UPDATE estate_buildings SET level = GREATEST(level - $2, 1) WHERE estate_id=$1`, est.ID, dmg)
+	return err
 }

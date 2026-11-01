@@ -47,3 +47,18 @@ func TestEstateConstraints(t *testing.T) {
 	wantCode(t, "23505", db, `INSERT INTO estate_discoveries(estate_id,player_id) VALUES ($1,$2)`, est2, s.player)
 	wantCode(t, "23503", db, `INSERT INTO estate_discoveries(estate_id,player_id) VALUES (0,$1)`, s.player)
 }
+
+// 0016 (ML-M02): one building per estate cell, level at least 1.
+func TestEstateBuildingConstraints(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "eb1")
+	mustExec(t, db, `INSERT INTO tiles(world_id,x,y,terrain) VALUES ($1,7,7,'plains')`, s.world)
+	est := mustID(t, db, `INSERT INTO estates(world_id,x,y,kind,spawned_at,expires_at,stock_updated_at)
+		VALUES ($1,7,7,'pit',now(),now() + interval '30 days',now()) RETURNING id`, s.world)
+	mustExec(t, db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,0,'mine_stone',1)`, est)
+	wantCode(t, "23505", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,0,'mine_iron',1)`, est)
+	wantCode(t, "23514", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,1,'mine_iron',0)`, est)
+	wantCode(t, "23514", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,-1,'mine_iron',1)`, est)
+	wantCode(t, "23514", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES ($1,1,'Bad Id',1)`, est)
+	wantCode(t, "23503", db, `INSERT INTO estate_buildings(estate_id,cell_index,building_id,level) VALUES (0,0,'mine_iron',1)`)
+}

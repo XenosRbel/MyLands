@@ -1218,4 +1218,8 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - `estate_expire` is idempotent. It does nothing when the tenure is closed, belongs to another player or the estate time has not come. Otherwise it ends the estate and the tenure (reason `expired`), frees the tile and sends the own garrison home as an escape (no bonuses, combat minimum, not recallable). Lock order: tile, estate, tenure, stationed missions.
 - Abandon closes the open tenure with the reason `abandoned`. The old expiry event stays and does nothing.
 - `packs/mylands`: `territoryCapBuilding` is `city_hall`, one estate per level, `territoryYieldPerHour` 0 (P-042, P-043).
-- Not wired: capture, escape on abandon, stock and collect, renewal, buildings, tunnel, visibility.
+- Capture (`battleTerritory`, Attack_Capture, PROPOSED P-044..P-046): an attack on an owned estate tile fights as before. With `capture` and a win the attacker takes the tile only when no building of `params.estates.defensiveBuildings` stands on the estate at level 1 or higher (`captureFailed: defensive_buildings`) and the territory cap allows it (`territory_limit`).
+- On capture the old tenure ends with the reason `captured`, a new tenure opens for the attacker with an `estate_expire` event, and every estate building loses `captureDamageLevels` levels. A building that would drop below 1 vanishes, except a start building of the estate type, which stays at level 1. The old owner expiry event stays and does nothing.
+- Defeated garrisons of an estate leave through `escapeHome` (outcome `defeated`): no bonuses, combat minimum, not recallable. The home position is read from the database, because the garrison belongs to another player.
+- A city is never captured: the attack plunders only (`TestCityCannotBeCaptured`).
+- Not wired: escape on abandon, stock and collect, renewal, building commands, tunnel, visibility.

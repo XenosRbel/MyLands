@@ -1080,6 +1080,16 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 		addResult(m, "outcome", "target_became_friendly")
 		return c.sendBack(m, outbound)
 	}
+	var est *estateRow
+	if c.usesEstates() {
+		if est, err = c.estateAt(t.X, t.Y, true); err != nil {
+			return err
+		}
+		if est == nil { // the estate ended or its time has passed: the owner expiry event cleans up
+			addResult(m, "outcome", "not_an_estate")
+			return c.sendBack(m, outbound)
+		}
+	}
 	c.factionMods(attMods, owner.Race, defOwner.Race)
 	support, err := c.stationedAtTile(t.X, t.Y, true)
 	if err != nil {
@@ -1108,8 +1118,12 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 	for i, s := range support {
 		s.Units = rules.GroupCounts(res.DefenderFinal, i)
 		if amountsAlive(s.Units) == 0 || res.AttackerWon {
-			// defeated garrisons that survive retreat home
-			if err := c.sendBack(s, s.ArriveAt.Sub(s.DepartAt)); err != nil {
+			// defeated garrisons that survive retreat home; from an estate they escape (P-046)
+			if est != nil {
+				if err := c.escapeHome(s, t.X, t.Y, "defeated"); err != nil {
+					return err
+				}
+			} else if err := c.sendBack(s, s.ArriveAt.Sub(s.DepartAt)); err != nil {
 				return err
 			}
 		} else if err := c.saveMission(s); err != nil {
@@ -1124,14 +1138,28 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 			if err != nil {
 				return err
 			}
-			if n < c.territoryCap() {
+			defended := false
+			if est != nil {
+				if defended, err = c.estateDefended(est.ID); err != nil {
+					return err
+				}
+			}
+			switch {
+			case defended:
+				addResult(m, "captureFailed", "defensive_buildings")
+			case n >= c.territoryCap():
+				addResult(m, "captureFailed", "territory_limit")
+			default:
 				if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET owner_player_id=$4, owner_since=$5 WHERE world_id=$1 AND x=$2 AND y=$3`,
 					c.pl.WorldID, t.X, t.Y, m.PlayerID, c.now); err != nil {
 					return err
 				}
+				if est != nil {
+					if err := c.captureEstate(est, m.PlayerID); err != nil {
+						return err
+					}
+				}
 				captured = true
-			} else {
-				addResult(m, "captureFailed", "territory_limit")
 			}
 		}
 	}

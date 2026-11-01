@@ -94,6 +94,12 @@ func main() {
 				log.Warn("world pack migration skipped", "slug", parts[0], "err", err)
 			}
 		}
+		// A world created before the pack had estates gets its sites once; a re-run changes nothing.
+		if n, err := g.BackfillEstates(ctx, id); err != nil {
+			log.Warn("estate backfill skipped", "slug", parts[0], "err", err)
+		} else if n > 0 {
+			log.Info("estates spawned", "slug", parts[0], "count", n)
+		}
 		log.Info("world ready", "slug", parts[0], "id", id, "pack", p.ID, "version", p.Version)
 	}
 	// RF_ADMIN_LOGIN promotes an existing login at startup. It is ignored in

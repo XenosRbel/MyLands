@@ -1202,3 +1202,14 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 | Upkeep of dead units abroad until return | By design (D-010). |
 | Escrowed market orders hide stock from raids; 100 % cancel refund | Open balance item (B-flag); candidate fix: cancel fee or lootable escrow. |
 | Neutral rewards ignore carry capacity | By design (PROPOSED): treasure is collected regardless of carts; documented. |
+
+
+### R-EST-1 — Outer estate sites (ML-M02, PROPOSED P-034..P-041)
+- The pack block `estates` and `params.estates` define the estate types. A pack without them has no estates.
+- A world gets its sites when it is created. A free tile (passable, no city, no neutral site, no owner) holds a site when `hash(seed, x, y, "estate") mod 1000 < siteChancePermille`. The type, level, resource of a random-resource estate and the life are separate hashes of the same tile (`rules.EstateSiteAt`). The same seed gives the same sites. `GenerateMap` is not changed.
+- A type with `siteWeight` 0 is never generated (the Grail is placed by an event).
+- The life is uniform in `lifetimeDays`. `expires_at = spawned_at + life`.
+- A tunnel estate starts with the tunnel `closed`.
+- A capital is never placed on a tile that holds a live estate.
+- `Service.BackfillEstates` spawns the sites of a world that never had one. It runs at server start for every configured world and is idempotent.
+- Not wired: occupying, capture, abandon, stock, renewal, buildings, tunnel, visibility.

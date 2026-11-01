@@ -71,7 +71,10 @@ func (s *Service) createWorld(ctx context.Context, slug, name string, p *pack.Lo
 			}
 			rows = append(rows, []any{id, t.X, t.Y, t.Terrain, nid, nl})
 		}
-		_, err = tx.CopyFrom(ctx, pgx.Identifier{"tiles"}, []string{"world_id", "x", "y", "terrain", "neutral_id", "neutral_level"}, pgx.CopyFromRows(rows))
+		if _, err = tx.CopyFrom(ctx, pgx.Identifier{"tiles"}, []string{"world_id", "x", "y", "terrain", "neutral_id", "neutral_level"}, pgx.CopyFromRows(rows)); err != nil {
+			return err
+		}
+		_, err = s.spawnEstates(ctx, tx, id, p, seed)
 		return err
 	})
 	return id, err
@@ -261,6 +264,7 @@ func (s *Service) spawnOnRing(ctx context.Context, tx pgx.Tx, worldID int64, pas
 		)
 		SELECT t.x, t.y FROM ring JOIN tiles t ON t.world_id=$1 AND t.x=ring.x AND t.y=ring.y
 		WHERE t.city_id IS NULL AND t.neutral_id IS NULL AND t.owner_player_id IS NULL AND t.terrain = ANY($2)
+		  AND NOT EXISTS (SELECT 1 FROM estates es WHERE es.world_id=t.world_id AND es.x=t.x AND es.y=t.y AND es.status='active')
 		  AND NOT EXISTS (SELECT 1 FROM cities c WHERE c.deleted_at IS NULL AND c.world_id=t.world_id AND c.x BETWEEN t.x-2 AND t.x+2 AND c.y BETWEEN t.y-2 AND t.y+2)
 		ORDER BY random() LIMIT 1 FOR UPDATE OF t`,
 		worldID, passable, cx, cy, r).Scan(&x, &y)

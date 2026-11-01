@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"realmforge/server/internal/pack"
 	"realmforge/server/internal/rules"
 )
 
@@ -165,10 +166,39 @@ func (c *pctx) completeVillageJob(ci *City, j *Job) error {
 	if j.VillageCell == nil {
 		return fmt.Errorf("village job %d has no cell", j.ID)
 	}
-	_, err := c.tx.Exec(c.ctx, `INSERT INTO village_buildings(city_id, village, cell, building_id, level) VALUES ($1,$2,$3,$4,$5)
+	if _, err := c.tx.Exec(c.ctx, `INSERT INTO village_buildings(city_id, village, cell, building_id, level) VALUES ($1,$2,$3,$4,$5)
 		ON CONFLICT (city_id, village, cell) DO UPDATE SET level = GREATEST(village_buildings.level, EXCLUDED.level)
-		WHERE village_buildings.building_id = EXCLUDED.building_id`, ci.ID, *j.Village, *j.VillageCell, j.Item, j.Level)
-	return err
+		WHERE village_buildings.building_id = EXCLUDED.building_id`, ci.ID, *j.Village, *j.VillageCell, j.Item, j.Level); err != nil {
+		return err
+	}
+	return c.refreshVillages(ci)
+}
+
+// villagesWork tells whether village buildings produce in this gate state (P-076). A pack without gates always works.
+func villagesWork(p *pack.Loaded, gate string) bool {
+	return p.Params.Gate == nil || gate == "open" || gate == "closing"
+}
+
+// refreshVillages reloads the village buildings of the city into the economy cache. Every handler that changes
+// a village building calls it; the economy is advanced to the event time before the handler runs.
+func (c *pctx) refreshVillages(ci *City) error {
+	ci.villages = nil
+	if c.p.Params.Villages == nil {
+		return nil
+	}
+	rows, err := c.tx.Query(c.ctx, `SELECT building_id, level, durability FROM village_buildings WHERE city_id=$1 ORDER BY village, cell`, ci.ID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var vb rules.VillageBuilding
+		if err := rows.Scan(&vb.ID, &vb.Level, &vb.Durability); err != nil {
+			return err
+		}
+		ci.villages = append(ci.villages, vb)
+	}
+	return rows.Err()
 }
 
 // cancelVillageJobs cancels every queued village order of the city with the standard refund (P-033).

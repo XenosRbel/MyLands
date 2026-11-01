@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -78,21 +79,14 @@ func TestRepairPrice(t *testing.T) {
 }
 
 // P-032, P-069: output = base × (100 + bonus) / 100 × durability / 100.
-func TestVillageYield(t *testing.T) {
+func TestVillageFactor(t *testing.T) {
 	cases := []struct {
-		base       int64
 		bonus, dur int
-		want       int64
-	}{
-		{1000, 30, 100, 1300},
-		{1000, 30, 50, 650},
-		{1000, 0, 100, 1000},
-		{3, 30, 100, 3}, // rounds down: 3.9
-		{1000, 30, 0, 0},
-	}
+		want       float64
+	}{{30, 100, 1.3}, {30, 50, 0.65}, {0, 100, 1}, {30, 0, 0}, {30, 150, 1.3}, {30, -5, 0}}
 	for _, c := range cases {
-		if got := VillageYield(c.base, c.bonus, c.dur); got != c.want {
-			t.Errorf("%+v: %d", c, got)
+		if got := VillageFactor(c.bonus, c.dur); math.Abs(got-c.want) > 1e-9 {
+			t.Errorf("%+v: %v", c, got)
 		}
 	}
 }

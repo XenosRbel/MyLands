@@ -32,26 +32,27 @@ type Player struct {
 
 // City holds a city's persisted state.
 type City struct {
-	ID            int64              `json:"id"`
-	PlayerID      int64              `json:"playerId"`
-	Name          string             `json:"name"`
-	X             int                `json:"x"`
-	Y             int                `json:"y"`
-	IsCapital     bool               `json:"isCapital"`
-	Res           map[string]int64   `json:"-"` // milli
-	Pop           int64              `json:"population"`
-	UpdatedAt     time.Time          `json:"-"`
-	Buildings     map[string]int     `json:"buildings"`
-	Units         map[string]int64   `json:"units"`
-	Carry         map[string]float64 `json:"-"`
-	CreatedAt     time.Time          `json:"createdAt"`
-	GateState     string             `json:"-"`
-	GateChangesAt *time.Time         `json:"-"`
-	FieldLevel    int                `json:"-"` // highest city level of the map field (ML-M01, P-006)
-	FieldCells    int                `json:"-"` // cell limit of the map field
-	ScienceCells  int                `json:"-"` // cells bought with science (P-007)
-	CellsRolled   bool               `json:"-"` // deposit and dead cells were rolled (P-058, P-060)
-	away          float64            // upkeep of units away (cached)
+	ID            int64                   `json:"id"`
+	PlayerID      int64                   `json:"playerId"`
+	Name          string                  `json:"name"`
+	X             int                     `json:"x"`
+	Y             int                     `json:"y"`
+	IsCapital     bool                    `json:"isCapital"`
+	Res           map[string]int64        `json:"-"` // milli
+	Pop           int64                   `json:"population"`
+	UpdatedAt     time.Time               `json:"-"`
+	Buildings     map[string]int          `json:"buildings"`
+	Units         map[string]int64        `json:"units"`
+	Carry         map[string]float64      `json:"-"`
+	CreatedAt     time.Time               `json:"createdAt"`
+	GateState     string                  `json:"-"`
+	GateChangesAt *time.Time              `json:"-"`
+	FieldLevel    int                     `json:"-"` // highest city level of the map field (ML-M01, P-006)
+	FieldCells    int                     `json:"-"` // cell limit of the map field
+	ScienceCells  int                     `json:"-"` // cells bought with science (P-007)
+	CellsRolled   bool                    `json:"-"` // deposit and dead cells were rolled (P-058, P-060)
+	away          float64                 // upkeep of units away (cached)
+	villages      []rules.VillageBuilding // village buildings (cached; every handler that changes them calls refreshVillages)
 }
 
 // pctx is a locked, settled player context inside a transaction.
@@ -196,6 +197,9 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 		if err := c.refreshAway(ci); err != nil {
 			return nil, err
 		}
+		if err := c.refreshVillages(ci); err != nil {
+			return nil, err
+		}
 	}
 	for {
 		type ev struct {
@@ -307,8 +311,12 @@ func (c *pctx) refreshAway(ci *City) error {
 }
 
 func (c *pctx) econInput(ci *City) rules.EconInput {
-	return rules.EconInput{Pack: c.p, Buildings: ci.Buildings, Mods: c.cityMods(ci), Population: ci.Pop,
+	in := rules.EconInput{Pack: c.p, Buildings: ci.Buildings, Mods: c.cityMods(ci), Population: ci.Pop,
 		Garrison: ci.Units, AwayUpkeep: ci.away, Race: c.pl.Race, Profile: c.prof}
+	if vp := c.p.Params.Villages; vp != nil && villagesWork(c.p, ci.GateState) {
+		in.Villages, in.VillageBonusPct = ci.villages, vp.YieldBonusPct
+	}
+	return in
 }
 
 func (c *pctx) advance(ci *City, to time.Time) rules.Rates {

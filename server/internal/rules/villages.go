@@ -58,7 +58,14 @@ func RepairSeconds(levelSeconds int64, durability, repairPct int) int64 {
 	return max(1, missingShare(levelSeconds, durability, repairPct))
 }
 
-// VillageYield is the output of a village building per unit of time.
-func VillageYield(base int64, bonusPct, durability int) int64 {
-	return base * int64(100+bonusPct) * int64(min(max(durability, 0), 100)) / 10000
+// VillageFactor scales the output of a village building: (100 + bonus) / 100 × durability / 100 (P-032, P-069).
+func VillageFactor(bonusPct, durability int) float64 {
+	return float64(100+bonusPct) / 100 * float64(min(max(durability, 0), 100)) / 100
+}
+
+// VillageBuilding is a working building of a village. It takes no workers of the city (P-076).
+type VillageBuilding struct {
+	ID         string
+	Level      int
+	Durability int
 }

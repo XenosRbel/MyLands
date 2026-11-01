@@ -355,3 +355,78 @@ func TestClosingTheGateLeavesOtherCitiesAlone(t *testing.T) {
 		t.Fatalf("the order of the other city is %s", st)
 	}
 }
+
+// builtVillageLumber builds a village lumber on the wood deposit and returns the wood rate it adds (per hour).
+func builtVillageLumber(t *testing.T, e *env, a player) (without, with float64) {
+	t.Helper()
+	without = e.view(a).Rates.Gross["wood"]
+	if _, err := buildVillage(e, a, 0, 0, "lumber"); err != nil {
+		t.Fatal(err)
+	}
+	e.clk.Advance(time.Hour)
+	e.processAll()
+	return without, e.view(a).Rates.Gross["wood"]
+}
+
+// P-032, P-076: a village building adds its output with the +30 percent bonus and takes no workers.
+func TestVillageBuildingProducesWithTheBonus(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vp1")
+	workers := e.view(a).Rates.WorkersNeeded
+	without, with := builtVillageLumber(t, e, a)
+	// lumber: 100 wood per level and hour; the race adds 10 percent to wood production (minimal pack).
+	if got, want := with-without, 100*1.3*1.1; got < want-0.01 || got > want+0.01 {
+		t.Fatalf("the village adds %.2f wood per hour, want %.2f", got, want)
+	}
+	if w := e.view(a).Rates.WorkersNeeded; w != workers {
+		t.Fatalf("workers needed %d -> %d: a village building takes no workers", workers, w)
+	}
+}
+
+// P-076: production runs with the gate open or closing, not while it is closed or opening.
+func TestVillageProductionFollowsTheGate(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vp2")
+	without, with := builtVillageLumber(t, e, a)
+	for st, want := range map[string]float64{"open": with, "closing": with, "closed": without, "opening": without} {
+		e.exec(`UPDATE cities SET gate_state=$2, gate_changes_at=CASE WHEN $2 IN ('opening','closing') THEN now() + interval '1 hour' END WHERE id=$1`, a.city, st)
+		if got := e.view(a).Rates.Gross["wood"]; got < want-0.01 || got > want+0.01 {
+			t.Errorf("gate %s: %.2f wood per hour, want %.2f", st, got, want)
+		}
+	}
+}
+
+// The gate closes in the middle of a long wait: the village earns only until the gate is shut.
+func TestVillageEarnsOnlyWhileTheGateWorks(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vp3")
+	without, with := builtVillageLumber(t, e, a)
+	e.give(a, pack.Amounts{"wood": 0})
+	e.touch(a)
+	start := e.view(a).Resources["wood"]
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return c.SetGate(ci, false) }) // human: 120 s closing
+	e.clk.Advance(time.Hour)
+	e.processAll()
+	got := float64(e.view(a).Resources["wood"] - start)
+	want := without*3600/3600 + (with-without)*120/3600
+	if got < want-2 || got > want+2 {
+		t.Fatalf("wood earned %.1f in an hour, want about %.1f (village for 120 s only)", got, want)
+	}
+}
+
+// The building ends inside one long settle: the economy must count it from the end of the job on.
+func TestVillageEarnsFromTheEndOfItsJobInOneSettle(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vp4")
+	e.give(a, pack.Amounts{"wood": 200})
+	city := e.view(a).Rates.Gross["wood"]
+	if _, err := buildVillage(e, a, 0, 0, "lumber"); err != nil {
+		t.Fatal(err)
+	}
+	start := e.view(a).Resources["wood"] // after the payment
+	e.clk.Advance(3 * time.Hour)         // no command in between: one settle runs the job event and the rest
+	got := float64(e.view(a).Resources["wood"] - start)
+	if want := city*3 + 100*1.3*1.1*2.9; got < want-5 {
+		t.Fatalf("wood earned %.0f in 3 hours, want at least %.0f: the village was not counted after its job", got, want)
+	}
+}

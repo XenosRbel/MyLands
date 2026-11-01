@@ -1289,4 +1289,6 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The order shares the build queue, the cost tables and the cancel rule of the city. The finished building is stored in `village_buildings` and is not a city building.
 - The city view lists `villages` with `reserved`, `building`, `level` and `durability` per cell.
 - Closing the gate cancels every queued village order of the city at once. The standard refund applies, pearls included (P-033). City orders stay.
-- Not wired yet: production with the bonus, durability decay and repair.
+- A village building produces its table output × (100 + `yieldBonusPct`) / 100 × durability / 100. The output joins the city production before the modifiers. A village building takes no workers (P-076).
+- Village buildings produce while the gate is `open` or `closing`. They do not produce while it is `closed` or `opening`.
+- Not wired yet: durability decay and repair.

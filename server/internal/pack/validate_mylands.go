@@ -79,6 +79,41 @@ func (v *validator) cityLayout() {
 			v.errf("params.cityLayout.maxByLevel[%d]=%d must be ascending and >= startCells", i, m)
 		}
 	}
+	if l.LevelBuilding != "" {
+		if !v.is("building", l.LevelBuilding) {
+			v.errf("params.cityLayout.levelBuilding: unknown building %q", l.LevelBuilding)
+		} else if b := v.buildingMaxLevel(l.LevelBuilding); b < len(l.MaxByLevel) {
+			v.errf("params.cityLayout.levelBuilding %q: maxLevel %d is below the %d city levels", l.LevelBuilding, b, len(l.MaxByLevel))
+		}
+	}
+	if len(l.FieldLevelWeights) > 0 {
+		sum := 0
+		for _, w := range l.FieldLevelWeights {
+			if w < 0 {
+				sum = -1 << 30
+			}
+			sum += w
+		}
+		if len(l.FieldLevelWeights) != len(l.MaxByLevel) || sum <= 0 {
+			v.errf("params.cityLayout.fieldLevelWeights: need %d non-negative weights with a positive sum", len(l.MaxByLevel))
+		}
+	}
+	for _, r := range sortedKeys(l.ExpandCost) {
+		if !v.isResource(r) {
+			v.errf("params.cityLayout.expandCost: unknown resource %q", r)
+		} else if l.ExpandCost[r] <= 0 {
+			v.errf("params.cityLayout.expandCost.%s: must be positive", r)
+		}
+	}
+}
+
+func (v *validator) buildingMaxLevel(id string) int {
+	for _, b := range v.p.Buildings {
+		if b.ID == id {
+			return b.MaxLevel
+		}
+	}
+	return 0
 }
 
 func (v *validator) myLands() {

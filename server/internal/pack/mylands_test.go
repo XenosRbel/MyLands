@@ -30,6 +30,10 @@ func withMyLands(t *testing.T) *Pack {
 	p.Services = []Service{{ID: "builders", Group: "speed", Proposed: true,
 		Levels: []ServiceLevel{{Price: 10, DurationSeconds: 86400}}}}
 	p.Params.PremiumResource = "gem"
+	p.Params.CityLayout = &CityLayout{
+		StartCells: 22, CapitalCells: 51, MaxByLevel: []int{22, 27, 33, 38, 43}, ExtraCities: 7,
+		LevelBuilding: "hall", FieldLevelWeights: []int{20, 30, 25, 15, 10}, ExpandCost: map[string]int64{"gold": 25000},
+	}
 	p.Geometry = &MapGeometry{EmpireWidth: 90, EmpireHeight: 30, KingdomWidth: 9, KingdomHeight: 9, Proposed: true}
 	return p
 }
@@ -77,6 +81,12 @@ func TestMyLandsErrors(t *testing.T) {
 		{"service needs premium", func(p *Pack) { p.Params.PremiumResource = "" }, "premiumResource"},
 		{"geometry", func(p *Pack) { p.Geometry.KingdomWidth = 0 }, "kingdomWidth"},
 		{"dup id", func(p *Pack) { p.Services[0].ID = "red" }, "duplicate id"},
+		{"level building unknown", func(p *Pack) { p.Params.CityLayout.LevelBuilding = "nope" }, `levelBuilding: unknown building "nope"`},
+		{"level building too low", func(p *Pack) { p.Buildings[0].MaxLevel = 3 }, "maxLevel"},
+		{"field weights length", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{1, 2} }, "fieldLevelWeights"},
+		{"field weights negative", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{-1, 1, 1, 1, 1} }, "fieldLevelWeights"},
+		{"expand cost unknown resource", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"mana": 1} }, `expandCost: unknown resource "mana"`},
+		{"expand cost not positive", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"gold": 0} }, "expandCost"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

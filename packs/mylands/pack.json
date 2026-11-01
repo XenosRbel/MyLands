@@ -43,7 +43,18 @@
     38,
     43
    ],
-   "extraCities": 7
+   "extraCities": 7,
+   "levelBuilding": "city_hall",
+   "fieldLevelWeights": [
+    20,
+    30,
+    25,
+    15,
+    10
+   ],
+   "expandCost": {
+    "science": 25000
+   }
   },
   "burnPct": 10,
   "combat": {
@@ -173,6 +184,16 @@
    },
    "kind": "basic",
    "capped": true,
+   "tradable": false,
+   "lootable": false
+  },
+  {
+   "id": "science",
+   "name": {
+    "ru": "Наука"
+   },
+   "kind": "basic",
+   "capped": false,
    "tradable": false,
    "lootable": false
   }

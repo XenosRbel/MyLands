@@ -46,6 +46,7 @@ RESOURCES = [  # id, ru, kind, capped, tradable, lootable
     ("people_free", "Свободное население", "basic", True, False, False),
     ("people_workers", "Рабочие и учёные", "basic", True, False, False),
     ("people_builders", "Строители", "basic", True, False, False),
+    ("science", "Наука", "basic", False, False, False),  # PROPOSED P-010: pooled science points
 ]
 COST_COLS = {"[gold]": "gold", "[wood]": "wood", "[stone]": "stone", "[iron]": "iron", "[pearl]": "pearl"}
 
@@ -580,7 +581,10 @@ def build():
             "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
-                   "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7},
+                   "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7,
+                                  # PROPOSED P-005, P-009, P-011: level building, field level weights, cost of one cell
+                                  "levelBuilding": "city_hall", "fieldLevelWeights": [20, 30, 25, 15, 10],
+                                  "expandCost": {"science": 25000}},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
                    "combat": combat_params(tables),
                    "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200}}},

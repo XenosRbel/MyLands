@@ -14,5 +14,35 @@
   - Гонка при двух командах.
 - **Результат**: В работе
 - **Пояснение**: В работе
-  Чистые правила: `rules/cities.go` (22/51 ячейка, максимум по уровню, расширение, лимит городов, запрет захвата и удаления столицы, план побега). Параметр пака `params.cityLayout` (в `pack.json` не добавлен). Движок: двойная запись `city_cells`/`city_buildings` в `save()`, отказ `no_free_cell`, лимит городов из `cityLayout`. Тесты: `rules/cities_test.go`, `game/cells_test.go` (зеркало, одно здание на ячейку, гонка, лимит). Не сделано: уровень города, команда расширения, удаление города и побег войск, значения в `packs/mylands/pack.json`, время стройки (UNKNOWN)
+  Чистые правила: `rules/cities.go` (22/51 ячейка, максимум по уровню, расширение, лимит городов, запрет захвата и удаления столицы, план побега). Параметр пака `params.cityLayout` (есть в `packs/mylands/pack.json`; не путать с `ui.cityLayout`). Движок: двойная запись `city_cells`/`city_buildings` в `save()`, отказ `no_free_cell`, лимит городов из `cityLayout`. Тесты: `rules/cities_test.go`, `game/cells_test.go` (зеркало, одно здание на ячейку, гонка, лимит). Не сделано: уровень города, команда расширения, удаление города и побег войск, значения в `packs/mylands/pack.json`, время стройки (UNKNOWN)
 - **Ограничения**: Значения со статусом `UNKNOWN` не заменяются собственными.
+
+## План (сложность: 6 признаков)
+
+Заключение Principal Architect получено 2026-11-01. Значения предложил Game Designer (`PROPOSED_REGISTER.md`, P-005…P-025).
+
+Решения:
+- Удаление города мягкое: `cities.deleted_at`, миграция 0013. Жёсткий `DELETE` невозможен из-за FK и журнала.
+- «Побег» — миссия `reinforce` с `options.escape`. Миграция не нужна.
+- Расширение: строки `city_cells` — единственное состояние. Миграция не нужна.
+- Правила `rules` возвращают обычные ошибки Go. Движок обязан отображать их в `rule(...)`.
+
+Шаги (каждый начинается с падающего теста):
+1. Документы: нумерация правил R-CITY-5/6 (сделано), поправки карточки (сделано).
+2. Правила: `CityLevel`, `ExpandCell` с пределом уровня, `NearestCity`.
+3. Пак: `cityLayout.levelBuilding`, `expandCost`, `fieldLevelWeights`, валидатор.
+4. Движок A: уровень города и число ячеек в `View`.
+5. Движок B: команда `expand_city`, маршрут, OpenAPI, тесты, гонка.
+6. Миграция 0013 и фильтр `deleted_at IS NULL` в `settleLocked`.
+7. Защита прибытия: ветка удалённой цели в `missionArrive`, `nil`-защита в `CancelOrder`.
+8. Движок C: `dispatch`, `DeleteCity`, маршрут, OpenAPI, тесты, гонки.
+
+Критерии приёмки из разделов выше остаются без изменений.
+
+## Выполнено по плану
+
+- Шаги 1–3 выполнены 2026-11-01.
+- Правила: `rules/city_level.go` (`CityLevel`, `CityCells`, `CheckCityLevelUpgrade`, `FieldAt`, `NearestCity`) и тесты в `rules/cities_test.go`.
+- Пак: поля `levelBuilding`, `fieldLevelWeights`, `expandCost`, ресурс `science`; валидатор и шесть отрицательных тестов; значения в `scripts/gen_mylands_pack.py`.
+- Проверки: `go vet ./...`, `go test -race ./...` с PostgreSQL, `make packs`, `check_mylands_spec.py`. `make e2e` и `npm run typecheck` не запускались.
+- Не сделано: шаги 4–8 (движок, миграция 0013, защита прибытия, расширение и удаление города).

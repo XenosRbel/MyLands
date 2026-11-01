@@ -161,4 +161,10 @@ type CityLayout struct {
 	CapitalCells int   `json:"capitalCells"` // cells of the capital
 	MaxByLevel   []int `json:"maxByLevel"`   // maximum cells for city level 1..N (ascending)
 	ExtraCities  int   `json:"extraCities"`  // cities allowed besides the capital
+	// LevelBuilding is the building whose level is the city level (PROPOSED P-005).
+	LevelBuilding string `json:"levelBuilding,omitempty"`
+	// FieldLevelWeights are the weights of field levels 1..N when a map field is generated (PROPOSED P-009).
+	FieldLevelWeights []int `json:"fieldLevelWeights,omitempty"`
+	// ExpandCost is the stock paid for one cell of expansion, per resource (source: 25000 science).
+	ExpandCost map[string]int64 `json:"expandCost,omitempty"`
 }

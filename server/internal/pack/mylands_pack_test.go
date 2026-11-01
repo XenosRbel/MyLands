@@ -320,3 +320,17 @@ func TestServiceValidation(t *testing.T) {
 		})
 	}
 }
+
+// ML-M01: city layout values (source numbers plus PROPOSED P-005, P-009, P-011).
+func TestMyLandsCityLayoutValues(t *testing.T) {
+	l := loadMyLands(t).Params.CityLayout
+	if l == nil || l.StartCells != 22 || l.CapitalCells != 51 || l.ExtraCities != 7 {
+		t.Fatalf("layout %+v", l)
+	}
+	if l.LevelBuilding != "city_hall" || l.ExpandCost["science"] != 25000 {
+		t.Fatalf("level building %q cost %v", l.LevelBuilding, l.ExpandCost)
+	}
+	if len(l.FieldLevelWeights) != len(l.MaxByLevel) {
+		t.Fatalf("weights %v", l.FieldLevelWeights)
+	}
+}

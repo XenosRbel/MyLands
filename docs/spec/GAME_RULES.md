@@ -506,6 +506,7 @@ On `mission_return` (only if `returning`):
 - An `outbound` recall returns in `now − depart` (R-MOV-2). The pending arrival becomes a no-op.
 - A `stationed` recall returns in the outbound duration.
 - `returning` and `done` missions cannot be recalled.
+- Pack params (ML-M06, all optional, 0 = legacy): `recallLockSeconds` refuses recall (`recall_locked`) of an `attack` or an own relocation once `now ≥ arrive_at − lock`. `restSeconds` refuses new missions (`resting`) from a city for N seconds after an own relocation arrived there. `minTravelOwnSeconds` replaces `minTravelSeconds` for own or allied targets. Timers are divided by world speed. Boundary and per-group rest are PROPOSED; the 25 % cap stays unset (source CONFLICT).
 - **Status:** ADAPTED (MSN-005: recall allowed until "too close", threshold UNKNOWN; we allow it until arrival).
 
 ---

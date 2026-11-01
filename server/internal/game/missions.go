@@ -420,13 +420,24 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 			}
 		}
 	}
+	if err := c.checkRest(ci); err != nil {
+		return nil, err
+	}
 	if len(cargo) > 0 {
 		if err := c.spend(ci, cargo, "mission_cargo", req.Kind); err != nil {
 			return nil, err
 		}
 	}
 	dist := rules.Distance(ci.X, ci.Y, req.X, req.Y)
-	secs := rules.TravelSeconds(dist, c.speedOf(units, mods), mods.Pct("speed"), c.worldSpeed(), c.p.Params.MinTravelSeconds)
+	floor := c.p.Params.MinTravelSeconds
+	if own := c.p.Params.MinTravelOwnSeconds; own > 0 && targetOwner != nil {
+		if ok, err := c.allied(me, targetOwner); err != nil {
+			return nil, err
+		} else if ok {
+			floor = own // own or allied target (ML-M06)
+		}
+	}
+	secs := rules.TravelSeconds(dist, c.speedOf(units, mods), mods.Pct("speed"), c.worldSpeed(), floor)
 	m := &Mission{PlayerID: c.pl.ID, FromCityID: ci.ID, Kind: req.Kind, TargetX: req.X, TargetY: req.Y, TargetCityID: targetCity,
 		Units: units, UpkeepUnits: units, HeroID: req.HeroID, Cargo: cargo, Status: "outbound",
 		Options: map[string]any{"capture": req.Capture, "retreatPct": req.RetreatPct}, DepartAt: c.now,
@@ -622,6 +633,9 @@ func (c *pctx) missionArrive(id int64) error {
 				}
 				m.Units = map[string]int64{}
 				m.Status = "done"
+				if rest := c.scaledSeconds(c.p.Params.RestSeconds); rest > 0 {
+					addResult(m, "restUntil", c.now.Add(rest).UTC().Format(time.RFC3339Nano))
+				}
 				if err := c.saveMission(m); err != nil {
 					return err
 				}
@@ -1234,6 +1248,39 @@ func (c *pctx) missionReturn(id int64) error {
 	return notify(c.ctx, c.tx, c.pl.ID, "mission_returned", map[string]any{"missionId": m.ID, "kind": m.Kind, "units": m.Units, "cargo": m.Cargo})
 }
 
+// scaledSeconds converts a pack timer in seconds to a duration under world speed.
+// Zero stays zero; a positive timer never drops below one second.
+func (c *pctx) scaledSeconds(sec int) time.Duration {
+	if sec <= 0 {
+		return 0
+	}
+	return time.Duration(max(1, int64(math.Ceil(float64(sec)/c.worldSpeed())))) * time.Second
+}
+
+// recallLocked reports whether m is a kind that obeys the recall lock:
+// an attack, or a relocation to an own city. Assistance to others stays recallable.
+func (c *pctx) recallLocked(m *Mission) bool {
+	return m.Kind == "attack" || (m.Kind == "reinforce" && m.TargetCityID != nil && c.city(*m.TargetCityID) != nil)
+}
+
+// checkRest refuses new missions while units that moved to ci still rest.
+// shortcut: rest covers the whole city, not only the moved units; refine with per-group rest data.
+func (c *pctx) checkRest(ci *City) error {
+	if c.p.Params.RestSeconds <= 0 {
+		return nil
+	}
+	var resting bool
+	err := c.tx.QueryRow(c.ctx, `SELECT EXISTS(SELECT 1 FROM missions WHERE player_id=$1 AND target_city_id=$2 AND kind='reinforce'
+		AND status='done' AND (result->>'restUntil')::timestamptz > $3)`, c.pl.ID, ci.ID, c.now).Scan(&resting)
+	if err != nil {
+		return err
+	}
+	if resting {
+		return rule("resting", "units are resting after the move")
+	}
+	return nil
+}
+
 // Recall orders an outbound or stationed mission home.
 func (c *pctx) Recall(id int64) (*Mission, error) {
 	m, err := c.lockMission(id)
@@ -1250,6 +1297,10 @@ func (c *pctx) Recall(id int64) (*Mission, error) {
 		// recalled, otherwise an attack could be cancelled after arriving (R-MSN-12).
 		if !c.now.Before(m.ArriveAt) {
 			return nil, conflict("already_arrived", "the mission has already reached its target")
+		}
+		// R-MSN-12: the last RecallLockSeconds block recall of an attack or an own relocation.
+		if lock := c.scaledSeconds(c.p.Params.RecallLockSeconds); lock > 0 && !c.now.Before(m.ArriveAt.Add(-lock)) && c.recallLocked(m) {
+			return nil, conflict("recall_locked", "the mission can no longer be recalled")
 		}
 		// the pending arrival event becomes a no-op because status changes
 		addResult(m, "outcome", "recalled")

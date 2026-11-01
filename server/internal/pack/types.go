@@ -98,6 +98,9 @@ type Params struct {
 	NeutralDensityPct         int                `json:"neutralDensityPct"` // share of tiles with a neutral object
 	NewbieProtectionHours     int                `json:"newbieProtectionHours"`
 	MinTravelSeconds          int                `json:"minTravelSeconds"`
+	MinTravelOwnSeconds       int                `json:"minTravelOwnSeconds,omitempty"` // travel floor to own/allied cities; 0 = MinTravelSeconds (ML-M06)
+	RecallLockSeconds         int                `json:"recallLockSeconds,omitempty"`   // last N seconds block recall of attacks and own moves; 0 = off
+	RestSeconds               int                `json:"restSeconds,omitempty"`         // rest after an own move before new missions; 0 = off
 	CombatRounds              int                `json:"combatRounds"`
 	LootPct                   int                `json:"lootPct"` // max share of unprotected stock that can be looted
 	ScoutDetectBasePct        int                `json:"scoutDetectBasePct"`

@@ -669,6 +669,12 @@ func (v *validator) params() {
 	rng("neutralDensityPct", float64(pr.NeutralDensityPct), 0, 60)
 	rng("newbieProtectionHours", float64(pr.NewbieProtectionHours), 0, 24*30)
 	rng("minTravelSeconds", float64(pr.MinTravelSeconds), 1, 3600)
+	rng("minTravelOwnSeconds", float64(pr.MinTravelOwnSeconds), 0, 3600)
+	if pr.MinTravelOwnSeconds > pr.MinTravelSeconds {
+		v.errf("params.minTravelOwnSeconds=%d must not exceed minTravelSeconds=%d", pr.MinTravelOwnSeconds, pr.MinTravelSeconds)
+	}
+	rng("recallLockSeconds", float64(pr.RecallLockSeconds), 0, 3600)
+	rng("restSeconds", float64(pr.RestSeconds), 0, 3600)
 	rng("combatRounds", float64(pr.CombatRounds), 1, 20)
 	rng("lootPct", float64(pr.LootPct), 0, 100)
 	rng("scoutDetectBasePct", float64(pr.ScoutDetectBasePct), 0, 100)

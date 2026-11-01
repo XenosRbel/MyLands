@@ -25,3 +25,9 @@
 .plan-cell.picked { background: #ffe27acc; box-shadow: 0 0 0 2px #fff8; }
 .plan-cell-mark { font-size: 0.62rem; font-weight: 700; text-shadow: 0 1px 1px #0008; }
 @media (max-width: 640px) { .city-plan { min-height: 300px; } .city-plan-citadel img { width: 80px; } }
+
+/* The filter of the HUD: cell numbers, building levels and the grid (T-040). */
+.plan-cell-no { position: absolute; z-index: 3; font-size: 0.68rem; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 1px 1px #000; pointer-events: none; }
+.plan-cell-lvl { position: absolute; z-index: 3; right: 0; bottom: 0; min-width: 18px; padding: 0 4px; border-radius: 9px; font-size: 0.7rem; font-weight: 700; color: #2a1b10; background: #f1d27a; border: 1px solid #7a5a2c; pointer-events: none; }
+.city-plan.no-grid .plan-cell.free:not(:hover):not(.picked) .cell-paint { opacity: 0; }
+.city-plan.no-grid .plan-cell.free:not(:hover):not(.picked) { background: transparent; }

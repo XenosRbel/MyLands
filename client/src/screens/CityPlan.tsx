@@ -3,6 +3,7 @@ import { command } from "../api/client";
 import type { BuildingView, CellView, VillageCellView, VillageView } from "../api/types";
 import { cellArtKeys, cellSlots } from "../game/cell-plan";
 import { useGame } from "../game/context";
+import { useCityViewPrefs } from "../game/hud-prefs";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
 import "./city-plan.css";
 
@@ -18,6 +19,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   useEffect(() => { setBoard("city"); setPicked(null); }, [cityId]);
   if (!city?.plan?.length) return null;
 
+  const prefs = useCityViewPrefs();
   const layout = idx.pack.params.cityLayout ?? {};
   const citadel = city.buildings.find((b) => b.id === layout.levelBuilding);
   const boardCells = typeof board === "number" ? city.villages?.[board]?.cells ?? [] : city.plan;
@@ -38,7 +40,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   const pick = (index: number) => setPicked({ cityId: city.city.id, board, index });
 
   return (
-    <div className="city-plan" role="group" aria-label={t("cityPlan")}>
+    <div className={"city-plan" + (prefs.grid ? "" : " no-grid")} role="group" aria-label={t("cityPlan")}>
       <nav className="city-plan-boards" aria-label={t("cityPlan")}>
         <button type="button" className={board === "city" ? "active" : ""} aria-pressed={board === "city"} onClick={() => { setBoard("city"); setPicked(null); }}>{t("cityBoard")}</button>
         {(city.villages ?? []).map((v) => (
@@ -82,6 +84,8 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             {c.reserved ? <Icon name="clock" size={16} /> : null}
             {c.deposit && !c.building && !c.reserved ? <span className="plan-cell-mark">{idx.name(c.deposit).slice(0, 2)}</span> : null}
             {"kind" in c && c.kind === "dead" && !c.building ? <Icon name="close" size={14} /> : null}
+            {prefs.numbers && !c.building ? <span className="plan-cell-no" aria-hidden="true">{c.index + 1}</span> : null}
+            {prefs.levels && c.building && "level" in c && c.level ? <span className="plan-cell-lvl" aria-hidden="true">{c.level}</span> : null}
           </button>
         );
       })}

@@ -13,6 +13,7 @@ import { MapScreen } from "./Map";
 import { MissionsScreen, ReportsScreen, QuestsScreen } from "./Missions";
 import { HeroesScreen, MarketScreen, AllianceScreen, MailScreen } from "./Social";
 import { ProfileScreen } from "./Profile";
+import { Hud } from "./Hud";
 
 const icons: Record<Screen, string> = {
   city: "castle", economy: "chart", research: "book", army: "sword", heroes: "star", map: "map", missions: "flag",
@@ -100,7 +101,8 @@ export function Shell() {
   const nextTutorial = overview && city ? <TutorialBar /> : null;
 
   return (
-    <div className="shell">
+    <div className={"shell" + (screen === "city" && city ? " hud-mode" : "")}>
+      {screen === "city" && <Hud navigate={navigate} />}
       <header className="topbar">
         <div className="game-clock" aria-label={t("gameTime")} role="timer">{clock}</div>
         <div className="title">

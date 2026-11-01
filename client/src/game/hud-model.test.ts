@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { hudResources, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
+
+describe("HUD model", () => {
+  it("opens modals for science, mail and missions and leaves the city only for the map and the shop", () => {
+    const kind = (id: string) => HUD_BUTTONS.find((b) => b.id === id)!.action;
+    expect(kind("science")).toEqual({ kind: "modal", modal: "research" });
+    expect(kind("mail")).toEqual({ kind: "modal", modal: "mail" });
+    expect(kind("missions")).toEqual({ kind: "modal", modal: "missions" });
+    expect(kind("map")).toEqual({ kind: "screen", screen: "map" });
+  });
+
+  it("hides a leaving button whose screen the pack does not enable, and keeps every modal button", () => {
+    const find = (id: string) => HUD_BUTTONS.find((b) => b.id === id)!;
+    expect(hudButtonVisible(find("map"), ["city"])).toBe(false);
+    expect(hudButtonVisible(find("map"), ["city", "map"])).toBe(true);
+    expect(hudButtonVisible(find("science"), ["city"])).toBe(true);
+  });
+
+  it("always gives nine army slots, the strongest first, empty ones last", () => {
+    const units = ["a", "b", "c"].map((id) => ({ id }));
+    const n: Record<string, number> = { a: 0, b: 5, c: 5 };
+    const row = armySlots(units, (id) => n[id]);
+    expect(row).toHaveLength(ARMY_SLOTS);
+    expect(row.slice(0, 3).map((x) => x?.id)).toEqual(["b", "c", "a"]); // ties keep the pack order
+    expect(row.slice(3).every((x) => x === null)).toBe(true);
+    const many = Array.from({ length: 20 }, (_, i) => ({ id: "u" + i }));
+    expect(armySlots(many, () => 1)).toHaveLength(ARMY_SLOTS);
+  });
+
+  it("counts the jobs of all queues", () => {
+    expect(activeJobs({ build: [1], research: [], train: [1, 2] })).toBe(3);
+  });
+
+  it("picks a glyph for a base resource and keeps the icon of the pack", () => {
+    expect(resourceGlyph("gold", "")).toBe("coin");
+    expect(resourceGlyph("gold", "resources/gold.webp")).toBe("resources/gold.webp");
+    expect(resourceGlyph("mana", "")).toBe("star");
+  });
+
+  it("derives what a unit beats and what beats it from the pack bonuses", () => {
+    const units = [
+      { id: "rider", class: "cavalry", bonuses: [{ vsClass: "infantry", pct: 50 }] },
+      { id: "spear", class: "infantry", bonuses: [{ vsClass: "ranged", pct: 50 }] },
+      { id: "bow", class: "ranged", bonuses: [{ vsClass: "flying", pct: 0 }] },
+    ];
+    expect(unitMatchups(units, units[0])).toEqual({ strongVs: ["infantry"], weakVs: [] });
+    expect(unitMatchups(units, units[1])).toEqual({ strongVs: ["ranged"], weakVs: ["cavalry"] });
+    expect(unitMatchups(units, units[2])).toEqual({ strongVs: [], weakVs: ["infantry"] }); // a zero bonus is no strength
+  });
+
+  it("keeps the base resources in the top bar", () => {
+    const list = [
+      { id: "gold", kind: "basic" }, { id: "people_free", kind: "basic" }, { id: "pearl", kind: "premium" }, { id: "gem", kind: "crystal" }, { id: "wood", kind: "basic" },
+    ];
+    expect(hudResources(list).map((r) => r.id)).toEqual(["gold", "wood"]);
+  });
+});

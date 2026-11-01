@@ -27,3 +27,4 @@ Atomic task cards (ID, goal, dependencies, modules, acceptance criteria, require
 - [T-033](T-033.md) — Principal Architect и обзор HighLoad одного экземпляра — **Definitions added; activation pending**
 - [T-038](T-038.md) — Оригинальный арт-пак MyLands и аудит спрайтов — **In progress**
 - [T-039](T-039.md) — Визуальные ячейки города и поселений — **Implementation; DB/browser acceptance pending**
+- [T-040](T-040.md) — HUD окна города по референсу оригинала — **Open**

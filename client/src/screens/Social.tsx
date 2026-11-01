@@ -259,6 +259,18 @@ export function MarketScreen() {
 }
 
 // ---------------- Alliance ----------------
+export function RankingsTable() {
+  const { world, t, overview, idx } = useGame();
+  const ranks = useLoad((s) => get<RankRow[]>(`/api/v1/worlds/${world.id}/rankings`, s), [world.id]);
+  if (!ranks.data) return <Loading />;
+  return (
+    <table className="table">
+      <thead><tr><th>#</th><th>{t("name")}</th><th>{t("race")}</th><th>{t("alliance")}</th><th>{t("score")}</th></tr></thead>
+      <tbody>{ranks.data.map((r) => <tr key={r.playerId} className={r.playerId === overview?.player.id ? "me" : ""}><td>{r.rank}</td><td>{r.name}</td><td>{idx.name(r.race)}</td><td>{r.alliance ?? "—"}</td><td>{fmt(r.score)}</td></tr>)}</tbody>
+    </table>
+  );
+}
+
 export function AllianceScreen() {
   const { world, t, overview, refresh, toast, idx } = useGame();
   const [tab, setTab] = useState<"mine" | "list" | "rank">("mine");
@@ -266,7 +278,6 @@ export function AllianceScreen() {
   const mine = useLoad((s) => (aid ? get<Alliance>(`/api/v1/worlds/${world.id}/alliances/${aid}`, s) : Promise.resolve(undefined)), [world.id, aid]);
   const list = useLoad((s) => get<Alliance[]>(`/api/v1/worlds/${world.id}/alliances`, s), [world.id, tab]);
   const invites = useLoad((s) => get<Invite[]>(`/api/v1/worlds/${world.id}/alliance-invites`, s), [world.id, aid]);
-  const ranks = useLoad((s) => (tab === "rank" ? get<RankRow[]>(`/api/v1/worlds/${world.id}/rankings`, s) : Promise.resolve([] as RankRow[])), [world.id, tab]);
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
   const [inv, setInv] = useState("");
@@ -346,12 +357,7 @@ export function AllianceScreen() {
           </tbody>
         </table>
       ))}
-      {tab === "rank" && (!ranks.data ? <Loading /> : (
-        <table className="table">
-          <thead><tr><th>#</th><th>{t("name")}</th><th>{t("race")}</th><th>{t("alliance")}</th><th>{t("score")}</th></tr></thead>
-          <tbody>{ranks.data.map((r) => <tr key={r.playerId} className={r.playerId === overview?.player.id ? "me" : ""}><td>{r.rank}</td><td>{r.name}</td><td>{idx.name(r.race)}</td><td>{r.alliance ?? "—"}</td><td>{fmt(r.score)}</td></tr>)}</tbody>
-        </table>
-      ))}
+      {tab === "rank" && <RankingsTable />}
     </div>
   );
 }

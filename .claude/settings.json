@@ -3,7 +3,7 @@
     "SessionStart": [{"hooks": [{"type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/harness/harness.py\" hook", "timeout": 10}]}],
     "PreToolUse": [{"matcher": "^(Bash|Edit|Write|NotebookEdit)$", "hooks": [{"type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/harness/harness.py\" hook", "timeout": 10, "onFailure": "block"}]}],
     "PostToolUse": [{"matcher": "^(Edit|Write|NotebookEdit)$", "hooks": [{"type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/harness/harness.py\" hook", "timeout": 30}]}],
-    "Stop": [{"hooks": [{"type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/harness/harness.py\" hook", "timeout": 720}]}]
+    "Stop": [{"hooks": [{"type": "command", "command": "RF_TEST_DB_PREFIX=claude python3 \"$(git rev-parse --show-toplevel)/scripts/harness/harness.py\" hook", "timeout": 720}]}]
   },
   "enabledPlugins": {"postman@claude-plugins-official": false}
 }

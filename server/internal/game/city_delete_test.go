@@ -265,3 +265,18 @@ func TestConcurrentDeleteAndInboundArrival(t *testing.T) {
 		t.Fatalf("%d failed events", n)
 	}
 }
+
+// ML-M01 step 8 (found by the architect during ML-M02): the escape mission cannot be recalled (P-019).
+func TestEscapeMissionCannotBeRecalled(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("rcl8")
+	second := foundSecondCity(t, e, a)
+	e.setUnits(second, map[string]int64{"rider": 10})
+	res, err := deleteCity(e, second, true)
+	if err != nil || res.EscapeMissionID == nil {
+		t.Fatalf("delete: %v %+v", err, res)
+	}
+	if _, err := e.pl(a, func(c game.PCtx) (any, error) { return c.Recall(*res.EscapeMissionID) }); code(err) != "not_recallable" {
+		t.Fatalf("an escape mission must not be recallable: %v", err)
+	}
+}

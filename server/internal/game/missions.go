@@ -1354,6 +1354,9 @@ func (c *pctx) Recall(id int64) (*Mission, error) {
 	if m.PlayerID != c.pl.ID {
 		return nil, notFound("mission")
 	}
+	if esc, _ := m.Options["escape"].(bool); esc && m.Status == "outbound" {
+		return nil, rule("not_recallable", "an escape mission cannot be recalled") // P-019
+	}
 	switch m.Status {
 	case "outbound":
 		// A mission that has reached its due time is resolved by its arrival

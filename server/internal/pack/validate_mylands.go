@@ -108,6 +108,9 @@ func (v *validator) cityLayout() {
 			v.errf("params.cityLayout.depositBuildings: unknown resource %q", r)
 		}
 	}
+	if l.TerraformBuilding != "" && !v.is("building", l.TerraformBuilding) {
+		v.errf("params.cityLayout.terraformBuilding: unknown building %q", l.TerraformBuilding)
+	}
 	if l.DepositFreeTech != "" && !v.is("tech", l.DepositFreeTech) {
 		v.errf("params.cityLayout.depositFreeTech: unknown tech %q", l.DepositFreeTech)
 	}

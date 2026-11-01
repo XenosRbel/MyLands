@@ -72,7 +72,8 @@
     "windmill": "grain",
     "mine_iron": "iron",
     "mine_gold": "gold"
-   }
+   },
+   "terraformBuilding": "terraformer"
   },
   "burnPct": 10,
   "territoryCapBuilding": "city_hall",

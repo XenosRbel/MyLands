@@ -176,6 +176,8 @@ type CityLayout struct {
 	DepositBuildings map[string]string `json:"depositBuildings,omitempty"`
 	// DepositFreeTech is the science that lifts the deposit rule (source: Land arrangement). Empty: nobody has it.
 	DepositFreeTech string `json:"depositFreeTech,omitempty"`
+	// TerraformBuilding is the building whose table effect terraformSeconds is the time to free one dead cell (P-063).
+	TerraformBuilding string `json:"terraformBuilding,omitempty"`
 }
 
 // EstateKinds are the kinds of outer estate (GAME_RULES R-EST). Mines are Quarry, Adit and Gold vein.

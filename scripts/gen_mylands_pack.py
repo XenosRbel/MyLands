@@ -625,7 +625,8 @@ def build():
                                   "cellKinds": {"stone": 1, "grain": 1, "iron": 1, "dead": 2},
                                   "capitalCellKinds": {"stone": 1, "grain": 1, "iron": 1, "dead": 4},
                                   "depositBuildings": {"mine_stone": "stone", "windmill": "grain",
-                                                       "mine_iron": "iron", "mine_gold": "gold"}},
+                                                       "mine_iron": "iron", "mine_gold": "gold"},
+                                  "terraformBuilding": "terraformer"},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
                    # PROPOSED P-042, P-043: estates only, one per city_hall level, no flat tile yield
                    "territoryCapBuilding": "city_hall", "territoriesPerLevel": 1,

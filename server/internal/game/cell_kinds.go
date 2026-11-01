@@ -2,6 +2,7 @@ package game
 
 import (
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -175,7 +176,7 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 	if cells <= 0 {
 		return nil, nil
 	}
-	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index, coalesce(k.deposit,''), k.obstacle_kind IS NOT NULL, coalesce(b.building_id,'')
+	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index, coalesce(k.deposit,''), k.obstacle_kind IS NOT NULL, coalesce(b.building_id,''), k.terraform_until
 		FROM city_cells k LEFT JOIN city_buildings b ON b.cell_id=k.id WHERE k.city_id=$1`, ci.ID)
 	if err != nil {
 		return nil, err
@@ -189,13 +190,14 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 		var idx int
 		var deposit, building string
 		var dead bool
-		if err := rows.Scan(&idx, &deposit, &dead, &building); err != nil {
+		var until *time.Time
+		if err := rows.Scan(&idx, &deposit, &dead, &building, &until); err != nil {
 			return nil, err
 		}
 		if idx >= cells {
 			continue
 		}
-		cv := CellView{Index: idx, Kind: "plain", Building: building}
+		cv := CellView{Index: idx, Kind: "plain", Building: building, TerraformUntil: until}
 		switch {
 		case dead:
 			cv.Kind = "dead"

@@ -65,6 +65,7 @@ S = [
 ("POST /api/v1/cities/{cid}/rename","city","Rename city","user",True,{"name":"string"}),
 ("POST /api/v1/cities/{cid}/gate","city","Open or close city gates; transition completes at the server-provided time","user",True,{"open":"boolean"}),
 ("POST /api/v1/cities/{cid}/cells/expand","city","Buy one more building cell for a non-capital city; the science cost is paid from all cities","user",True,{}),
+("POST /api/v1/cities/{cid}/terraform","city","Start freeing one dead cell with the Terraformer; the cell is free at the returned time","user",True,{}),
 ("POST /api/v1/cities/{cid}/delete","city","Delete a non-capital city after confirmation; troops leave on an escape mission","user",True,{"confirm":"boolean"}),
 ("POST /api/v1/cities/{cid}/missions","missions","Send mission (attack|scout|transport|reinforce|settle|occupy)","user",True,{"kind":"string","x":"integer","y":"integer","units":"object","heroId":"integer?","cargo":"object?","capture":"boolean?","retreatPct":"integer?"}),
 ("POST /api/v1/cities/{cid}/heroes","heroes","Hire hero","user",True,{"class":"string","name":"string"}),

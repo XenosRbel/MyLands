@@ -431,3 +431,18 @@ func TestMyLandsCellKinds(t *testing.T) {
 		t.Fatalf("depositFreeTech %q: no science exists yet", l.DepositFreeTech)
 	}
 }
+
+// ML-M01 (P-063): the Terraformer building and its time per level come from the pack.
+func TestMyLandsTerraformer(t *testing.T) {
+	l := loadMyLands(t)
+	if l.Params.CityLayout.TerraformBuilding != "terraformer" {
+		t.Fatalf("terraformBuilding %q", l.Params.CityLayout.TerraformBuilding)
+	}
+	tb := tableOf(t, l, "terraformer")
+	if got := tb.Levels[0].Effects["terraformSeconds"].Base; got != 345600 {
+		t.Fatalf("level 1 terraformSeconds %v, want 345600 (4 days)", got)
+	}
+	if got := tb.Levels[1].Effects["terraformSeconds"].Base; got != 86400 {
+		t.Fatalf("level 2 terraformSeconds %v, want 86400 (1 day)", got)
+	}
+}

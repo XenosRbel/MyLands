@@ -81,6 +81,8 @@ type CellView struct {
 	Kind     string `json:"kind"` // plain | deposit | dead
 	Deposit  string `json:"deposit,omitempty"`
 	Building string `json:"building,omitempty"`
+	// TerraformUntil is set on a dead cell that the Terraformer is freeing.
+	TerraformUntil *time.Time `json:"terraformUntil,omitempty"`
 }
 
 type GateView struct {

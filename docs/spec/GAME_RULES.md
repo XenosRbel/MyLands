@@ -1268,4 +1268,6 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - A building listed in `depositBuildings` stands only on a free cell with its deposit; the order fails with `no_deposit_cell` otherwise. Any other building stands only on a plain cell and fails with `no_free_cell` when none is left. A science named by `depositFreeTech` lets plain buildings use deposit cells.
 - Demolition leaves the deposit on the cell. Deposits are not depleted in this version.
 - The city view returns `plan`: every cell with `index`, `kind` (`plain`, `deposit`, `dead`), `deposit` and the `building` standing on it. The citadel is not listed.
-- Not wired: the Terraformer, villages.
+- Terraformer (customer CW-10, PROPOSED P-063): `POST /api/v1/cities/{cid}/terraform` starts freeing the lowest dead cell. It needs the building named by `cityLayout.terraformBuilding` (`terraformer_required`). The time is that building table effect `terraformSeconds` at its level divided by the world speed (`packs/mylands`: 4 days at level 1, 1 day at level 2). There is no resource price per operation. One operation per city: `terraform_busy` (a unique index backs it); `no_dead_cell` when none is left.
+- The game event `terraform` (ref `city_cells.id`) ends the operation: the cell becomes plain. The handler is idempotent and does nothing before the end time or for a deleted city. The city view shows `terraformUntil` on the cell under operation.
+- Not wired: villages.

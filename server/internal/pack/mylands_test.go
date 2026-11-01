@@ -34,7 +34,7 @@ func withMyLands(t *testing.T) *Pack {
 		StartCells: 22, CapitalCells: 51, MaxByLevel: []int{22, 27, 33, 38, 43}, ExtraCities: 7,
 		LevelBuilding: "hall", FieldLevelWeights: []int{20, 30, 25, 15, 10}, ExpandCost: map[string]int64{"gold": 25000},
 		CellKinds: map[string]int{"gold": 1, "food": 1, "dead": 2}, CapitalCellKinds: map[string]int{"gold": 1, "dead": 4},
-		DepositBuildings: map[string]string{"lumber": "gold"},
+		DepositBuildings: map[string]string{"lumber": "gold"}, TerraformBuilding: "lumber",
 	}
 	p.Estates = []EstateDef{
 		{ID: "quarry", Kind: "mine", Resource: "wood", PerHour: map[string][]int64{"wood": {264}}, Cells: []int{0},
@@ -99,6 +99,7 @@ func TestMyLandsErrors(t *testing.T) {
 		{"field weights negative", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{-1, 1, 1, 1, 1} }, "fieldLevelWeights"},
 		{"expand cost unknown resource", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"mana": 1} }, `expandCost: unknown resource "mana"`},
 		{"expand cost not positive", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"gold": 0} }, "expandCost"},
+		{"terraform building unknown", func(p *Pack) { p.Params.CityLayout.TerraformBuilding = "nope" }, `terraformBuilding: unknown building "nope"`},
 		{"cell kinds unknown", func(p *Pack) { p.Params.CityLayout.CellKinds["mana"] = 1 }, `cellKinds: unknown kind "mana"`},
 		{"cell kinds negative", func(p *Pack) { p.Params.CityLayout.CellKinds["dead"] = -1 }, "cellKinds"},
 		{"cell kinds too many", func(p *Pack) { p.Params.CityLayout.CellKinds["dead"] = 30 }, "cellKinds"},

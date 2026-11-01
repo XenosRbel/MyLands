@@ -462,6 +462,8 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.completeGate(ref)
 	case "estate_expire":
 		return c.estateExpire(ref)
+	case "terraform":
+		return c.completeTerraform(ref)
 	}
 	return fmt.Errorf("unknown event kind %q", kind)
 }

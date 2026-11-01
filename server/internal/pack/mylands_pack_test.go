@@ -334,3 +334,30 @@ func TestMyLandsCityLayoutValues(t *testing.T) {
 		t.Fatalf("weights %v", l.FieldLevelWeights)
 	}
 }
+
+// ML-M02: estate definitions (Grail 200 pearls per hour is the only source number; the rest is PROPOSED).
+func TestMyLandsEstates(t *testing.T) {
+	l := loadMyLands(t)
+	byID := map[string]EstateDef{}
+	for _, d := range l.Estates {
+		byID[d.ID] = d
+	}
+	for _, id := range []string{"quarry", "adit", "gold_vein", "pit", "salt_lake", "grail"} {
+		if _, ok := byID[id]; !ok {
+			t.Fatalf("estate %q missing", id)
+		}
+	}
+	if g := byID["grail"]; g.PerHour["pearl"][0] != 200 || g.SiteWeight != 0 || g.Renewable {
+		t.Fatalf("grail %+v", g)
+	}
+	if p := byID["pit"]; p.Levels() != 5 || p.PerHour["gold"][4] != 1800 || p.PerHour["stone"][0] != 53 {
+		t.Fatalf("pit %+v", p)
+	}
+	if byID["quarry"].BuildingCaps["merch_guild"] != 7 || byID["quarry"].Cells[0] != 0 {
+		t.Fatalf("quarry %+v", byID["quarry"])
+	}
+	e := l.Params.Estates
+	if e == nil || e.Renewal.Base != 200 || e.Renewal.Growth != 2 || e.Renewal.Days != 30 || len(e.DefensiveBuildings) != 3 {
+		t.Fatalf("params %+v", e)
+	}
+}

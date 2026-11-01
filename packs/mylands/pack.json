@@ -57,6 +57,20 @@
    }
   },
   "burnPct": 10,
+  "estates": {
+   "siteChancePermille": 20,
+   "captureDamageLevels": 1,
+   "defensiveBuildings": [
+    "fortification",
+    "tower",
+    "magic_tower"
+   ],
+   "renewal": {
+    "base": 200,
+    "growth": 2,
+    "days": 30
+   }
+  },
   "combat": {
    "maxRounds": 20,
    "defenseCap": 50,
@@ -9049,6 +9063,206 @@
      "cooldownMonths": 12
     }
    ]
+  }
+ ],
+ "estates": [
+  {
+   "id": "quarry",
+   "name": {
+    "ru": "Карьер"
+   },
+   "resource": "stone",
+   "perHour": {
+    "stone": [
+     264
+    ]
+   },
+   "siteWeight": 25,
+   "kind": "mine",
+   "levelWeights": [],
+   "cells": [
+    0
+   ],
+   "lifetimeDays": [
+    15,
+    45
+   ],
+   "renewable": true,
+   "tunnel": true,
+   "startBuildings": {
+    "merch_guild": 1
+   },
+   "buildingCaps": {
+    "merch_guild": 7
+   },
+   "proposed": true
+  },
+  {
+   "id": "adit",
+   "name": {
+    "ru": "Штольня"
+   },
+   "resource": "iron",
+   "perHour": {
+    "iron": [
+     144
+    ]
+   },
+   "siteWeight": 25,
+   "kind": "mine",
+   "levelWeights": [],
+   "cells": [
+    0
+   ],
+   "lifetimeDays": [
+    15,
+    45
+   ],
+   "renewable": true,
+   "tunnel": true,
+   "startBuildings": {
+    "merch_guild": 1
+   },
+   "buildingCaps": {
+    "merch_guild": 7
+   },
+   "proposed": true
+  },
+  {
+   "id": "gold_vein",
+   "name": {
+    "ru": "Золотая жила"
+   },
+   "resource": "gold",
+   "perHour": {
+    "gold": [
+     1800
+    ]
+   },
+   "siteWeight": 10,
+   "kind": "mine",
+   "levelWeights": [],
+   "cells": [
+    0
+   ],
+   "lifetimeDays": [
+    15,
+    45
+   ],
+   "renewable": true,
+   "tunnel": true,
+   "startBuildings": {
+    "merch_guild": 1
+   },
+   "buildingCaps": {
+    "merch_guild": 7
+   },
+   "proposed": true
+  },
+  {
+   "id": "pit",
+   "kind": "pit",
+   "name": {
+    "ru": "Копь"
+   },
+   "resourcePool": [
+    "stone",
+    "iron",
+    "gold"
+   ],
+   "levelWeights": [
+    35,
+    25,
+    20,
+    12,
+    8
+   ],
+   "perHour": {
+    "stone": [
+     53,
+     106,
+     158,
+     211,
+     264
+    ],
+    "iron": [
+     29,
+     58,
+     86,
+     115,
+     144
+    ],
+    "gold": [
+     360,
+     720,
+     1080,
+     1440,
+     1800
+    ]
+   },
+   "cells": [
+    6,
+    8,
+    10,
+    12,
+    14
+   ],
+   "lifetimeDays": [
+    3,
+    60
+   ],
+   "renewable": true,
+   "tunnel": true,
+   "siteWeight": 35,
+   "allowedBuildings": [
+    "mine_stone",
+    "mine_iron",
+    "mine_gold"
+   ],
+   "proposed": true
+  },
+  {
+   "id": "salt_lake",
+   "kind": "lake",
+   "name": {
+    "ru": "Соляное озеро"
+   },
+   "resource": "pearl",
+   "perHour": {
+    "pearl": [
+     10
+    ]
+   },
+   "cells": [
+    4
+   ],
+   "lifetimeDays": [
+    7,
+    21
+   ],
+   "siteWeight": 5,
+   "proposed": true
+  },
+  {
+   "id": "grail",
+   "kind": "grail",
+   "name": {
+    "ru": "Грааль"
+   },
+   "resource": "pearl",
+   "perHour": {
+    "pearl": [
+     200
+    ]
+   },
+   "cells": [
+    4
+   ],
+   "lifetimeDays": [
+    1,
+    1
+   ],
+   "siteWeight": 0
   }
  ],
  "unitDefs": [

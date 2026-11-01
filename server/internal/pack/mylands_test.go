@@ -34,6 +34,16 @@ func withMyLands(t *testing.T) *Pack {
 		StartCells: 22, CapitalCells: 51, MaxByLevel: []int{22, 27, 33, 38, 43}, ExtraCities: 7,
 		LevelBuilding: "hall", FieldLevelWeights: []int{20, 30, 25, 15, 10}, ExpandCost: map[string]int64{"gold": 25000},
 	}
+	p.Estates = []EstateDef{
+		{ID: "quarry", Kind: "mine", Resource: "wood", PerHour: map[string][]int64{"wood": {264}}, Cells: []int{0},
+			LifetimeDays: [2]int{15, 45}, Renewable: true, Tunnel: true, SiteWeight: 25, StartBuildings: map[string]int{"hall": 1}, BuildingCaps: map[string]int{"barracks": 7}},
+		{ID: "pit", Kind: "pit", ResourcePool: []string{"wood", "gold"}, LevelWeights: []int{35, 25, 20, 12, 8},
+			PerHour: map[string][]int64{"wood": {50, 100, 150, 200, 250}, "gold": {300, 600, 900, 1200, 1500}}, Cells: []int{6, 8, 10, 12, 14},
+			LifetimeDays: [2]int{3, 60}, Renewable: true, Tunnel: true, SiteWeight: 35, AllowedBuildings: []string{"lumber"}},
+		{ID: "grail", Kind: "grail", Resource: "gem", PerHour: map[string][]int64{"gem": {200}}, Cells: []int{4}, LifetimeDays: [2]int{1, 1}},
+	}
+	p.Params.Estates = &EstateParams{SiteChancePermille: 20, Renewal: EstateRenewal{Base: 200, Growth: 2, Days: 30},
+		DefensiveBuildings: []string{"barracks"}, CaptureDamageLevels: 1}
 	p.Geometry = &MapGeometry{EmpireWidth: 90, EmpireHeight: 30, KingdomWidth: 9, KingdomHeight: 9, Proposed: true}
 	return p
 }
@@ -87,6 +97,19 @@ func TestMyLandsErrors(t *testing.T) {
 		{"field weights negative", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{-1, 1, 1, 1, 1} }, "fieldLevelWeights"},
 		{"expand cost unknown resource", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"mana": 1} }, `expandCost: unknown resource "mana"`},
 		{"expand cost not positive", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"gold": 0} }, "expandCost"},
+		{"estate dup id", func(p *Pack) { p.Estates[1].ID = "quarry" }, "duplicate id"},
+		{"estate kind", func(p *Pack) { p.Estates[0].Kind = "castle" }, "kind"},
+		{"estate no resource", func(p *Pack) { p.Estates[0].Resource = "" }, "resource"},
+		{"estate unknown resource", func(p *Pack) { p.Estates[0].Resource = "mana" }, `unknown resource "mana"`},
+		{"estate perHour levels", func(p *Pack) { p.Estates[1].PerHour["wood"] = []int64{1} }, "perHour"},
+		{"estate perHour missing resource", func(p *Pack) { delete(p.Estates[1].PerHour, "gold") }, "perHour"},
+		{"estate cells levels", func(p *Pack) { p.Estates[1].Cells = []int{1} }, "cells"},
+		{"estate lifetime", func(p *Pack) { p.Estates[0].LifetimeDays = [2]int{10, 5} }, "lifetimeDays"},
+		{"estate start building", func(p *Pack) { p.Estates[0].StartBuildings["nope"] = 1 }, `unknown building "nope"`},
+		{"estate site weight", func(p *Pack) { p.Estates[0].SiteWeight = -1 }, "siteWeight"},
+		{"estate params chance", func(p *Pack) { p.Params.Estates.SiteChancePermille = 2000 }, "siteChancePermille"},
+		{"estate params renewal", func(p *Pack) { p.Params.Estates.Renewal.Growth = 0.5 }, "renewal"},
+		{"estate params defensive", func(p *Pack) { p.Params.Estates.DefensiveBuildings = []string{"nope"} }, `unknown building "nope"`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

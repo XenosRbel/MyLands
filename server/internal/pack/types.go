@@ -56,6 +56,7 @@ type Pack struct {
 	ServerProfiles []ServerProfile `json:"serverProfiles,omitempty"`
 	UnitDefs       []UnitDef       `json:"unitDefs,omitempty"`
 	Services       []Service       `json:"services,omitempty"`
+	Estates        []EstateDef     `json:"estates,omitempty"`
 	Geometry       *MapGeometry    `json:"geometry,omitempty"`
 	// Strings holds free UI texts per locale (tutorial lines, flavour text).
 	Strings map[string]LocText `json:"strings,omitempty"`
@@ -87,61 +88,63 @@ type Theme struct {
 // Params are global balance and rule parameters. All have engine defaults
 // (see Defaults) so packs only override what they need.
 type Params struct {
-	WorldSpeed                float64            `json:"worldSpeed"`         // global time multiplier (>=1 speeds up timers)
-	EconomyTickSeconds        int                `json:"economyTickSeconds"` // population / starvation step
-	BuildQueueMax             int                `json:"buildQueueMax"`      // queued building upgrades per city
-	TrainQueueMax             int                `json:"trainQueueMax"`      // queued training batches per city
-	ResearchQueueMax          int                `json:"researchQueueMax"`   // queued researches per player
-	CancelRefundPct           int                `json:"cancelRefundPct"`    // refund when cancelling a queued job
-	MapWidth                  int                `json:"mapWidth"`
-	MapHeight                 int                `json:"mapHeight"`
-	NeutralDensityPct         int                `json:"neutralDensityPct"` // share of tiles with a neutral object
-	NewbieProtectionHours     int                `json:"newbieProtectionHours"`
-	MinTravelSeconds          int                `json:"minTravelSeconds"`
-	MinTravelOwnSeconds       int                `json:"minTravelOwnSeconds,omitempty"` // travel floor to own/allied cities; 0 = MinTravelSeconds (ML-M06)
-	RecallLockSeconds         int                `json:"recallLockSeconds,omitempty"`   // last N seconds block recall of attacks and own moves; 0 = off
-	RestSeconds               int                `json:"restSeconds,omitempty"`         // rest after an own move before new missions; 0 = off
-	CombatRounds              int                `json:"combatRounds"`
-	LootPct                   int                `json:"lootPct"` // max share of unprotected stock that can be looted
-	ScoutDetectBasePct        int                `json:"scoutDetectBasePct"`
-	BurnPct                   int                `json:"burnPct,omitempty"`
-	PopGrowthPctPerHour       float64            `json:"popGrowthPctPerHour"` // of free housing per hour
-	FoodPerPopPerHour         float64            `json:"foodPerPopPerHour"`
-	StarvationPctPerTick      float64            `json:"starvationPctPerTick"`      // population lost per tick while food is 0 and deficit
-	FoodResource              string             `json:"foodResource"`              // resource consumed by population and armies
-	PremiumResource           string             `json:"premiumResource,omitempty"` // non-tradable hard/soft premium currency (no real money in MVP)
-	MarketFeePct              int                `json:"marketFeePct"`
-	MarketMaxOpenOrders       int                `json:"marketMaxOpenOrders"`
-	ExchangeRates             map[string]float64 `json:"exchangeRates,omitempty"` // NPC merchant value of 1 unit, in a common value scale
-	ExchangeFeePct            int                `json:"exchangeFeePct"`
-	AllianceCreateCost        Amounts            `json:"allianceCreateCost,omitempty"`
-	AllianceMaxMembers        int                `json:"allianceMaxMembers"`
-	CityCapBuilding           string             `json:"cityCapBuilding,omitempty"` // building whose level grants extra cities
-	CitiesPerCapLevels        int                `json:"citiesPerCapLevels"`        // one extra city per N levels of CityCapBuilding
-	SettlerUnit               string             `json:"settlerUnit,omitempty"`     // unit consumed to found a new city
-	TerritoryCapBuilding      string             `json:"territoryCapBuilding,omitempty"`
-	TerritoriesPerLevel       int                `json:"territoriesPerLevel"`
-	TerritoryBonusPct         int                `json:"territoryBonusPct"` // production bonus per owned territory for its resource
-	HeroHireCost              Amounts            `json:"heroHireCost,omitempty"`
-	HeroBuilding              string             `json:"heroBuilding,omitempty"`
-	HeroesPerBuildingLevel    int                `json:"heroesPerBuildingLevel"`
-	HeroWoundHours            int                `json:"heroWoundHours"`
-	AttackScoreFloorPct       int                `json:"attackScoreFloorPct"`       // cannot attack players weaker than this % of own score (anti-bullying); 0 disables
-	UpkeepResource            string             `json:"upkeepResource,omitempty"`  // resource paying army upkeep (defaults to foodResource)
-	DesertionPctPerHour       float64            `json:"desertionPctPerHour"`       // garrison lost per hour while upkeep is unpaid
-	MissionUpkeepMult         float64            `json:"missionUpkeepMult"`         // upkeep multiplier for units away on missions
-	PopGrowthMode             string             `json:"popGrowthMode"`             // "idle" (growth ∝ idle people) | "free_housing"
-	OverflowDecayPctPerHour   float64            `json:"overflowDecayPctPerHour"`   // >0: stock may exceed storage and the surplus decays; 0: hard cap
-	DefenseCapPct             float64            `json:"defenseCapPct"`             // max damage reduction from defense (%)
-	DefenderRetreatPct        int                `json:"defenderRetreatPct"`        // defender retreats when losses reach this % (100 = never)
-	SameRaceAttackPct         float64            `json:"sameRaceAttackPct"`         // attack modifier when attacking own race (e.g. -50)
-	SameFactionAttackPct      float64            `json:"sameFactionAttackPct"`      // attack modifier when attacking own faction (e.g. -25)
-	MaxAttacksPerTargetPerDay int                `json:"maxAttacksPerTargetPerDay"` // 0 = unlimited
-	MaxReinforcingPlayers     int                `json:"maxReinforcingPlayers"`     // distinct foreign players that may station troops in a city
-	MaxHeroes                 int                `json:"maxHeroes"`
-	MaxCities                 int                `json:"maxCities"`
-	TerritoryYieldPerHour     float64            `json:"territoryYieldPerHour"`  // units/hour of the terrain resource accrued on an owned tile
-	TerritoryYieldCapHours    int                `json:"territoryYieldCapHours"` // uncollected yield stops accruing after this many hours
+	WorldSpeed            float64            `json:"worldSpeed"`         // global time multiplier (>=1 speeds up timers)
+	EconomyTickSeconds    int                `json:"economyTickSeconds"` // population / starvation step
+	BuildQueueMax         int                `json:"buildQueueMax"`      // queued building upgrades per city
+	TrainQueueMax         int                `json:"trainQueueMax"`      // queued training batches per city
+	ResearchQueueMax      int                `json:"researchQueueMax"`   // queued researches per player
+	CancelRefundPct       int                `json:"cancelRefundPct"`    // refund when cancelling a queued job
+	MapWidth              int                `json:"mapWidth"`
+	MapHeight             int                `json:"mapHeight"`
+	NeutralDensityPct     int                `json:"neutralDensityPct"` // share of tiles with a neutral object
+	NewbieProtectionHours int                `json:"newbieProtectionHours"`
+	MinTravelSeconds      int                `json:"minTravelSeconds"`
+	MinTravelOwnSeconds   int                `json:"minTravelOwnSeconds,omitempty"` // travel floor to own/allied cities; 0 = MinTravelSeconds (ML-M06)
+	RecallLockSeconds     int                `json:"recallLockSeconds,omitempty"`   // last N seconds block recall of attacks and own moves; 0 = off
+	RestSeconds           int                `json:"restSeconds,omitempty"`         // rest after an own move before new missions; 0 = off
+	CombatRounds          int                `json:"combatRounds"`
+	LootPct               int                `json:"lootPct"` // max share of unprotected stock that can be looted
+	ScoutDetectBasePct    int                `json:"scoutDetectBasePct"`
+	BurnPct               int                `json:"burnPct,omitempty"`
+	PopGrowthPctPerHour   float64            `json:"popGrowthPctPerHour"` // of free housing per hour
+	FoodPerPopPerHour     float64            `json:"foodPerPopPerHour"`
+	StarvationPctPerTick  float64            `json:"starvationPctPerTick"`      // population lost per tick while food is 0 and deficit
+	FoodResource          string             `json:"foodResource"`              // resource consumed by population and armies
+	PremiumResource       string             `json:"premiumResource,omitempty"` // non-tradable hard/soft premium currency (no real money in MVP)
+	MarketFeePct          int                `json:"marketFeePct"`
+	MarketMaxOpenOrders   int                `json:"marketMaxOpenOrders"`
+	ExchangeRates         map[string]float64 `json:"exchangeRates,omitempty"` // NPC merchant value of 1 unit, in a common value scale
+	ExchangeFeePct        int                `json:"exchangeFeePct"`
+	AllianceCreateCost    Amounts            `json:"allianceCreateCost,omitempty"`
+	AllianceMaxMembers    int                `json:"allianceMaxMembers"`
+	CityCapBuilding       string             `json:"cityCapBuilding,omitempty"` // building whose level grants extra cities
+	CitiesPerCapLevels    int                `json:"citiesPerCapLevels"`        // one extra city per N levels of CityCapBuilding
+	SettlerUnit           string             `json:"settlerUnit,omitempty"`     // unit consumed to found a new city
+	// Estates holds the rules of outer estates (ML-M02). nil = the pack has no estates.
+	Estates                   *EstateParams `json:"estates,omitempty"`
+	TerritoryCapBuilding      string        `json:"territoryCapBuilding,omitempty"`
+	TerritoriesPerLevel       int           `json:"territoriesPerLevel"`
+	TerritoryBonusPct         int           `json:"territoryBonusPct"` // production bonus per owned territory for its resource
+	HeroHireCost              Amounts       `json:"heroHireCost,omitempty"`
+	HeroBuilding              string        `json:"heroBuilding,omitempty"`
+	HeroesPerBuildingLevel    int           `json:"heroesPerBuildingLevel"`
+	HeroWoundHours            int           `json:"heroWoundHours"`
+	AttackScoreFloorPct       int           `json:"attackScoreFloorPct"`       // cannot attack players weaker than this % of own score (anti-bullying); 0 disables
+	UpkeepResource            string        `json:"upkeepResource,omitempty"`  // resource paying army upkeep (defaults to foodResource)
+	DesertionPctPerHour       float64       `json:"desertionPctPerHour"`       // garrison lost per hour while upkeep is unpaid
+	MissionUpkeepMult         float64       `json:"missionUpkeepMult"`         // upkeep multiplier for units away on missions
+	PopGrowthMode             string        `json:"popGrowthMode"`             // "idle" (growth ∝ idle people) | "free_housing"
+	OverflowDecayPctPerHour   float64       `json:"overflowDecayPctPerHour"`   // >0: stock may exceed storage and the surplus decays; 0: hard cap
+	DefenseCapPct             float64       `json:"defenseCapPct"`             // max damage reduction from defense (%)
+	DefenderRetreatPct        int           `json:"defenderRetreatPct"`        // defender retreats when losses reach this % (100 = never)
+	SameRaceAttackPct         float64       `json:"sameRaceAttackPct"`         // attack modifier when attacking own race (e.g. -50)
+	SameFactionAttackPct      float64       `json:"sameFactionAttackPct"`      // attack modifier when attacking own faction (e.g. -25)
+	MaxAttacksPerTargetPerDay int           `json:"maxAttacksPerTargetPerDay"` // 0 = unlimited
+	MaxReinforcingPlayers     int           `json:"maxReinforcingPlayers"`     // distinct foreign players that may station troops in a city
+	MaxHeroes                 int           `json:"maxHeroes"`
+	MaxCities                 int           `json:"maxCities"`
+	TerritoryYieldPerHour     float64       `json:"territoryYieldPerHour"`  // units/hour of the terrain resource accrued on an owned tile
+	TerritoryYieldCapHours    int           `json:"territoryYieldCapHours"` // uncollected yield stops accruing after this many hours
 	// CityLayout sets city cell counts and the city limit (ML-M01). nil = no cell limit, legacy city cap.
 	CityLayout *CityLayout `json:"cityLayout,omitempty"`
 	// Combat enables the ML-M07 combat model (fortification phase, caps, pursuit). nil = legacy rules.Resolve.

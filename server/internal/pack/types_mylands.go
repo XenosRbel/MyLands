@@ -168,3 +168,55 @@ type CityLayout struct {
 	// ExpandCost is the stock paid for one cell of expansion, per resource (source: 25000 science).
 	ExpandCost map[string]int64 `json:"expandCost,omitempty"`
 }
+
+// EstateKinds are the kinds of outer estate (GAME_RULES R-EST). Mines are Quarry, Adit and Gold vein.
+var EstateKinds = map[string]bool{"mine": true, "pit": true, "lake": true, "grail": true}
+
+// EstateDef describes one type of outer estate (ML-M02, PROPOSED P-034..P-040).
+// Lists such as PerHour and Cells have one entry per estate level.
+type EstateDef struct {
+	ID       string  `json:"id"`
+	Kind     string  `json:"kind"`
+	Name     LocText `json:"name,omitempty"`
+	Proposed bool    `json:"proposed,omitempty"`
+	// Resource is the produced resource. Without it the estate picks one of ResourcePool at spawn.
+	Resource     string   `json:"resource,omitempty"`
+	ResourcePool []string `json:"resourcePool,omitempty"`
+	// LevelWeights are the spawn weights of levels 1..N. Empty means a single level.
+	LevelWeights []int `json:"levelWeights,omitempty"`
+	// PerHour maps a resource to the whole units per hour for each level.
+	PerHour map[string][]int64 `json:"perHour"`
+	// Cells is the number of building cells per level. Zero means no new buildings.
+	Cells []int `json:"cells"`
+	// LifetimeDays is the [min, max] life of a spawned estate in days.
+	LifetimeDays [2]int `json:"lifetimeDays"`
+	Renewable    bool   `json:"renewable,omitempty"`
+	Tunnel       bool   `json:"tunnel,omitempty"`
+	Hidden       bool   `json:"hidden,omitempty"`
+	// SiteWeight is the weight of the type when a site is generated; 0 means never generated.
+	SiteWeight       int            `json:"siteWeight,omitempty"`
+	StartBuildings   map[string]int `json:"startBuildings,omitempty"`
+	BuildingCaps     map[string]int `json:"buildingCaps,omitempty"`
+	AllowedBuildings []string       `json:"allowedBuildings,omitempty"`
+}
+
+// Levels is the number of levels of the estate type.
+func (d *EstateDef) Levels() int { return max(1, len(d.LevelWeights)) }
+
+// EstateRenewal prices the renewal: Base × Growth^(n−1) pearls for n-th renewal, Days added each time.
+type EstateRenewal struct {
+	Base   int64   `json:"base"`
+	Growth float64 `json:"growth"`
+	Days   int     `json:"days"`
+}
+
+// EstateParams are the pack-wide estate rules (PROPOSED P-041, P-044, P-045, P-047).
+type EstateParams struct {
+	// SiteChancePermille is the chance per free tile that a site is generated (20 = 2 percent).
+	SiteChancePermille int           `json:"siteChancePermille"`
+	Renewal            EstateRenewal `json:"renewal"`
+	// DefensiveBuildings block a capture while any of them stands at level 1 or higher.
+	DefensiveBuildings []string `json:"defensiveBuildings,omitempty"`
+	// CaptureDamageLevels is how many levels every estate building loses on capture.
+	CaptureDamageLevels int `json:"captureDamageLevels"`
+}

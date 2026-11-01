@@ -119,6 +119,7 @@ func (v *validator) buildingMaxLevel(id string) int {
 func (v *validator) myLands() {
 	p := v.p
 	v.cityLayout()
+	v.estates()
 	for i, c := range p.Crystals {
 		if c.Tier < 1 {
 			v.errf("crystals[%d](%s): tier must be >= 1", i, c.ID)
@@ -270,6 +271,86 @@ func (v *validator) myLands() {
 		}{{"empireWidth", g.EmpireWidth}, {"empireHeight", g.EmpireHeight}, {"kingdomWidth", g.KingdomWidth}, {"kingdomHeight", g.KingdomHeight}} {
 			if f.x < 1 {
 				v.errf("geometry.%s must be a positive integer", f.n)
+			}
+		}
+	}
+}
+
+func (v *validator) estates() {
+	p := v.p
+	if e := p.Params.Estates; e != nil {
+		if e.SiteChancePermille < 0 || e.SiteChancePermille > 1000 {
+			v.errf("params.estates.siteChancePermille=%d must be 0..1000", e.SiteChancePermille)
+		}
+		if e.Renewal.Base <= 0 || e.Renewal.Growth < 1 || e.Renewal.Days <= 0 {
+			v.errf("params.estates.renewal: need base > 0, growth >= 1 and days > 0")
+		}
+		if e.CaptureDamageLevels < 0 {
+			v.errf("params.estates.captureDamageLevels must be >= 0")
+		}
+		for _, b := range e.DefensiveBuildings {
+			if !v.is("building", b) {
+				v.errf("params.estates.defensiveBuildings: unknown building %q", b)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for i, d := range p.Estates {
+		w := fmt.Sprintf("estates[%d](%s)", i, d.ID)
+		if seen[d.ID] {
+			v.errf("%s: duplicate id", w)
+		}
+		seen[d.ID] = true
+		if !EstateKinds[d.Kind] {
+			v.errf("%s: kind %q must be one of mine, pit, lake, grail", w, d.Kind)
+		}
+		if d.Resource == "" && len(d.ResourcePool) == 0 {
+			v.errf("%s: need a resource or a resourcePool", w)
+		}
+		produced := append([]string{}, d.ResourcePool...)
+		if d.Resource != "" {
+			produced = append(produced, d.Resource)
+		}
+		levels := d.Levels()
+		for _, r := range produced {
+			if !v.isResource(r) {
+				v.errf("%s: unknown resource %q", w, r)
+			} else if len(d.PerHour[r]) != levels {
+				v.errf("%s: perHour.%s needs %d level values", w, r, levels)
+			}
+		}
+		for _, wt := range d.LevelWeights {
+			if wt < 0 {
+				v.errf("%s: levelWeights must not be negative", w)
+			}
+		}
+		if len(d.Cells) != levels {
+			v.errf("%s: cells needs %d level values", w, levels)
+		}
+		for _, c := range d.Cells {
+			if c < 0 {
+				v.errf("%s: cells must not be negative", w)
+			}
+		}
+		if d.LifetimeDays[0] < 1 || d.LifetimeDays[1] < d.LifetimeDays[0] {
+			v.errf("%s: lifetimeDays must be [min, max] with 1 <= min <= max", w)
+		}
+		if d.SiteWeight < 0 {
+			v.errf("%s: siteWeight must not be negative", w)
+		}
+		for _, b := range sortedKeys(d.StartBuildings) {
+			if !v.is("building", b) {
+				v.errf("%s: startBuildings: unknown building %q", w, b)
+			}
+		}
+		for _, b := range sortedKeys(d.BuildingCaps) {
+			if !v.is("building", b) {
+				v.errf("%s: buildingCaps: unknown building %q", w, b)
+			}
+		}
+		for _, b := range d.AllowedBuildings {
+			if !v.is("building", b) {
+				v.errf("%s: allowedBuildings: unknown building %q", w, b)
 			}
 		}
 	}

@@ -170,6 +170,29 @@ VACATION_DAYS = [(15, 1), (30, 6), (60, 12)]  # days, cooldown months (Vacation)
 VACATION_LOCKOUT_SECONDS = 6 * 3600  # not purchasable 6 hours before an attack
 
 
+def estates():
+    """Outer estates (ML-M02). Source: docs/reference/mylands/WORLD_DOMAINS_EXPLORATION.md W-04..W-08.
+    Every number except the Grail income of 200 pearls per hour is PROPOSED (P-034..P-041)."""
+    def pit(per_level_value):
+        return [round(per_level_value * lvl / 5) for lvl in range(1, 6)]
+    mine = dict(kind="mine", levelWeights=[], cells=[0], lifetimeDays=[15, 45], renewable=True, tunnel=True,
+                startBuildings={"merch_guild": 1}, buildingCaps={"merch_guild": 7}, proposed=True)
+    return [
+        {"id": "quarry", "name": {"ru": "Карьер"}, "resource": "stone", "perHour": {"stone": [264]}, "siteWeight": 25, **mine},
+        {"id": "adit", "name": {"ru": "Штольня"}, "resource": "iron", "perHour": {"iron": [144]}, "siteWeight": 25, **mine},
+        {"id": "gold_vein", "name": {"ru": "Золотая жила"}, "resource": "gold", "perHour": {"gold": [1800]}, "siteWeight": 10, **mine},
+        {"id": "pit", "kind": "pit", "name": {"ru": "Копь"}, "resourcePool": ["stone", "iron", "gold"],
+         "levelWeights": [35, 25, 20, 12, 8],
+         "perHour": {"stone": pit(264), "iron": pit(144), "gold": pit(1800)},
+         "cells": [6, 8, 10, 12, 14], "lifetimeDays": [3, 60], "renewable": True, "tunnel": True, "siteWeight": 35,
+         "allowedBuildings": ["mine_stone", "mine_iron", "mine_gold"], "proposed": True},
+        {"id": "salt_lake", "kind": "lake", "name": {"ru": "Соляное озеро"}, "resource": "pearl",
+         "perHour": {"pearl": [10]}, "cells": [4], "lifetimeDays": [7, 21], "siteWeight": 5, "proposed": True},
+        {"id": "grail", "kind": "grail", "name": {"ru": "Грааль"}, "resource": "pearl",
+         "perHour": {"pearl": [200]}, "cells": [4], "lifetimeDays": [1, 1], "siteWeight": 0},
+    ]
+
+
 def services():
     unknown = {"priceUnknown": True, "durationUnknown": True}
     out = [{"id": "premium", "group": "premium", "name": {"ru": "Премиум"}, "proposed": True,
@@ -586,6 +609,10 @@ def build():
                                   "levelBuilding": "city_hall", "fieldLevelWeights": [20, 30, 25, 15, 10],
                                   "expandCost": {"science": 25000}},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
+                   # PROPOSED P-041, P-044, P-045, P-047
+                   "estates": {"siteChancePermille": 20, "captureDamageLevels": 1,
+                               "defensiveBuildings": ["fortification", "tower", "magic_tower"],
+                               "renewal": {"base": 200, "growth": 2, "days": 30}},
                    "combat": combat_params(tables),
                    "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200}}},
         "resources": [
@@ -613,6 +640,7 @@ def build():
             for i, n, d in PROFILES
         ],
         "services": services(),
+        "estates": estates(),
         "unitDefs": units,
         "geometry": {"empireWidth": 90, "empireHeight": 30, "kingdomWidth": 9, "kingdomHeight": 9, "proposed": True},
         "strings": strings,

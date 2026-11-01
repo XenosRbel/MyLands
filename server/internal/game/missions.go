@@ -884,15 +884,29 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 	if err != nil {
 		return err
 	}
+	defArmies := map[int]combatArmy{0: {Owner: pid(c.pl.ID), Race: c.pl.Race}}
 	for i, s := range support {
 		o, err := c.other(s.PlayerID)
 		if err != nil {
 			return err
 		}
 		def = append(def, c.stacks(s.Units, o.Mods, wall, i+1)...)
+		defArmies[i+1] = combatArmy{Order: s.ID, Owner: pid(s.PlayerID), Race: o.Race, Reinforcement: true}
 	}
 	att := c.stacks(m.Units, attMods, 0, 0)
-	res := rules.Resolve(att, def, c.battleOpts(m))
+	in := combatInput{Attacker: att, Defender: def, AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: owner.Race}}, DefArmies: defArmies}
+	if cr := c.p.Params.Combat; cr != nil {
+		t, err := c.tile(ci.X, ci.Y, false)
+		if err != nil {
+			return err
+		}
+		in.Terrain = t.Terrain
+		in.FortKills, in.FortBonus = fortRow(cr, ci.Buildings[cr.FortBuilding])
+	}
+	res, engine, err := c.resolveBattle(m, in)
+	if err != nil {
+		return err
+	}
 	// apply losses
 	ci.Units = rules.GroupCounts(res.DefenderFinal, 0)
 	recipients := map[int64]string{m.PlayerID: "attacker", c.pl.ID: "defender"}
@@ -934,7 +948,7 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 	}
 	attXP := c.xp(res.DefenderScoreLost, attMods)
 	data := map[string]any{"mission": m.ID, "attacker": owner.Name, "defender": c.pl.Name,
-		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "loot": loot,
+		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "engine": engine, "loot": loot,
 		"attackerHero": heroBrief(hero), "defenderHero": heroBrief(dHero), "wall": wall}
 	if hero != nil {
 		addResult(m, "heroXp", attXP)
@@ -971,9 +985,13 @@ func (c *pctx) battleNeutral(m *Mission, t *tileInfo, attMods *rules.Mods, hero 
 	lvl := n.Levels[min(*t.NeutralLevel, len(n.Levels))-1]
 	def := c.stacks(lvl.Guards, rules.NewMods(), 0, 0)
 	att := c.stacks(m.Units, attMods, 0, 0)
-	res := rules.Resolve(att, def, c.battleOpts(m))
+	res, engine, err := c.resolveBattle(m, combatInput{Terrain: t.Terrain, Attacker: att, Defender: def,
+		AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: c.pl.Race}}, DefArmies: map[int]combatArmy{0: {Owner: "neutral"}}})
+	if err != nil {
+		return err
+	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
-	data := map[string]any{"mission": m.ID, "attacker": c.pl.Name, "neutral": map[string]any{"id": n.ID, "level": lvl.Level},
+	data := map[string]any{"mission": m.ID, "engine": engine, "attacker": c.pl.Name, "neutral": map[string]any{"id": n.ID, "level": lvl.Level},
 		"target": map[string]any{"x": t.X, "y": t.Y}, "battle": res, "attackerHero": heroBrief(hero)}
 	if res.AttackerWon {
 		until := c.now.Add(time.Duration(float64(n.RespawnSeconds)/c.worldSpeed()) * time.Second)
@@ -1033,6 +1051,7 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 		return err
 	}
 	var def []rules.Stack
+	defArmies := map[int]combatArmy{}
 	recipients := map[int64]string{m.PlayerID: "attacker", defOwner.ID: "defender"}
 	for i, s := range support {
 		o, err := c.other(s.PlayerID)
@@ -1040,11 +1059,16 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 			return err
 		}
 		def = append(def, c.stacks(s.Units, o.Mods, 0, i)...)
+		defArmies[i] = combatArmy{Order: s.ID, Owner: pid(s.PlayerID), Race: o.Race, Reinforcement: s.PlayerID != defOwner.ID}
 		if s.PlayerID != defOwner.ID {
 			recipients[s.PlayerID] = "support"
 		}
 	}
-	res := rules.Resolve(c.stacks(m.Units, attMods, 0, 0), def, c.battleOpts(m))
+	res, engine, err := c.resolveBattle(m, combatInput{Terrain: t.Terrain, Attacker: c.stacks(m.Units, attMods, 0, 0), Defender: def,
+		AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: owner.Race}}, DefArmies: defArmies})
+	if err != nil {
+		return err
+	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
 	for i, s := range support {
 		s.Units = rules.GroupCounts(res.DefenderFinal, i)
@@ -1080,7 +1104,7 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 		addResult(m, "heroXp", c.xp(res.DefenderScoreLost, attMods))
 		addResult(m, "heroWounded", !res.AttackerWon)
 	}
-	data := map[string]any{"mission": m.ID, "attacker": owner.Name, "defender": defOwner.Name, "target": map[string]any{"x": t.X, "y": t.Y, "territory": true},
+	data := map[string]any{"mission": m.ID, "engine": engine, "attacker": owner.Name, "defender": defOwner.Name, "target": map[string]any{"x": t.X, "y": t.Y, "territory": true},
 		"battle": res, "captured": captured, "attackerHero": heroBrief(hero)}
 	rid, err := c.report("battle", data, recipients)
 	if err != nil {

@@ -346,6 +346,19 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 	}
 	rows.Close()
 	v.Foreign, err = stationedAtCity(c, ci.ID)
+	// Lists are never null in JSON: a pack without units or techs (mylands) would otherwise send null.
+	if v.Buildings == nil {
+		v.Buildings = []BuildingView{}
+	}
+	if v.Techs == nil {
+		v.Techs = []TechView{}
+	}
+	if v.Units == nil {
+		v.Units = []UnitView{}
+	}
+	if v.Foreign == nil {
+		v.Foreign = []StationedGroup{}
+	}
 	return v, err
 }
 

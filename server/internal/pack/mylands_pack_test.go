@@ -463,3 +463,17 @@ func TestMyLandsPlayableRaces(t *testing.T) {
 		t.Fatalf("enabled races by faction %v, want 2 light and 2 dark", enabled)
 	}
 }
+
+// P-075 (CUSTOMER_STATEMENT from the screenshot of the original city): a new capital can build at once.
+func TestMyLandsStart(t *testing.T) {
+	s := loadMyLands(t).Start
+	if s.Resources["gold"] != 2000 || s.Resources["wood"] != 1900 || s.Resources["stone"] != 900 {
+		t.Fatalf("start resources %v", s.Resources)
+	}
+	if s.Buildings["city_hall"] != 1 {
+		t.Fatalf("start buildings %v, want the citadel at level 1", s.Buildings)
+	}
+	if s.Population != 310 {
+		t.Fatalf("start population %d, want 310", s.Population)
+	}
+}

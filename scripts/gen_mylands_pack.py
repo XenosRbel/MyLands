@@ -652,6 +652,9 @@ def build():
             for i, n, f, d in RACES
         ],
         "buildings": buildings,
+        # PROPOSED P-075: the values of the customer screenshot of the original city (gold 2000, wood 1897, stone 900,
+        # 310 inhabitants). The citadel stands from the start; every other building is built by the player.
+        "start": {"resources": {"gold": 2000, "wood": 1900, "stone": 900}, "buildings": {"city_hall": 1}, "population": 310},
         "terrains": [
             {"id": i, "name": {"ru": n}, "weight": 1, "passable": True, "color": c, **({"resource": r} if r else {})}
             for i, n, r, c in ONLY_MAIN_TERRAIN

@@ -1,0 +1,19 @@
+/* Plan of the city cells (R-CITY-9, R-CITY-10). CSS shapes only: no SVG in game visuals. */
+.city-plan { position: relative; width: 100%; min-height: 360px; aspect-ratio: 16 / 9; }
+.city-plan-hint { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: 0.8rem; opacity: 0.85; text-shadow: 0 1px 2px #000a; z-index: 3; }
+.city-plan-citadel { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); z-index: 2; background: none; border: 0; cursor: pointer; color: inherit; text-align: center; }
+.city-plan-citadel img { width: 120px; max-width: 18vw; display: block; margin: 0 auto; }
+.plan-cell { position: absolute; transform: translate(-50%, -50%); width: 10.4%; height: 6.6%; min-width: 44px; min-height: 28px; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #7bbf5b88; color: #fff; z-index: 1; }
+.plan-cell:hover:not(:disabled), .plan-cell:focus-visible { background: #a5e07fcc; outline: none; }
+.plan-cell.deposit { background: #c9b36bbb; }
+.plan-cell.deposit-grain { background: #e0c354cc; }
+.plan-cell.deposit-iron { background: #8b94a8cc; }
+.plan-cell.deposit-stone { background: #b7b0a2cc; }
+.plan-cell.deposit-gold { background: #f0c24acc; }
+.plan-cell.dead { background: #2a3a4acc; cursor: not-allowed; }
+.plan-cell.built, .plan-cell.reserved { background: #5a4a3acc; clip-path: none; width: 8.6%; height: auto; aspect-ratio: 1; border-radius: 6px; z-index: 2; }
+.plan-cell.built img { width: 100%; height: 100%; object-fit: contain; }
+.plan-cell.picked { background: #ffe27acc; box-shadow: 0 0 0 2px #fff8; }
+.plan-cell-mark { font-size: 0.62rem; font-weight: 700; text-shadow: 0 1px 1px #0008; }
+@media (max-width: 640px) { .city-plan { min-height: 300px; } .city-plan-citadel img { width: 80px; } }

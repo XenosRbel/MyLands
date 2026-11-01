@@ -4,6 +4,7 @@ import type { BuildingView, Job } from "../api/types";
 import { useGame } from "../game/context";
 import { describeModifier, gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs, Timer, fmt } from "../ui/kit";
+import { CityPlan } from "./CityPlan";
 
 const catIcon: Record<string, string> = { core: "castle", economy: "wheat", storage: "bag", military: "sword", science: "book", special: "star" };
 
@@ -164,7 +165,7 @@ export function CityScreen() {
       <div className="city-game-layout">
         <div className="city-game-stage">
           <div className="city-game-stage-title"><Icon name="castle" size={18} /> {city.city.name}<span className="city-game-stage-coordinates">{city.city.x}:{city.city.y}</span><button type="button" className="btn small city-build-toggle" aria-expanded={showCatalogue} onClick={() => setShowCatalogue(!showCatalogue)}><Icon name="bag" size={16}/>{t("build")}</button></div>
-          <CityScene onOpen={setOpen} />
+          {city.plan?.length ? <CityPlan onOpen={setOpen} /> : <CityScene onOpen={setOpen} />}
           <section className={"city-game-buildings" + (showCatalogue ? " expanded" : "")} aria-label={t("build")}>
             <div className="city-game-section-title"><Icon name="bag" size={18} /> {t("build")} <span className="small muted">{filtered.length}</span><button type="button" className="city-catalogue-close" aria-label={t("close")} onClick={() => setShowCatalogue(false)}><Icon name="close" size={18}/></button></div>
             <div className="city-game-categories" role="group" aria-label={t("build")}>

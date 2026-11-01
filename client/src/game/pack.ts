@@ -118,12 +118,32 @@ export function gateArtPath(pack: Pack, race: string, state: GateState): string 
   return state === "open" || state === "closing" ? art.open : art.closed;
 }
 
+/** A pack may omit techs, units, heroes, neutrals and quests (mylands) or the server may send null for them. */
+function withDefaults(pack: Pack): Pack {
+  return {
+    ...pack,
+    techs: pack.techs ?? [],
+    units: pack.units ?? [],
+    neutrals: pack.neutrals ?? [],
+    quests: pack.quests ?? [],
+    terrains: pack.terrains ?? [],
+    heroes: {
+      classes: pack.heroes?.classes ?? [],
+      skills: pack.heroes?.skills ?? [],
+      items: pack.heroes?.items ?? [],
+      slots: pack.heroes?.slots ?? [],
+      maxLevel: pack.heroes?.maxLevel ?? 0,
+    },
+  };
+}
+
 export class PackIndex {
   readonly pack: Pack;
   readonly locale: string;
   private byId = new Map<string, Named & Record<string, any>>();
 
-  constructor(pack: Pack, locale: string) {
+  constructor(rawPack: Pack, locale: string) {
+    const pack = withDefaults(rawPack);
     this.pack = pack;
     this.locale = pack.locales.includes(locale) ? locale : pack.defaultLocale;
     const all: (Named & Record<string, any>)[] = [

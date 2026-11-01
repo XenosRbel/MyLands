@@ -1,12 +1,16 @@
 package game_test
 
 import (
+	"encoding/json"
+	"os"
 	"sync"
 	"testing"
 	"time"
 
 	"realmforge/server/internal/game"
 	"realmforge/server/internal/pack"
+	"realmforge/server/internal/platform"
+	"realmforge/server/internal/testutil"
 )
 
 // levelLayout puts every field on level 3 (cells 28..33) so the tests are deterministic.
@@ -363,5 +367,49 @@ func TestResearchOfDeletedCityStillApplies(t *testing.T) {
 	e.s.DB.QueryRow(ctx, `SELECT coalesce((techs->>'axes')::int, 0) FROM players WHERE id=$1`, a.pid).Scan(&lvl)
 	if lvl < 1 {
 		t.Fatalf("axes level %d, want at least 1", lvl)
+	}
+}
+
+// A pack without units and techs (mylands) must still give arrays, never null: clients call .slice() on them.
+func TestCityViewArraysAreNeverNull(t *testing.T) {
+	raw, err := os.ReadFile("../pack/testdata/minimal.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["units"], m["techs"], m["neutrals"], m["quests"] = []any{}, []any{}, []any{}, []any{}
+	m["params"].(map[string]any)["settlerUnit"] = ""
+	for _, b := range m["buildings"].([]any) { // buildings must not require a tech or unit that no longer exists
+		delete(b.(map[string]any), "requires")
+	}
+	b, _ := json.Marshal(m)
+	p, err := pack.Parse(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := testutil.DB(t, "game")
+	clk := platform.NewFakeClock(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
+	s := game.New(db, clk, testutil.Logger())
+	wid, err := s.CreateWorld(ctx, "test", "Test", p, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &env{t: t, s: s, clk: clk, world: wid, p: p}
+	v := e.view(e.player("nonull"))
+	out, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var generic map[string]any
+	if err := json.Unmarshal(out, &generic); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"buildings", "techs", "units", "foreignTroops"} {
+		if generic[key] == nil {
+			t.Errorf("%q is null in the city view", key)
+		}
 	}
 }

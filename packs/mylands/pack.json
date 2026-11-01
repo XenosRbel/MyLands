@@ -1432,6 +1432,17 @@
    "score": 0
   }
  ],
+ "start": {
+  "resources": {
+   "gold": 2000,
+   "wood": 1900,
+   "stone": 900
+  },
+  "buildings": {
+   "city_hall": 1
+  },
+  "population": 310
+ },
  "terrains": [
   {
    "id": "mountains",

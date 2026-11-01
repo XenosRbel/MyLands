@@ -211,6 +211,18 @@ const en = {
   abandon: "Abandon",
   garrison: "Garrison",
   foreignTroops: "Allied troops in city",
+  cityPlan: "City plan",
+  pickCell: "Choose a free cell to build on",
+  buildHere: "Build here",
+  cellFree: "Free cell",
+  cellDeposit: "Deposit",
+  cellDead: "Dead cell",
+  cellBuilt: "Building",
+  cellReserved: "Under construction",
+  cellTerraform: "Terraforming",
+  noBuildingForCell: "No building fits this cell now",
+  blockedPremium: "Not enough pearls",
+  blockedCrystals: "Crystals needed",
 };
 export type UIKey = keyof typeof en;
 
@@ -256,6 +268,18 @@ const ru: Record<UIKey, string> = {
   unequip: "Снять", inventory: "Инвентарь", skillPoints: "Очки навыков", wounded: "Ранен до", heroLimit: "Герои",
   territories: "Территории", collect: "Собрать", abandon: "Покинуть", garrison: "Гарнизон",
   foreignTroops: "Союзные войска в городе",
+  cityPlan: "План города",
+  pickCell: "Выберите свободную ячейку для постройки",
+  buildHere: "Построить здесь",
+  cellFree: "Свободная ячейка",
+  cellDeposit: "Залежь",
+  cellDead: "Мёртвая ячейка",
+  cellBuilt: "Здание",
+  cellReserved: "Идёт стройка",
+  cellTerraform: "Терраформирование",
+  noBuildingForCell: "Сейчас на эту ячейку ничего не подходит",
+  blockedPremium: "Не хватает ЧЖ",
+  blockedCrystals: "Нужны кристаллы",
 };
 
 const tables: Record<string, Record<UIKey, string>> = { en, ru };

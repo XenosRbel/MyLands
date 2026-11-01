@@ -73,6 +73,7 @@ export interface NextStep {
   unmet: Requirement[];
   affordable: boolean;
   blocked?: string;
+  crystals?: Amounts;
 }
 export interface BuildingView {
   id: string;
@@ -143,6 +144,21 @@ export interface CityView {
   foreignTroops: StationedGroup[];
   modifiers: Record<string, number>;
   gate?: { state: "closed" | "opening" | "open" | "closing"; changesAt?: string };
+  /** City level, field limit and cell counts (R-CITY-5). Absent in packs without cell rules. */
+  level?: number;
+  fieldLevel?: number;
+  cells?: number;
+  maxCells?: number;
+  /** Every cell of the city plan (R-CITY-9, R-CITY-10). The citadel stands outside the cells. */
+  plan?: CellView[];
+}
+export interface CellView {
+  index: number;
+  kind: "plain" | "deposit" | "dead";
+  deposit?: string;
+  building?: string;
+  reserved?: string;
+  terraformUntil?: string;
 }
 export interface Mission {
   id: number;

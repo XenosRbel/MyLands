@@ -1248,3 +1248,8 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - `SendMission` refuses `attack` and `settle` from a city whose own gate is not open or closing with `gate_closed`. Scout, transport, reinforce and occupy need no open gate.
 - An attack that reaches a city whose gate is closed does not fight: the mission turns back with outcome `gate_closed`.
 - `packs/mylands` sets `protects` true.
+
+### R-CITY-8 — The citadel stands outside the cells (ML-M01, CW-01, PROPOSED P-057)
+- The building named by `params.cityLayout.levelBuilding` (the central building) takes no cell. `checkFreeCell` does not count it and its build order needs no free cell.
+- `city_buildings` has no row for it. `syncCityBuildings` removes a row that exists from before this rule and frees the cell.
+- The cells of a city are for every other building. A pack without `levelBuilding` keeps the old behaviour.

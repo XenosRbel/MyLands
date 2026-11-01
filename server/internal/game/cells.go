@@ -38,15 +38,21 @@ func (c *pctx) cellCount(ci *City) (int, error) {
 	return max(n, have), nil // expanded cells exist as rows
 }
 
+// isCitadel tells whether a building is the central building. It stands outside the cells (CW-01, P-057).
+func (c *pctx) isCitadel(id string) bool {
+	l := c.p.Params.CityLayout
+	return l != nil && l.LevelBuilding != "" && l.LevelBuilding == id
+}
+
 // checkFreeCell rejects a new building type when every cell is used (one building per cell).
 func (c *pctx) checkFreeCell(ci *City, id string, jobs []Job) error {
 	cells, err := c.cellCount(ci)
-	if err != nil || cells < 0 || ci.Buildings[id] > 0 {
+	if err != nil || cells < 0 || ci.Buildings[id] > 0 || c.isCitadel(id) {
 		return err
 	}
 	used := map[string]bool{}
 	for b, l := range ci.Buildings {
-		if l > 0 {
+		if l > 0 && !c.isCitadel(b) {
 			used[b] = true
 		}
 	}
@@ -97,9 +103,18 @@ func (c *pctx) syncCityBuildings(ci *City) error {
 			return err
 		}
 	}
+	if l := c.p.Params.CityLayout; l != nil && l.LevelBuilding != "" {
+		if r, ok := have[l.LevelBuilding]; ok { // a mirror row of the citadel from before P-057 frees its cell
+			if _, err := c.tx.Exec(c.ctx, `DELETE FROM city_buildings WHERE city_id=$1 AND building_id=$2`, ci.ID, l.LevelBuilding); err != nil {
+				return err
+			}
+			delete(occupied, r.cell)
+			delete(have, l.LevelBuilding)
+		}
+	}
 	for _, id := range sortedBuildingIDs(ci.Buildings) {
 		lvl := ci.Buildings[id]
-		if lvl < 1 || lvl > maxStoredLevel || !reBuildingID.MatchString(id) {
+		if lvl < 1 || lvl > maxStoredLevel || !reBuildingID.MatchString(id) || c.isCitadel(id) {
 			continue
 		}
 		if r, ok := have[id]; ok {

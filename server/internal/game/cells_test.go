@@ -47,6 +47,9 @@ func (e *env) assertCityMirror(cityID int64, wantCells int) {
 	if err := e.s.DB.QueryRow(ctx, `SELECT buildings FROM cities WHERE id=$1`, cityID).Scan(&legacy); err != nil {
 		e.t.Fatal(err)
 	}
+	if l := e.p.Params.CityLayout; l != nil && l.LevelBuilding != "" {
+		delete(legacy, l.LevelBuilding) // the citadel takes no cell and has no mirror row (P-057)
+	}
 	rows, err := e.s.DB.Query(ctx, `SELECT building_id, level FROM city_buildings WHERE city_id=$1`, cityID)
 	if err != nil {
 		e.t.Fatal(err)
@@ -182,5 +185,42 @@ func TestSettledCityGetsStartCellsAndCityLimit(t *testing.T) {
 	})
 	if code(err) != "city_limit" {
 		t.Fatalf("want city_limit, got %v", err)
+	}
+}
+
+// CW-01, P-057: the citadel (levelBuilding) stands outside the cells.
+func TestCitadelTakesNoCell(t *testing.T) {
+	l := pack.CityLayout{StartCells: 3, CapitalCells: 3, MaxByLevel: []int{3}, ExtraCities: 1, LevelBuilding: "hall"}
+	e := newLayoutEnv(t, l)
+	a := e.player("cit")
+	e.setBuildings(a, map[string]int{"hall": 2})
+	e.give(a, pack.Amounts{"wood": 100000})
+	// without the exemption the hall, lumber and farm fill the 3 cells and barracks is refused (see TestBuildRejectedWhenNoFreeCell)
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return c.Build(ci, "barracks") })
+	e.clk.Advance(time.Hour)
+	e.processAll()
+	e.assertCityMirror(a.city, 3)
+	if n := e.count(`SELECT count(*) FROM city_buildings WHERE city_id=$1 AND building_id='hall'`, a.city); n != 0 {
+		t.Fatalf("the citadel must have no cell row, got %d", n)
+	}
+	if n := e.count(`SELECT count(*) FROM city_buildings WHERE city_id=$1`, a.city); n != 3 {
+		t.Fatalf("%d non-citadel buildings on 3 cells, want 3", n)
+	}
+}
+
+// A mirror row of the citadel that exists from before the change is removed lazily.
+func TestStaleCitadelMirrorRowIsRemoved(t *testing.T) {
+	l := pack.CityLayout{StartCells: 5, CapitalCells: 5, MaxByLevel: []int{5}, ExtraCities: 1, LevelBuilding: "hall"}
+	e := newLayoutEnv(t, l)
+	a := e.player("stale")
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return nil, nil })
+	e.exec(`INSERT INTO city_buildings(city_id, cell_id, building_id, level)
+		SELECT $1, k.id, 'hall', 1 FROM city_cells k WHERE k.city_id=$1 AND NOT EXISTS (SELECT 1 FROM city_buildings b WHERE b.cell_id=k.id) ORDER BY k.cell_index LIMIT 1`, a.city)
+	if e.count(`SELECT count(*) FROM city_buildings WHERE city_id=$1 AND building_id='hall'`, a.city) != 1 {
+		t.Fatal("setup: the stale row must exist")
+	}
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return nil, nil })
+	if n := e.count(`SELECT count(*) FROM city_buildings WHERE city_id=$1 AND building_id='hall'`, a.city); n != 0 {
+		t.Fatalf("the stale citadel row must be removed, got %d", n)
 	}
 }

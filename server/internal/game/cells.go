@@ -14,13 +14,23 @@ var reBuildingID = regexp.MustCompile(`^[a-z][a-z0-9_.]{0,63}$`)
 
 const maxStoredLevel = 9 // city_buildings.level CHECK; higher levels are not mirrored (as in migration 0004)
 
+// cityCells is the cell count the rules give a city without reading the database.
+// A pack without levelBuilding keeps the founding count (22 for a city, 51 for the capital).
+func (c *pctx) cityCells(ci *City) int {
+	l := c.p.Params.CityLayout
+	if ci.IsCapital || l.LevelBuilding == "" {
+		return rules.CellsOnFounding(l, ci.IsCapital)
+	}
+	return rules.CityCells(l, rules.CityLevel(l, ci.Buildings), ci.FieldCells, ci.ScienceCells)
+}
+
 // cellCount returns the number of cells of a city, or -1 when the pack sets no cell rules.
 func (c *pctx) cellCount(ci *City) (int, error) {
 	l := c.p.Params.CityLayout
 	if l == nil {
 		return -1, nil
 	}
-	n := rules.CellsOnFounding(l, ci.IsCapital)
+	n := c.cityCells(ci)
 	var have int
 	if err := c.tx.QueryRow(c.ctx, `SELECT count(*) FROM city_cells WHERE city_id=$1`, ci.ID).Scan(&have); err != nil {
 		return 0, err

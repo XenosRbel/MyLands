@@ -1020,7 +1020,11 @@ Progress is retroactive: stats from before unlocking count.
 - Cell expansion adds one cell up to the last `maxByLevel` value. The science unlock is a boolean input; its level is UNKNOWN.
 - The city limit is `1 + extraCities` when `cityCapBuilding` is empty. Otherwise the smaller value applies.
 - A city cannot be captured. The capital cannot be deleted. A deleted city sends all troops on an escape mission.
-- Not wired: city level, expansion command, city deletion command and the escape mission.
+- A city copies `field_level` and `field_cells` from its map field when it is founded (`rules.FieldAt`, PROPOSED P-006, P-009). The capital and cities that existed before migration 0013 have level 5 and 43 cells (P-020).
+- The city level is the level of `params.cityLayout.levelBuilding` (P-005). Cells of a non-capital city are `min(43, min(maxByLevel[level], field_cells) + science_cells)` (P-007). Level 0 gives `startCells` (P-025).
+- `Build` refuses the level building above `field_level` with `city_level_limit` (P-008). The capital has no such limit.
+- The city view returns `level`, `fieldLevel`, `cells` and `maxCells`.
+- Not wired: expansion command, city deletion command and the escape mission.
 
 ### R-CITY-6 — Cell mirror
 - `save()` writes `city_cells` and `city_buildings` in the same transaction as `cities.buildings`.

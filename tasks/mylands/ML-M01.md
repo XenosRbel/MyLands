@@ -46,3 +46,5 @@
 - Пак: поля `levelBuilding`, `fieldLevelWeights`, `expandCost`, ресурс `science`; валидатор и шесть отрицательных тестов; значения в `scripts/gen_mylands_pack.py`.
 - Проверки: `go vet ./...`, `go test -race ./...` с PostgreSQL, `make packs`, `check_mylands_spec.py`. `make e2e` и `npm run typecheck` не запускались.
 - Не сделано: шаги 4–8 (движок, миграция 0013, защита прибытия, расширение и удаление города).
+
+- Шаг 4 выполнен 2026-11-01: миграция `0013_city_fields.sql` (`field_level`, `field_cells`, `science_cells`), загрузка и сохранение в `settle.go`, формула ячеек в `cells.go`, поле при основании города в `missions.go`, предел `city_level_limit` в `city.go`, поля `level`, `fieldLevel`, `cells`, `maxCells` в `CityView`. Тесты: `city_level_test.go`, `migrations/city_fields_test.go`. `go test -race ./...` с PostgreSQL проходит. Мутация формулы ячеек ловится тестами. `make e2e` и клиентская проверка не запускались.

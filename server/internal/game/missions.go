@@ -1186,8 +1186,16 @@ func (c *pctx) settle(m *Mission, t *tileInfo, outbound time.Duration) error {
 	for u, n := range m.Units {
 		ci.Units[u] = n
 	}
-	err := c.tx.QueryRow(c.ctx, `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at, buildings, units)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, created_at`, c.pl.WorldID, c.pl.ID, ci.Name, ci.X, ci.Y, ci.Res, ci.Pop, c.now, ci.Buildings, ci.Units).
+	ci.FieldLevel, ci.FieldCells = 5, 43 // a pack without cell rules keeps the column defaults
+	if l := c.p.Params.CityLayout; l != nil {
+		var seed int64
+		if err := c.tx.QueryRow(c.ctx, `SELECT seed FROM worlds WHERE id=$1`, c.pl.WorldID).Scan(&seed); err != nil {
+			return err
+		}
+		ci.FieldLevel, ci.FieldCells = rules.FieldAt(l, seed, ci.X, ci.Y)
+	}
+	err := c.tx.QueryRow(c.ctx, `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at, buildings, units, field_level, field_cells)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, created_at`, c.pl.WorldID, c.pl.ID, ci.Name, ci.X, ci.Y, ci.Res, ci.Pop, c.now, ci.Buildings, ci.Units, ci.FieldLevel, ci.FieldCells).
 		Scan(&ci.ID, &ci.CreatedAt)
 	if err != nil {
 		if isUnique(err) {

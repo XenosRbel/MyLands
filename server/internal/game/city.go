@@ -67,6 +67,10 @@ type CityView struct {
 	Foreign    []StationedGroup   `json:"foreignTroops"`
 	Mods       map[string]float64 `json:"modifiers"`
 	Gate       *GateView          `json:"gate,omitempty"`
+	Level      int                `json:"level"`      // city level (central building), 0 without layout
+	FieldLevel int                `json:"fieldLevel"` // highest level the field allows
+	Cells      int                `json:"cells"`      // open building cells, 0 without layout
+	MaxCells   int                `json:"maxCells"`   // cell maximum after science expansion
 }
 
 type GateView struct {
@@ -243,6 +247,13 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 		Queues: map[string][]Job{}, Away: map[string]int64{}, Mods: c.cityMods(ci).Snapshot()}
 	if c.p.Params.Gate != nil {
 		v.Gate = gateView(ci)
+	}
+	if l := c.p.Params.CityLayout; l != nil {
+		cells, err := c.cellCount(ci)
+		if err != nil {
+			return nil, err
+		}
+		v.Level, v.FieldLevel, v.Cells, v.MaxCells = rules.CityLevel(l, ci.Buildings), ci.FieldLevel, cells, max(rules.MaxExpandedCells(l), cells)
 	}
 	for _, k := range []string{"build", "research", "train"} {
 		j, err := c.openJobs(ci.ID, k)
@@ -423,6 +434,11 @@ func (c *pctx) Build(ci *City, buildingID string) (*Job, error) {
 	n := c.buildStep(ci, b, jobs)
 	if n == nil {
 		return nil, rule("max_level", "building is at maximum level")
+	}
+	if l := c.p.Params.CityLayout; l != nil && !ci.IsCapital && l.LevelBuilding == b.ID {
+		if rules.CheckCityLevelUpgrade(n.Level, ci.FieldLevel) != nil {
+			return nil, rule("city_level_limit", "the field of this city allows level %d at most", ci.FieldLevel)
+		}
 	}
 	if err := c.checkFreeCell(ci, b.ID, jobs); err != nil {
 		return nil, err

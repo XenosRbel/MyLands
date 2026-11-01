@@ -47,6 +47,9 @@ type City struct {
 	CreatedAt     time.Time          `json:"createdAt"`
 	GateState     string             `json:"-"`
 	GateChangesAt *time.Time         `json:"-"`
+	FieldLevel    int                `json:"-"` // highest city level of the map field (ML-M01, P-006)
+	FieldCells    int                `json:"-"` // cell limit of the map field
+	ScienceCells  int                `json:"-"` // cells bought with science (P-007)
 	away          float64            // upkeep of units away (cached)
 }
 
@@ -100,12 +103,12 @@ func scanPlayer(row pgx.Row) (*Player, error) {
 	return p, err
 }
 
-const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at`
+const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at, field_level, field_cells, science_cells`
 
 func scanCity(row pgx.Row) (*City, error) {
 	c := &City{}
 	err := row.Scan(&c.ID, &c.PlayerID, &c.Name, &c.X, &c.Y, &c.IsCapital, &c.Res, &c.Pop, &c.UpdatedAt,
-		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt)
+		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt, &c.FieldLevel, &c.FieldCells, &c.ScienceCells)
 	if c.Res == nil {
 		c.Res = map[string]int64{}
 	}
@@ -409,8 +412,8 @@ func (c *pctx) save() error {
 				delete(ci.Units, k)
 			}
 		}
-		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8, gate_state=$9, gate_changes_at=$10 WHERE id=$1`,
-			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name, ci.GateState, ci.GateChangesAt); err != nil {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8, gate_state=$9, gate_changes_at=$10, science_cells=$11 WHERE id=$1`,
+			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name, ci.GateState, ci.GateChangesAt, ci.ScienceCells); err != nil {
 			return err
 		}
 		if err := c.syncCityBuildings(ci); err != nil {

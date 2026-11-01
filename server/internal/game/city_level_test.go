@@ -1,6 +1,7 @@
 package game_test
 
 import (
+	"sync"
 	"testing"
 
 	"realmforge/server/internal/game"
@@ -100,4 +101,103 @@ func TestCityViewExposesLevelAndCells(t *testing.T) {
 	if vc.Cells != 51 {
 		t.Fatalf("capital cells %d", vc.Cells)
 	}
+}
+
+func (e *env) goldOf(p player) int64 {
+	e.t.Helper()
+	return e.view(p).Resources["gold"]
+}
+
+func expand(e *env, p player) (any, error) {
+	return e.city(p, func(c game.PCtx, ci *game.City) (any, error) { return c.ExpandCity(ci) })
+}
+
+// ML-M01 P-010..P-013: one expansion adds one cell and pays the cost from the pool of all cities.
+func TestExpandCityAddsCellAndPaysFromPool(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout()) // expandCost: 100 gold stands in for science
+	a := e.player("exp")
+	second := foundSecondCity(t, e, a)
+	e.setBuildings(second, map[string]int{"hall": 1})
+	e.give(second, pack.Amounts{"gold": 60})
+	e.give(a, pack.Amounts{"gold": 80})
+	out, err := expand(e, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v := out.(*game.CityView); v.Cells != 23 {
+		t.Fatalf("cells after expansion %d", v.Cells)
+	}
+	e.assertCityMirror(second.city, 23)
+	if g := e.goldOf(second); g != 0 {
+		t.Fatalf("the issuing city pays first: %d gold left", g)
+	}
+	if g := e.goldOf(a); g != 40 {
+		t.Fatalf("the capital pays the rest: %d gold left, want 40", g)
+	}
+	var science int
+	e.s.DB.QueryRow(ctx, `SELECT science_cells FROM cities WHERE id=$1`, second.city).Scan(&science)
+	if science != 1 {
+		t.Fatalf("science_cells %d", science)
+	}
+}
+
+func TestExpandCityRejections(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("rej")
+	second := foundSecondCity(t, e, a)
+	e.give(second, pack.Amounts{"gold": 30})
+	e.give(a, pack.Amounts{"gold": 40})
+	if _, err := expand(e, second); code(err) != "insufficient_resources" {
+		t.Fatalf("pool of 70 for a cost of 100: %v", err)
+	}
+	if g := e.goldOf(second) + e.goldOf(a); g != 70 {
+		t.Fatalf("a refused expansion must not spend: %d gold left", g)
+	}
+	if _, err := expand(e, a); code(err) != "cells_at_maximum" {
+		t.Fatalf("the capital is not expandable: %v", err)
+	}
+	e.give(second, pack.Amounts{"gold": 1000})
+	e.exec(`UPDATE cities SET science_cells=21 WHERE id=$1`, second.city) // 22 + 21 reaches the 43 maximum
+	if _, err := expand(e, second); code(err) != "cells_at_maximum" {
+		t.Fatalf("at 43 cells: %v", err)
+	}
+	plain := newEnv(t) // a pack without cell rules
+	b := plain.player("plain")
+	if _, err := expand(plain, b); code(err) != "expansion_not_available" {
+		t.Fatalf("pack without layout: %v", err)
+	}
+}
+
+// ML-M01 race: several expansions at the last cell buy exactly one cell.
+func TestConcurrentExpandAtLastCell(t *testing.T) {
+	e := newLayoutEnv(t, levelLayout())
+	a := e.player("race")
+	second := foundSecondCity(t, e, a)
+	e.give(second, pack.Amounts{"gold": 100000})
+	e.exec(`UPDATE cities SET science_cells=20 WHERE id=$1`, second.city) // 42 cells: one more reaches 43
+	e.setBuildings(second, map[string]int{"hall": 1})
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	okCount := 0
+	for i := 0; i < 6; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := expand(e, second)
+			mu.Lock()
+			defer mu.Unlock()
+			switch code(err) {
+			case "":
+				okCount++
+			case "cells_at_maximum":
+			default:
+				t.Errorf("unexpected: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if okCount != 1 {
+		t.Fatalf("%d expansions succeeded, want 1", okCount)
+	}
+	e.assertCityMirror(second.city, 43)
 }

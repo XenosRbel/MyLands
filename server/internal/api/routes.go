@@ -402,6 +402,9 @@ func (s *Server) routes() {
 	}) (any, error) {
 		return c.SetGate(ci, req.Open)
 	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/cells/expand", func(c game.PCtx, ci *game.City, req struct{}) (any, error) {
+		return c.ExpandCity(ci)
+	})
 	cityCmd(s, "POST /api/v1/cities/{cid}/missions", func(c game.PCtx, ci *game.City, req game.MissionRequest) (any, error) {
 		return c.SendMission(ci, req)
 	})

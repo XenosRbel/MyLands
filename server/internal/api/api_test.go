@@ -276,6 +276,33 @@ func TestGateCommandIsIdempotentStrictAndOwned(t *testing.T) {
 	}
 }
 
+func TestExpandCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // a pack without cityLayout: expansion is not available
+	owner, _ := h.register("expand_api_owner")
+	intruder, _ := h.register("expand_api_intruder")
+	city := h.join(owner, "Expand Owner", "human")
+	h.join(intruder, "Expand Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/cells/expand", city)
+
+	if r := h.do("POST", path, owner, map[string]any{}, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, map[string]any{}, "expand-0001")
+	if first.Status != 422 || errCode(first) != "expansion_not_available" {
+		t.Fatalf("expand: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, map[string]any{}, "expand-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, intruder, map[string]any{}, "expand-0002"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"extra": 1}, "expand-0003"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+}
+
 // TestEndToEnd drives a complete session through HTTP using the original
 // Ashen Crowns pack and verifies resulting database state.
 func TestEndToEnd(t *testing.T) {

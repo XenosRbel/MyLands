@@ -1024,7 +1024,9 @@ Progress is retroactive: stats from before unlocking count.
 - The city level is the level of `params.cityLayout.levelBuilding` (P-005). Cells of a non-capital city are `min(43, min(maxByLevel[level], field_cells) + science_cells)` (P-007). Level 0 gives `startCells` (P-025).
 - `Build` refuses the level building above `field_level` with `city_level_limit` (P-008). The capital has no such limit.
 - The city view returns `level`, `fieldLevel`, `cells` and `maxCells`.
-- Not wired: expansion command, city deletion command and the escape mission.
+- `POST /api/v1/cities/{cid}/cells/expand` buys one cell for a non-capital city (`ExpandCity`). The cost is `params.cityLayout.expandCost`, paid from all cities of the player: the issuing city first, then the others by ID (P-012). The unlock is always true until ML-D05 (P-013).
+- Refusals: `expansion_not_available` (pack without cell rules), `cells_at_maximum` (capital or 43 cells), `insufficient_resources` (nothing is spent).
+- Not wired: city deletion command and the escape mission.
 
 ### R-CITY-6 — Cell mirror
 - `save()` writes `city_cells` and `city_buildings` in the same transaction as `cities.buildings`.

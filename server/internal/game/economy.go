@@ -468,6 +468,20 @@ func (c *pctx) Abandon(x, y int) error {
 	if t.Owner == nil || *t.Owner != c.pl.ID {
 		return rule("not_owner", "you do not own this territory")
 	}
+	isEstate, err := c.isEstateTile(x, y)
+	if err != nil {
+		return err
+	}
+	if isEstate { // missions of the owner that are still on their way block the abandon (P-054)
+		var n int
+		if err := c.tx.QueryRow(c.ctx, `SELECT count(*) FROM missions WHERE player_id=$1 AND status='outbound' AND target_x=$2 AND target_y=$3 AND world_id=$4`,
+			c.pl.ID, x, y, c.pl.WorldID).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return rule("estate_has_missions", "your missions are still on their way to this estate")
+		}
+	}
 	if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET owner_player_id=NULL, owner_since=NULL, yield_collected_at=NULL WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, x, y); err != nil {
 		return err
 	}
@@ -479,10 +493,16 @@ func (c *pctx) Abandon(x, y int) error {
 		return err
 	}
 	for _, m := range st {
-		if m.PlayerID == c.pl.ID {
-			if err := c.sendBack(m, m.ArriveAt.Sub(m.DepartAt)); err != nil {
-				return err
-			}
+		if m.PlayerID != c.pl.ID {
+			continue
+		}
+		if isEstate { // the garrison escapes and cannot be recalled (P-046)
+			err = c.escapeHome(m, x, y, "abandoned")
+		} else {
+			err = c.sendBack(m, m.ArriveAt.Sub(m.DepartAt))
+		}
+		if err != nil {
+			return err
 		}
 	}
 	return nil

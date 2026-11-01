@@ -36,6 +36,13 @@ func (c *pctx) estateAt(x, y int, forUpdate bool) (*estateRow, error) {
 	return e, err
 }
 
+// isEstateTile tells whether a live (not yet ended) estate stands on the tile, even one past its time.
+func (c *pctx) isEstateTile(x, y int) (bool, error) {
+	var ok bool
+	err := c.tx.QueryRow(c.ctx, `SELECT EXISTS(SELECT 1 FROM estates WHERE world_id=$1 AND x=$2 AND y=$3 AND status='active')`, c.pl.WorldID, x, y).Scan(&ok)
+	return ok, err
+}
+
 // openTenure starts an ownership period and schedules the owner expiry event. The period id is the event ref.
 func (c *pctx) openTenure(est *estateRow, playerID int64) error {
 	var id int64

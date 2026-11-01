@@ -1222,4 +1222,5 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - On capture the old tenure ends with the reason `captured`, a new tenure opens for the attacker with an `estate_expire` event, and every estate building loses `captureDamageLevels` levels. A building that would drop below 1 vanishes, except a start building of the estate type, which stays at level 1. The old owner expiry event stays and does nothing.
 - Defeated garrisons of an estate leave through `escapeHome` (outcome `defeated`): no bonuses, combat minimum, not recallable. The home position is read from the database, because the garrison belongs to another player.
 - A city is never captured: the attack plunders only (`TestCityCannotBeCaptured`).
-- Not wired: escape on abandon, stock and collect, renewal, building commands, tunnel, visibility.
+- Abandon of an estate (PROPOSED P-046, P-054): refused with `estate_has_missions` while the owner has `outbound` missions targeting the tile. Otherwise the tile is freed, the tenure ends with the reason `abandoned` and the own garrison leaves through `escapeHome` (outcome `abandoned`, not recallable). The estate stays live and can be taken again until it expires. Abandon of a plain territory keeps the old `sendBack`.
+- Not wired: stock and collect, renewal, building commands, tunnel, visibility.

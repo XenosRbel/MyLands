@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -44,7 +45,7 @@ func (c *pctx) villageViews(ci *City, buildJobs []Job) ([]VillageView, error) {
 			out[v].Cells[i] = VillageCellView{Index: i, Deposit: dep}
 		}
 	}
-	rows, err := c.tx.Query(c.ctx, `SELECT village, cell, building_id, level, durability FROM village_buildings WHERE city_id=$1`, ci.ID)
+	rows, err := c.tx.Query(c.ctx, `SELECT village, cell, building_id, level, durability, decay_since FROM village_buildings WHERE city_id=$1`, ci.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -52,8 +53,12 @@ func (c *pctx) villageViews(ci *City, buildJobs []Job) ([]VillageView, error) {
 	for rows.Next() {
 		var v, cell, level, dur int
 		var b string
-		if err := rows.Scan(&v, &cell, &b, &level, &dur); err != nil {
+		var since *time.Time
+		if err := rows.Scan(&v, &cell, &b, &level, &dur, &since); err != nil {
 			return nil, err
+		}
+		if since != nil { // the gate is shut: the stored value is the one at decay_since
+			dur = rules.Durability(dur, *since, c.now, c.worldSpeed(), vp.DecaySeconds)
 		}
 		if v < vp.Count && cell < len(vp.Cells) { // a row outside the pack (the pack shrank) stays hidden
 			out[v].Cells[cell].Building, out[v].Cells[cell].Level, out[v].Cells[cell].Durability = b, level, dur

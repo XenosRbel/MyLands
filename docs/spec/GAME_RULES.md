@@ -1291,4 +1291,8 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - Closing the gate cancels every queued village order of the city at once. The standard refund applies, pearls included (P-033). City orders stay.
 - A village building produces its table output × (100 + `yieldBonusPct`) / 100 × durability / 100. The output joins the city production before the modifiers. A village building takes no workers (P-076).
 - Village buildings produce while the gate is `open` or `closing`. They do not produce while it is `closed` or `opening`.
-- Not wired yet: durability decay and repair.
+- A shut gate wears every village building down in a straight line: 100 points in `decaySeconds` divided by the world speed (P-068). The wear runs in the states `closed` and `opening`.
+- The wear needs no timer per building. The row keeps `durability` and `decay_since`. The gate event to `closed` sets `decay_since` and plans one `village_ruin` event per building. The gate event to `open` saves the wear and clears `decay_since`.
+- The city view shows the real durability. A building at 0 percent vanishes at the planned time. The cell and its deposit stay, and the player gets a `village_ruin` notification (P-070).
+- The `village_ruin` handler is idempotent. It ignores a missing row, a deleted city and a building that does not wear. An early event plans itself again.
+- Not wired yet: repair.

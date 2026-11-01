@@ -423,16 +423,17 @@ func (c *pctx) completeGate(cityID int64) error {
 	if ci == nil {
 		return nil
 	}
+	var after func(*City) error // the wear of village buildings follows the gate (R-CITY-11)
 	switch ci.GateState {
 	case "opening":
-		ci.GateState = "open"
+		ci.GateState, after = "open", c.foldVillageDecay
 	case "closing":
-		ci.GateState = "closed"
+		ci.GateState, after = "closed", c.startVillageDecay
 	default:
 		return nil
 	}
 	ci.GateChangesAt = nil
-	return nil
+	return after(ci)
 }
 
 func stationedAtCity(c *pctx, cityID int64) ([]StationedGroup, error) {

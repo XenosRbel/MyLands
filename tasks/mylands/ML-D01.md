@@ -13,7 +13,8 @@
 - **Обязательные тесты**:
   - Юнит-тесты pack.Validate.
   - make packs.
-- **Результат**: Выполнена (2026-11-01), с оговорками ниже. Схема базы и схема Game Pack готовы.
+- **Результат**: Готово
+- **Пояснение**: (2026-11-01), с оговорками ниже. Схема базы и схема Game Pack готовы.
   - База: `docs/modernization/DB_DESIGN.md`, `server/migrations/0002_mylands_foundations.sql`, `server/migrations/migrations_test.go`.
   - Пак: `server/internal/pack/types_mylands.go`, `validate_mylands.go`, `mylands_test.go`. Описание: `docs/modernization/PACK_SCHEMA.md`.
   - Пример: `packs/mylands-sample/pack.json` (Fortification и Temple 1–9, переопределение по расе, профиль, услуга, геометрия).

@@ -13,5 +13,6 @@
 - **Обязательные тесты**:
   - Тест ограничений.
   - Миграция поверх данных.
-- **Результат**: Выполнена. Миграция 0004: `city_cells`, `city_buildings`, `construction_queue`, перенос из `cities.buildings` и `jobs`. Тесты: `server/migrations/city_buildings_test.go`. Код Go не переключён на новые таблицы. Верхняя граница `cell_index` по паку не проверяется базой.
+- **Результат**: Готово
+- **Пояснение**: Миграция 0004: `city_cells`, `city_buildings`, `construction_queue`, перенос из `cities.buildings` и `jobs`. Тесты: `server/migrations/city_buildings_test.go`. Код Go не переключён на новые таблицы. Верхняя граница `cell_index` по паку не проверяется базой.
 - **Ограничения**: Значения со статусом `UNKNOWN` не заменяются собственными.

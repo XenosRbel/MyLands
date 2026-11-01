@@ -664,6 +664,11 @@ def build():
                    "estates": {"siteChancePermille": 20, "captureDamageLevels": 1,
                                "defensiveBuildings": ["fortification", "tower", "magic_tower"],
                                "renewal": {"base": 200, "growth": 2, "days": 30}},
+                   # PROPOSED P-028, P-032, P-064..P-071, P-076: villages of a city (ML-M02 slice 14)
+                   "villages": {"count": 4, "cells": ["stone", "grain", "iron", "gold", "", ""],
+                                "buildings": ["alchemist", "samwill", "mine_stone", "shop", "windmill",
+                                              "mine_iron", "mine_gold", "recovery"],
+                                "yieldBonusPct": 30, "decaySeconds": 691200, "repairPct": 50},
                    "combat": combat_params(tables),
                    "gate": {"openSeconds": 300, "closeSeconds": 21600, "closeSecondsByRace": {"elementals": 7200},
                             "protects": True}},  # PROPOSED P-056: customer CW-03, source W-21

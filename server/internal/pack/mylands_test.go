@@ -46,6 +46,7 @@ func withMyLands(t *testing.T) *Pack {
 	}
 	p.Params.Estates = &EstateParams{SiteChancePermille: 20, Renewal: EstateRenewal{Base: 200, Growth: 2, Days: 30},
 		DefensiveBuildings: []string{"barracks"}, CaptureDamageLevels: 1}
+	p.Params.Villages = &VillageParams{Count: 4, Cells: []string{"gold", "", ""}, Buildings: []string{"lumber"}, YieldBonusPct: 30, DecaySeconds: 691200, RepairPct: 50}
 	p.Theme.RaceArt = map[string]map[string]map[string]string{
 		"knights": {"hall": {"t1": "buildings/knight/City_hall_t1.webp", "build": "buildings/knight/City_hall_build.webp"}, "carrier1": {"default": "units/knight/carrier1.webp"}},
 	}
@@ -126,6 +127,16 @@ func TestMyLandsErrors(t *testing.T) {
 		{"estate lifetime", func(p *Pack) { p.Estates[0].LifetimeDays = [2]int{10, 5} }, "lifetimeDays"},
 		{"estate start building", func(p *Pack) { p.Estates[0].StartBuildings["nope"] = 1 }, `unknown building "nope"`},
 		{"estate site weight", func(p *Pack) { p.Estates[0].SiteWeight = -1 }, "siteWeight"},
+		{"village count", func(p *Pack) { p.Params.Villages.Count = 0 }, "villages.count"},
+		{"village no cells", func(p *Pack) { p.Params.Villages.Cells = nil }, "villages.cells"},
+		{"village unknown deposit", func(p *Pack) { p.Params.Villages.Cells = []string{"mana"} }, `unknown deposit "mana"`},
+		{"village no buildings", func(p *Pack) { p.Params.Villages.Buildings = nil }, "villages.buildings"},
+		{"village unknown building", func(p *Pack) { p.Params.Villages.Buildings = []string{"nope"} }, `unknown building "nope"`},
+		{"village deposit missing", func(p *Pack) { p.Params.Villages.Cells = []string{"", ""} }, "has none"},
+		{"village tech", func(p *Pack) { p.Params.Villages.RequiresTech = "nope" }, `unknown tech "nope"`},
+		{"village bonus", func(p *Pack) { p.Params.Villages.YieldBonusPct = -1 }, "yieldBonusPct"},
+		{"village decay", func(p *Pack) { p.Params.Villages.DecaySeconds = 0 }, "decaySeconds"},
+		{"village repair", func(p *Pack) { p.Params.Villages.RepairPct = 0 }, "repairPct"},
 		{"estate params chance", func(p *Pack) { p.Params.Estates.SiteChancePermille = 2000 }, "siteChancePermille"},
 		{"estate params renewal", func(p *Pack) { p.Params.Estates.Renewal.Growth = 0.5 }, "renewal"},
 		{"estate params defensive", func(p *Pack) { p.Params.Estates.DefensiveBuildings = []string{"nope"} }, `unknown building "nope"`},

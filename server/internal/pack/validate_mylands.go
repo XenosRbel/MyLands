@@ -3,6 +3,7 @@ package pack
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 )
 
@@ -153,6 +154,7 @@ func (v *validator) myLands() {
 	p := v.p
 	v.cityLayout()
 	v.estates()
+	v.villages()
 	for i, c := range p.Crystals {
 		if c.Tier < 1 {
 			v.errf("crystals[%d](%s): tier must be >= 1", i, c.ID)
@@ -386,5 +388,47 @@ func (v *validator) estates() {
 				v.errf("%s: allowedBuildings: unknown building %q", w, b)
 			}
 		}
+	}
+}
+
+func (v *validator) villages() {
+	vp := v.p.Params.Villages
+	if vp == nil {
+		return
+	}
+	if vp.Count < 1 || vp.Count > 8 {
+		v.errf("params.villages.count=%d must be 1..8", vp.Count)
+	}
+	if len(vp.Cells) < 1 {
+		v.errf("params.villages.cells must not be empty")
+	}
+	for _, c := range vp.Cells {
+		if c != "" && !v.isResource(c) {
+			v.errf("params.villages.cells: unknown deposit %q", c)
+		}
+	}
+	if len(vp.Buildings) == 0 {
+		v.errf("params.villages.buildings must not be empty")
+	}
+	for _, b := range vp.Buildings {
+		if !v.is("building", b) {
+			v.errf("params.villages.buildings: unknown building %q", b)
+			continue
+		}
+		if dep := v.p.Params.CityLayout.DepositBuildings[b]; dep != "" && !slices.Contains(vp.Cells, dep) {
+			v.errf("params.villages.buildings: %q needs a %q cell, the village has none", b, dep)
+		}
+	}
+	if vp.RequiresTech != "" && !v.is("tech", vp.RequiresTech) {
+		v.errf("params.villages.requiresTech: unknown tech %q", vp.RequiresTech)
+	}
+	if vp.YieldBonusPct < 0 {
+		v.errf("params.villages.yieldBonusPct must be >= 0")
+	}
+	if vp.DecaySeconds <= 0 {
+		v.errf("params.villages.decaySeconds must be > 0")
+	}
+	if vp.RepairPct < 1 || vp.RepairPct > 100 {
+		v.errf("params.villages.repairPct=%d must be 1..100", vp.RepairPct)
 	}
 }

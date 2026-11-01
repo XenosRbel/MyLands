@@ -232,6 +232,25 @@ type EstateParams struct {
 	CaptureDamageLevels int `json:"captureDamageLevels"`
 }
 
+// VillageParams are the rules of the villages of a city (ML-M02, PROPOSED P-028, P-032, P-064..P-071).
+// A village belongs to one city until the kingdom grid exists (ML-M03).
+type VillageParams struct {
+	// Count is the number of villages per city.
+	Count int `json:"count"`
+	// Cells lists the cells of one village: a deposit resource id, or "" for a plain cell.
+	Cells []string `json:"cells"`
+	// Buildings may stand in a village. A deposit building needs a cell with its deposit (cityLayout.depositBuildings).
+	Buildings []string `json:"buildings"`
+	// RequiresTech is the science that opens village building. Empty = no check (P-066).
+	RequiresTech string `json:"requiresTech,omitempty"`
+	// YieldBonusPct is added to the production of a village building (P-032).
+	YieldBonusPct int `json:"yieldBonusPct"`
+	// DecaySeconds is the time a closed gate needs to take 100 durability points (P-068).
+	DecaySeconds int64 `json:"decaySeconds"`
+	// RepairPct is the share of the build cost and time that repairs a fully broken building (P-071).
+	RepairPct int `json:"repairPct"`
+}
+
 // BuildingLevelRow returns the level table row of a building, or nil when the pack has no table or level for it.
 func (p *Pack) BuildingLevelRow(building string, level int) *BuildingLevel {
 	for i := range p.BuildingTables {

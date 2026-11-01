@@ -272,6 +272,30 @@
     "days": 30
    }
   },
+  "villages": {
+   "count": 4,
+   "cells": [
+    "stone",
+    "grain",
+    "iron",
+    "gold",
+    "",
+    ""
+   ],
+   "buildings": [
+    "alchemist",
+    "samwill",
+    "mine_stone",
+    "shop",
+    "windmill",
+    "mine_iron",
+    "mine_gold",
+    "recovery"
+   ],
+   "yieldBonusPct": 30,
+   "decaySeconds": 691200,
+   "repairPct": 50
+  },
   "combat": {
    "maxRounds": 20,
    "defenseCap": 50,

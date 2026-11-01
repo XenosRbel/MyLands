@@ -505,3 +505,14 @@ func TestMyLandsRaceArtPointsAtRealFiles(t *testing.T) {
 		}
 	}
 }
+
+// ML-M02 slice 14: the villages block (P-028, P-064, P-065, P-068).
+func TestMyLandsVillages(t *testing.T) {
+	v := loadMyLands(t).Params.Villages
+	if v == nil || v.Count != 4 || len(v.Cells) != 6 || v.YieldBonusPct != 30 || v.DecaySeconds != 8*24*3600 || v.RepairPct != 50 {
+		t.Fatalf("villages %+v", v)
+	}
+	if v.RequiresTech != "" {
+		t.Fatalf("the science stub must stay empty until ML-D05: %q", v.RequiresTech)
+	}
+}

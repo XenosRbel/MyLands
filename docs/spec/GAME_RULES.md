@@ -1277,3 +1277,8 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The chosen cell must exist (`cell_out_of_range`), be free of a building and of another queued order (`cell_occupied`) and fit the building: a deposit building needs its deposit, any other building a plain cell, a dead cell fits none (`cell_unavailable`).
 - Without `cell` the engine picks the lowest fitting free cell. In both cases the cell is stored in `jobs.cell_index` and reserved while the job is queued. A partial unique index keeps one queued job per cell. A cancel frees it.
 - When the job completes, `syncCityBuildings` puts the building on the reserved cell. The city view marks the cell with `reserved` (the building under construction).
+
+### R-CITY-11 — Villages (ML-M02 slice 14, in progress)
+- The pack block `params.villages` sets `count`, `cells`, `buildings`, `requiresTech`, `yieldBonusPct`, `decaySeconds` and `repairPct`. A pack without the block has no villages.
+- A village belongs to one city. The engine does not read the block yet. Build, production, decay and repair come in the next slices.
+

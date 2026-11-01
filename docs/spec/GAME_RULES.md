@@ -641,6 +641,45 @@ Battles are deterministic. Identical inputs always give identical results. The r
 ### R-CMB-10 — Power indicator (UI only)
 `power = round(Σ n × (A + D) × HP / 10)`. It is not used in resolution.
 
+### R-CMB-11 — Fortification phase (opt-in, `combat_round.go`)
+- Before round 1 the defender's fortification kills `FortKills` attacker units.
+- Kills are spread over attacker groups in proportion to group size, not strength or level.
+- Mercenary groups are excluded. Fractional shares are floored (rounding is UNKNOWN; floor matches R-CMB-4).
+- `FortDefenseBonus` raises defence of the garrison only. Reinforcement slots do not receive it.
+- If no attacker unit remains, the defender wins with 0 rounds.
+- **Status:** ADAPTED (CS-04, RULES_FROM_TABS §2). Not wired into `Resolve`.
+
+### R-CMB-12 — Limits and terrain (opt-in)
+- Defence is clamped to 0..`DefenseCap` (50), or `ScrollDefenseCap` (75) when the side has the scroll.
+- Health reduction is at most 75%. Attack reduction is at most 90% and includes pursuer attack.
+- Terrain changes class attack by `TerrainAttackPct[terrain][class]`. A race on its home terrain gains `HomeLandDefense` (+25 in the source).
+- All tables come from the pack. The engine holds no race, unit or terrain names.
+
+### R-CMB-13 — Round attack distribution (opt-in)
+- Side attack = Σ(count × attack × terrain factor) + tower attack, then reduced by the attack reduction.
+- It is split over enemy groups in proportion to group unit counts.
+- Each pursuer group strikes again, with its own attack, only enemy groups of its victim class (`Pursuit` map: pursuer class to victim class).
+- Defence of the target group is applied after the split.
+- Damage above a group's remaining health is redistributed over the remaining groups in proportion to counts, until none is left.
+- Redistributed damage is not reduced by defence a second time (UNKNOWN in the source).
+- Both sides use counts from the start of the round (as R-CMB-2).
+
+### R-CMB-14 — End, retreat and limit (opt-in)
+- After each round each side is checked: it reached its limit when it has no units, or `lost × 100 ≥ RetreatPct × start`.
+- Attacker start count is taken after the fortification phase (UNKNOWN in the source).
+- If both sides reach the limit in the same round, the defender wins.
+- If only one side reaches it, the other side wins.
+- After `MaxRounds` (pack parameter, default 20) the attacker loses.
+
+### R-CMB-15 — Determinism
+- `RunCombat` uses no random numbers. Equal input gives equal output. The random attack range of the original is UNKNOWN and is not modelled.
+
+### R-CMB-16 — Post-battle resurrection (opt-in, `combat_resurrect.go`)
+- Quota of a healer group = surviving healers × capacity per healer (pack data). Healers revived in the battle do not heal.
+- A healer group revives its own owner's dead first, then allied dead.
+- Within a pass it revives one unit per dead group, left to right, cycling.
+- **Example.** 10 warriors and 100 carriers dead with quota 20 gives 10 + 10.
+
 ---
 
 ## 11. Scouting

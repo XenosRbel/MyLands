@@ -1278,7 +1278,7 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - Without `cell` the engine picks the lowest fitting free cell. In both cases the cell is stored in `jobs.cell_index` and reserved while the job is queued. A partial unique index keeps one queued job per cell. A cancel frees it.
 - When the job completes, `syncCityBuildings` puts the building on the reserved cell. The city view marks the cell with `reserved` (the building under construction).
 
-### R-CITY-11 — Villages (ML-M02 slice 14, in progress)
+### R-CITY-11 — Villages (ML-M02 slices 14 and 15)
 - The pack block `params.villages` sets `count`, `cells`, `buildings`, `requiresTech`, `yieldBonusPct`, `decaySeconds` and `repairPct`. A pack without the block has no villages.
 - A village belongs to one city. Its cells are not stored. `cells` gives the deposit of each cell, and an empty value means a plain cell.
 - `POST /api/v1/cities/{cid}/villages/build` takes `village`, `cell` and `building`. It queues the next level of the building on that cell.
@@ -1295,4 +1295,8 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The wear needs no timer per building. The row keeps `durability` and `decay_since`. The gate event to `closed` sets `decay_since` and plans one `village_ruin` event per building. The gate event to `open` saves the wear and clears `decay_since`.
 - The city view shows the real durability. A building at 0 percent vanishes at the planned time. The cell and its deposit stay, and the player gets a `village_ruin` notification (P-070).
 - The `village_ruin` handler is idempotent. It ignores a missing row, a deleted city and a building that does not wear. An early event plans itself again.
-- Not wired yet: repair.
+- `POST /api/v1/cities/{cid}/villages/repair` takes `village` and `cell`. It orders the repair of a damaged building.
+- The repair needs a building (`village_cell_empty`), durability below 100 (`repair_not_needed`) and an open gate (`gate_not_open`).
+- The price is the cost of the current level × the missing share × `repairPct` / 100, rounded up. The time follows the same rule and is at least one second.
+- A repair shares the build queue and reserves the cell (`cell_occupied`). Closing the gate cancels it with the standard refund. When it ends, durability is 100.
+- The speed-up limit of 80 percent (P-071) has nothing to limit yet, because the engine has no speed-up of jobs.

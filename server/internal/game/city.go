@@ -687,8 +687,8 @@ func (c *pctx) cancelQueuedJob(ci *City, j Job) (pack.Amounts, error) {
 func (c *pctx) completeJob(jobID int64) error {
 	var j Job
 	var status string
-	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index, village, village_cell FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
-		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex, &j.Village, &j.VillageCell)
+	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index, village, village_cell, repair FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
+		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair)
 	if err != nil {
 		return err
 	}

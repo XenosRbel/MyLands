@@ -24,6 +24,7 @@ type VillageCellView struct {
 	Durability    int    `json:"durability,omitempty"`
 	Reserved      string `json:"reserved,omitempty"` // the building under construction
 	ReservedLevel int    `json:"reservedLevel,omitempty"`
+	Repairing     bool   `json:"repairing,omitempty"` // a repair order is queued on this cell
 }
 
 // VillageView is one village of the city view.
@@ -69,6 +70,10 @@ func (c *pctx) villageViews(ci *City, buildJobs []Job) ([]VillageView, error) {
 	}
 	for _, j := range buildJobs {
 		if j.Village != nil && j.VillageCell != nil && *j.Village < vp.Count && *j.VillageCell < len(vp.Cells) {
+			if j.Repair {
+				out[*j.Village].Cells[*j.VillageCell].Repairing = true
+				continue
+			}
 			out[*j.Village].Cells[*j.VillageCell].Reserved, out[*j.Village].Cells[*j.VillageCell].ReservedLevel = j.Item, j.Level
 		}
 	}
@@ -170,6 +175,9 @@ func (c *pctx) BuildVillage(ci *City, village, cell int, buildingID string) (*Jo
 func (c *pctx) completeVillageJob(ci *City, j *Job) error {
 	if j.VillageCell == nil {
 		return fmt.Errorf("village job %d has no cell", j.ID)
+	}
+	if j.Repair {
+		return c.completeVillageRepair(ci, j)
 	}
 	if _, err := c.tx.Exec(c.ctx, `INSERT INTO village_buildings(city_id, village, cell, building_id, level) VALUES ($1,$2,$3,$4,$5)
 		ON CONFLICT (city_id, village, cell) DO UPDATE SET level = GREATEST(village_buildings.level, EXCLUDED.level)

@@ -28,7 +28,7 @@ export interface GameCtx {
   setCityId: (id: number) => void;
   city?: CityView;
   cityError?: unknown;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   screen: Screen;
   go: (s: Screen, focus?: { x: number; y: number }) => void;
   mapFocus?: { x: number; y: number };
@@ -114,8 +114,10 @@ export function GameProvider(props: {
         setCity(cv);
         setCityError(undefined);
       }
+      return true;
     } catch (e) {
       setCityError(e);
+      return false;
     }
   }, [wid, cityId, idx]);
 

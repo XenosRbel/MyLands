@@ -8,6 +8,23 @@ export interface CellInfo {
   building?: string;
   reserved?: string;
   terraformUntil?: string;
+  eligibleBuildings?: string[];
+}
+
+export interface CellArtSource {
+  terrain?: string;
+  kind?: "plain" | "deposit" | "dead";
+  deposit?: string;
+}
+
+/** Namespaced theme keys for the painted biome and the cell's ground layer. */
+export function cellArtKeys(terrainOrCell: string | CellArtSource, cellArg?: CellArtSource): { terrain: string; surface: string } {
+  const cell = typeof terrainOrCell === "string" ? (cellArg ?? {}) : terrainOrCell;
+  const terrain = typeof terrainOrCell === "string" ? terrainOrCell : terrainOrCell.terrain;
+  return {
+    terrain: terrain ? `cell_terrain_${terrain}` : "cell_terrain_default",
+    surface: cell.kind === "dead" ? "cell_dead" : cell.kind === "deposit" && cell.deposit ? `cell_deposit_${cell.deposit}` : "cell_plain",
+  };
 }
 
 export interface Slot {

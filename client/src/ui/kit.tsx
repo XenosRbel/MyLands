@@ -110,13 +110,14 @@ export function Progress({ value, max, label }: { value: number; max: number; la
  * Button that runs an async action. It is disabled while pending, preventing
  * accidental double submission; errors surface as a toast.
  */
-export function Action({ run, children, className = "", disabled, confirm, title }: {
+export function Action({ run, children, className = "", disabled, confirm, title, ariaLabel }: {
   run: () => Promise<unknown>;
   children: ReactNode;
   className?: string;
   disabled?: boolean;
   confirm?: string;
   title?: string;
+  ariaLabel?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const { toast, locale } = useGame();
@@ -135,7 +136,7 @@ export function Action({ run, children, className = "", disabled, confirm, title
   };
   return (
     <>
-      <button className={"btn " + className} disabled={disabled || busy} aria-busy={busy} title={title}
+      <button className={"btn " + className} disabled={disabled || busy} aria-busy={busy} aria-label={ariaLabel} title={title}
         onClick={() => (confirm ? setAsking(true) : go())}>
         {busy ? <span className="spinner" aria-hidden /> : null}
         {children}

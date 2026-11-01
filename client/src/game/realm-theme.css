@@ -588,17 +588,19 @@ canvas.map { border:3px ridge #9d8865;border-radius:3px;box-shadow:0 10px 28px #
 
 /* Classic strategy bottom dock: command icons and actual stationed troops. */
 @media(min-width:721px) {
- .shell { grid-template-rows:var(--top-h) minmax(0,1fr) 76px; }
+ .shell { grid-template-rows:var(--top-h) minmax(0,1fr) 94px; }
  .sidenav { grid-row:2; }
  .content { grid-row:2; }
  .game-dock { grid-column:1/-1;grid-row:3;position:sticky;bottom:0;z-index:21; }
 }
 .game-dock {
-  display:flex;align-items:center;gap:13px;min-width:0;padding:8px 16px;
-  background:
-    linear-gradient(180deg,#6c573c 0,#453321 13%,#2b2018 56%,#463523 100%);
-  border-top:3px ridge #ae936a;
-  box-shadow:0 -7px 23px #0b0807a8,inset 0 1px #e6d3ae38;
+  display:flex;align-items:center;gap:10px;min-width:0;padding:2px 8px;
+  border:solid 14px transparent;
+  border-image-source:url("/ui/hud/bottom-dock-frame.webp");
+  border-image-slice:180 190 180 190 fill;
+  border-image-width:14px 20px;
+  border-image-repeat:stretch;
+  box-shadow:0 -7px 23px #0b0807a8;
 }
 .game-dock-actions { display:flex;align-items:center;gap:5px;flex:none; }
 .game-dock-actions button {
@@ -613,10 +615,10 @@ canvas.map { border:3px ridge #9d8865;border-radius:3px;box-shadow:0 10px 28px #
   color:#f0deb5;border-color:#d1b78a;background:linear-gradient(#856d49,#4e3b2a);
 }
 .game-dock-city { min-width:100px;display:grid;place-items:center;gap:5px;padding:5px 15px;
-  border:1px solid #a48960;color:#e6d0a9;background:radial-gradient(ellipse,#8a725335,#2b211a);
+  border:1px solid #a48960;color:#4d3825;background:radial-gradient(ellipse,#fff7df99,#b9a17866);
   clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%); }
 .game-dock-city strong { font:600 13px var(--font-display);white-space:nowrap; }
-.game-dock-city small { font-size:11px;color:#b59d78; }
+.game-dock-city small { font-size:11px;color:#6d5238; }
 .game-dock-army { display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;flex:1;justify-content:flex-end; }
 .game-dock-unit { min-width:49px;width:53px;height:58px;flex:none;position:relative;overflow:hidden;
   border:1px solid #98805a;border-radius:4px;background:linear-gradient(#665136,#29221a);cursor:pointer; }
@@ -627,6 +629,15 @@ canvas.map { border:3px ridge #9d8865;border-radius:3px;box-shadow:0 10px 28px #
  .game-dock-actions button span { display:none; } .game-dock-city { display:none; } }
 @media(max-width:720px) { .game-dock { display:none; } }
 @media(prefers-reduced-motion:reduce) { .game-dock-unit,.game-dock-actions button { transition:none; } }
+
+/* Resource kinds retain pack-driven data while rare currencies stay grouped. */
+.resbar-group { display:flex;align-items:center;gap:.3rem;flex:0 0 auto; }
+.resbar-special { padding-left:.45rem;border-left:1px solid #b2986b; }
+.resbar-item.premium { border-color:#bd9853;background:linear-gradient(145deg,#4a3923,#30251a); }
+.resbar-item.premium .amt { color:#f1cd78; }
+.resbar-item.crystal { border-color:#9a83bf;background:linear-gradient(145deg,#392d50,#241e31); }
+.resbar-item.crystal .amt { color:#e1d0f5; }
+.resbar-item.population-counter { border-left:1px solid #b2986b;padding-left:.45rem; }
 
 /* Compact secondary menu. Game navigation remains accessible through button names. */
 @media(min-width:721px) {
@@ -653,6 +664,9 @@ canvas.map { border:3px ridge #9d8865;border-radius:3px;box-shadow:0 10px 28px #
     radial-gradient(ellipse at 51% 58%,transparent 16%,#111d14b3 100%),
     linear-gradient(140deg,#627549,#394c35 65%,#24352a);
   border-color:#9c865f;
+}
+.city-game-stage .city-scene > .city-plan {
+  position:absolute;inset:0;z-index:2;width:100%;height:100%;min-height:0;margin:0;aspect-ratio:auto;overflow:hidden;
 }
 .city-game-stage .city-scene .ground {
   clip-path:none;
@@ -1644,4 +1658,62 @@ canvas.map { border:3px ridge #9d8865;border-radius:3px;box-shadow:0 10px 28px #
   .topbar .kingdom-token.hero-token {width:51px;height:51px;min-width:51px;}
   .topbar .kingdom-token:not(.hero-token) {width:47px;height:47px;min-width:47px;}
   .topbar .kingdom-token:not(.hero-token) .kingdom-specialization-sprite {width:40px;height:40px;}
+}
+
+/* Keep production queues beside every desktop screen. */
+@media (min-width:721px) {
+  .shell {
+    grid-template-columns:var(--nav-w) minmax(0,1fr) clamp(225px,20vw,330px)!important;
+  }
+  .topbar {grid-column:1/-1;}
+  .sidenav {grid-column:1;grid-row:2;}
+  .content {grid-column:2;grid-row:2;}
+  .global-game-rail {
+    grid-column:3;grid-row:2;display:flex!important;flex-direction:column;
+    min-width:0;min-height:0;height:100%;overflow:hidden;
+    border:2px ridge #c4a671;background:linear-gradient(145deg,#ddcfab,#bca884 75%,#a78d6c);
+    color:#402d21;box-shadow:inset 0 0 0 4px #a48c67;
+  }
+  .global-game-rail-toggle {display:none;}
+  .global-game-rail-body {display:flex;flex:1;min-height:0;flex-direction:column;overflow-y:auto;}
+  .global-game-rail .city-game-rail-title {
+    background:linear-gradient(#4e314a,#302029);color:#f1ddbf;
+    justify-content:center;padding:12px 8px;border-bottom:3px ridge #a78a58;
+  }
+  .global-game-rail .game-queue-panel {
+    flex:0 0 auto;min-height:110px;background:linear-gradient(#e1d0af,#c8b18f)!important;
+    border:0;border-bottom:3px ridge #a88d61;color:#3e2a1e;box-shadow:none!important;
+    padding:10px!important;margin:0;
+  }
+  .global-game-rail .game-queue-panel>h3:first-child {
+    color:#473122;border-bottom:1px solid #aa8c67;font:700 .95rem var(--font-display);
+  }
+  .global-game-rail .game-queue-empty {color:#6d523d;}
+  .global-game-rail .city-game-rail-links {margin-top:auto;padding:10px;background:#b9a27e;}
+  .city-game-layout {grid-template-columns:minmax(0,1fr)!important;}
+}
+
+@media (max-width:720px) {
+  .global-game-rail {
+    position:fixed;z-index:29;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));
+    display:block;width:auto;max-width:calc(100vw - 16px);height:auto;max-height:none;
+    overflow:visible;border:2px ridge #a78a58;background:#d5c3a0;color:#382e23;
+    box-shadow:0 5px 18px #0009;
+  }
+  .global-game-rail-toggle {
+    display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 11px;
+    width:100%;border:0;cursor:pointer;color:#f1ddbf;
+    background:linear-gradient(#4e314a,#302029);font:600 14px var(--font-display);
+  }
+  .global-game-rail-toggle span {margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums;}
+  .global-game-rail-body {display:none;}
+  .global-game-rail.queues-expanded .global-game-rail-body {
+    position:absolute;right:-2px;bottom:calc(100% + 5px);display:flex;flex-direction:column;
+    width:min(88vw,360px);max-height:50dvh;overflow-y:auto;
+    border:2px ridge #a78a58;background:#d5c3a0;box-shadow:0 5px 18px #0009;
+  }
+  .global-game-rail .city-game-rail-title {min-height:34px;padding:5px 8px;}
+  .global-game-rail .game-queue-panel {padding:8px!important;margin:0;border-bottom:1px solid #a88d61;}
+  .global-game-rail .game-queue-empty {min-height:28px;padding:3px;}
+  .global-game-rail .city-game-rail-links {margin:0;padding:8px;}
 }

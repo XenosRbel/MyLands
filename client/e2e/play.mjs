@@ -21,6 +21,10 @@ const scenery = await fetch(`${base}/ui/city-landscape.webp`);
 if (!scenery.ok || !scenery.headers.get("content-type")?.includes("image/")) {
   fail("City landscape with water and fortification art is not present in the client build.");
 }
+const dockAsset = await fetch(`${base}/ui/hud/bottom-dock-frame.webp`);
+if (!dockAsset.ok || !dockAsset.headers.get("content-type")?.includes("image/")) {
+  fail("The original raster HUD dock frame is missing from the client build.");
+}
 for (const asset of ["panel_main.png", "panel_wide.png", "portrait_frame.png", "dialog.png"]) {
   const result = await fetch(`${base}/ui/painted/${asset}`);
   if (!result.ok || !result.headers.get("content-type")?.includes("image/")) {
@@ -93,6 +97,20 @@ const wideLayout = await page.evaluate(() => {
 if (wideLayout.rightGap > 35 || wideLayout.widthRatio < .54 || Math.abs(wideLayout.dockBottom) > 4 ||
     !wideLayout.queueVisible || wideLayout.menuWidth < 170 || wideLayout.troopCount < 4)
   fail("wide reference HUD is incomplete: " + JSON.stringify(wideLayout));
+if (await page.locator(".global-game-rail .game-queue-panel").count() !== 3)
+  fail("The permanent HUD rail must show construction, research, and training queues outside the city screen.");
+const hudFrame = await page.locator(".game-dock").evaluate((dock) => ({
+  borderImage: getComputedStyle(dock).borderImageSource,
+  globe: dock.querySelector(".game-dock-globe img")?.getAttribute("src"),
+}));
+if (!hudFrame.borderImage.includes("/ui/hud/bottom-dock-frame.webp") || hudFrame.globe !== "/ui/world-globe.webp")
+  fail("The bottom HUD must use original raster frame and globe art: " + JSON.stringify(hudFrame));
+const premiumResource = page.locator('.resbar-item[data-resource-kind="premium"]');
+if (await premiumResource.count() > 0) {
+  const resourceLabel = await premiumResource.first().getAttribute("aria-label");
+  const iconSource = await premiumResource.first().locator("img").getAttribute("src");
+  if (!resourceLabel || !iconSource) fail("The pack premium resource must have an accessible name and an icon.");
+}
 await page.screenshot({ path: `${out}/24-wide-city-queue.png` });
 await page.setViewportSize({ width: 1360, height: 860 });
 await page.locator(".city-build-toggle").click();
@@ -120,6 +138,8 @@ await page.locator(".toast.ok").waitFor();
 const firstQueue = page.locator(".city-game-rail .game-queue-entry").first();
 await firstQueue.waitFor();
 if (!await firstQueue.locator(".game-queue-progress").count()) fail("Queued building is missing visual progress bar.");
+if (!(await firstQueue.locator(".game-queue-cancel").getAttribute("aria-label"))?.trim())
+  fail("Queue cancel action is missing an accessible name.");
 await page.keyboard.press("Escape");
 await page.screenshot({ path: `${out}/25-active-building-queue.png`, fullPage: true });
 log("upgrade queued");
@@ -136,6 +156,9 @@ for (const [name, file] of [["Economy", "04-economy"], ["Research", "05-research
   await page.locator("nav.sidenav").getByRole("button", { name }).click();
   await page.locator("main.content h1").first().waitFor();
   await page.waitForLoadState("networkidle");
+  if (!await page.locator(".global-game-rail").isVisible() ||
+      await page.locator(".global-game-rail .game-queue-panel").count() !== 3)
+    fail(`${name} screen is missing the permanent production queues.`);
   await page.screenshot({ path: `${out}/${file}.png`, fullPage: true });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 2) fail(`${name} horizontal overflow on desktop: ${overflow}px`);
@@ -157,6 +180,23 @@ const box = await canvas.boundingBox();
 await page.mouse.click(box.x + box.width / 2 + 3, box.y + box.height / 2 + 3);
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${out}/14-map-selected.png` });
+
+await page.setViewportSize({ width: 390, height: 844 });
+const queueToggle = page.locator(".global-game-rail-toggle");
+await queueToggle.waitFor();
+if (!await queueToggle.isVisible() || await queueToggle.getAttribute("aria-expanded") !== "false")
+  fail("Mobile queue summary must be visible and collapsed by default.");
+if ((await queueToggle.locator("span").first().innerText()).split("·").length !== 3)
+  fail("Mobile queue summary must include construction, research, and training counts.");
+await queueToggle.click();
+if (await queueToggle.getAttribute("aria-expanded") !== "true" ||
+    !await page.locator(".global-game-rail-body").isVisible())
+  fail("Mobile queue summary must open every production queue.");
+const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+if (mobileOverflow > 2) fail(`Mobile queue rail causes horizontal overflow: ${mobileOverflow}px`);
+await page.screenshot({ path: `${out}/19-mobile-map-queues.png` });
+await queueToggle.click();
+await page.setViewportSize({ width: 1360, height: 860 });
 
 // Render all formerly inconsistent art assets at portrait and UI-icon sizes.
 const artPages = [

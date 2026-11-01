@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellSlots, fitsCell, type CellInfo } from "./cell-plan";
+import { cellArtKeys, cellSlots, fitsCell, type CellInfo } from "./cell-plan";
 
 const cell = (kind: CellInfo["kind"], deposit = "", building = "", reserved = ""): CellInfo => ({ index: 0, kind, deposit, building, reserved });
 const deposits = { mine_stone: "stone", windmill: "grain" };
@@ -17,6 +17,29 @@ describe("cellSlots", () => {
   });
   it("leaves the centre for the citadel", () => {
     expect(cellSlots(22).some((s) => s.x === 0 && s.y === 0)).toBe(false);
+  });
+});
+
+describe("cellArtKeys", () => {
+  it("namespaces biome art and selects a resource surface without hard-coded resource IDs", () => {
+    expect(cellArtKeys("mountains", cell("deposit", "stone"))).toEqual({
+      terrain: "cell_terrain_mountains",
+      surface: "cell_deposit_stone",
+    });
+  });
+
+  it("maps village cells with an empty deposit to the plain surface", () => {
+    expect(cellArtKeys("underground", { deposit: "" })).toEqual({
+      terrain: "cell_terrain_underground",
+      surface: "cell_plain",
+    });
+  });
+
+  it("keeps dead city cells distinct from their biome", () => {
+    expect(cellArtKeys("forest", cell("dead"))).toEqual({
+      terrain: "cell_terrain_forest",
+      surface: "cell_dead",
+    });
   });
 });
 

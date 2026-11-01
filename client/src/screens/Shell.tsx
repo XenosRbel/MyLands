@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { get } from "../api/client";
+import { api, get } from "../api/client";
 import type { HeroesView } from "../api/types";
 import { useGame, type Screen } from "../game/context";
 import { ResearchSprite } from "../game/ResearchSprite";
 import { playGameCue, setGameAudioEnabled } from "../game/audio";
 import { Icon, fmt, Loading, ErrorBox, Timer } from "../ui/kit";
-import { CityScreen } from "./City";
+import { CityScreen, QueuePanel } from "./City";
 import { EconomyScreen } from "./Economy";
 import { ResearchScreen } from "./Research";
 import { ArmyScreen } from "./Army";
@@ -31,11 +31,12 @@ export function Shell() {
   const g = useGame();
   const { t, idx, overview, city, screen, go } = g;
   const [more, setMore] = useState(false);
+  const [queuesOpen, setQueuesOpen] = useState(false);
   const [heroClass, setHeroClass] = useState<string | null>(null);
   const [heroLevel, setHeroLevel] = useState<number | null>(null);
-  const [clockTime, setClockTime] = useState(() => Date.now());
+  const [clockTime, setClockTime] = useState(() => api.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setClockTime(Date.now()), 1000);
+    const timer = window.setInterval(() => setClockTime(api.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   const clock = new Intl.DateTimeFormat(g.locale === "ru" ? "ru-RU" : "en-GB", {
@@ -65,6 +66,24 @@ export function Shell() {
       const modifier = effect.modifier!;
       return `${modifier.target}: ${modifier.value * specializationLevel > 0 ? "+" : ""}${modifier.value * specializationLevel}${modifier.op === "pct" ? "%" : ""}`;
     }).join("; ") ?? t("chooseSpecialization");
+  const resourceItem = (r: (typeof idx.pack.resources)[number]) => {
+    const n = city?.resources[r.id] ?? 0;
+    const cap = city?.rates.storage[r.id];
+    const net = city?.rates.net[r.id] ?? 0;
+    const full = cap !== undefined && n >= cap;
+    const resourceLabel = `${idx.name(r.id)}: ${fmt(n)}${cap !== undefined ? " / " + fmt(cap) : ""} (${net >= 0 ? "+" : ""}${fmt(net)}${t("perHour")})`;
+    return (
+      <div key={r.id} data-resource-id={r.id} data-resource-kind={r.kind} role="group"
+        className={"resbar-item" + (r.kind === "premium" ? " premium" : "") + (r.kind === "crystal" ? " crystal" : "") + (full ? " full" : "") + (net < 0 ? " neg" : "")}
+        title={resourceLabel} aria-label={resourceLabel}>
+        <Icon name={idx.icon(r.id) || "star"} size={29} />
+        <span className="amt">{fmt(n)}</span>
+        <span className="rate">{net >= 0 ? "+" : ""}{fmt(net)}</span>
+      </div>
+    );
+  };
+  const regularResources = idx.pack.resources.filter((r) => r.kind !== "premium" && r.kind !== "crystal");
+  const specialResources = idx.pack.resources.filter((r) => r.kind === "premium" || r.kind === "crystal");
   const enabled: Screen[] = (idx.pack.ui.screens as Screen[]).filter((s) => s !== "settings");
   const badge = (s: Screen) =>
     s === "reports" ? overview?.unreadReports : s === "quests" ? overview?.questsReady : s === "mail" ? overview?.unreadNotifications : 0;
@@ -97,22 +116,16 @@ export function Shell() {
           )}
         </div>
         {city && (
-          <div className="resbar" aria-label="Resources">
-            {idx.pack.resources.map((r) => {
-              const n = city.resources[r.id] ?? 0;
-              const cap = city.rates.storage[r.id];
-              const net = city.rates.net[r.id] ?? 0;
-              const full = cap !== undefined && n >= cap;
-              return (
-                <div key={r.id} className={"resbar-item" + (full ? " full" : "") + (net < 0 ? " neg" : "")}
-                  title={`${idx.name(r.id)}: ${fmt(n)}${cap !== undefined ? " / " + fmt(cap) : ""} (${net >= 0 ? "+" : ""}${fmt(net)}${t("perHour")})`}>
-                  <Icon name={idx.icon(r.id) || "star"} size={29} />
-                  <span className="amt">{fmt(n)}</span>
-                  <span className="rate">{net >= 0 ? "+" : ""}{fmt(net)}</span>
-                </div>
-              );
-            })}
-            <div className="resbar-item" title={t("population")}><Icon name="people" size={16} /><span className="amt">{fmt(city.city.population)}</span><span className="rate">/{fmt(city.rates.housing)}</span></div>
+          <div className="resbar" role="group" aria-label="Resources">
+            <div className="resbar-group resbar-regular" data-resource-group="regular">
+              {regularResources.map(resourceItem)}
+            </div>
+            {specialResources.length > 0 && (
+              <div className="resbar-group resbar-special" data-resource-group="special">
+                {specialResources.map(resourceItem)}
+              </div>
+            )}
+            <div className="resbar-item population-counter" title={t("population")}><Icon name="people" size={16} /><span className="amt">{fmt(city.city.population)}</span><span className="rate">/{fmt(city.rates.housing)}</span></div>
           </div>
         )}
         <div className="kingdom-shortcuts">
@@ -163,6 +176,29 @@ export function Shell() {
         {nextTutorial}
         {body}
       </main>
+      {city && (
+        <aside className={"city-game-rail global-game-rail" + (queuesOpen ? " queues-expanded" : "")}>
+          <button type="button" className="global-game-rail-toggle" aria-expanded={queuesOpen}
+            aria-controls="global-game-rail-body"
+            aria-label={`${t("constructionQueue")}: ${city.queues.build.length}, ${t("research")}: ${city.queues.research.length}, ${t("trainingQueue")}: ${city.queues.train.length}`}
+            onClick={() => setQueuesOpen(!queuesOpen)}>
+            <Icon name="clock" size={18} /> {t("constructionQueue")}
+            <span aria-hidden="true">{city.queues.build.length} · {city.queues.research.length} · {city.queues.train.length}</span>
+          </button>
+          <div id="global-game-rail-body" className="global-game-rail-body">
+            <div className="city-game-rail-title"><Icon name="castle" size={18} /> {t("constructionQueue")}</div>
+            <QueuePanel jobs={city.queues.build} title={t("build")} />
+            <div className="city-game-rail-title research"><Icon name="book" size={18} /> {t("research")}</div>
+            <QueuePanel jobs={city.queues.research} title={t("research")} />
+            <div className="city-game-rail-title training"><Icon name="sword" size={18} /> {t("trainingQueue")}</div>
+            <QueuePanel jobs={city.queues.train} title={t("train")} />
+            <div className="city-game-rail-links">
+              <button className="btn small" onClick={() => navigate("economy")}><Icon name="chart" size={17} /> {t("economy")}</button>
+              <button className="btn small" onClick={() => navigate("heroes")}><Icon name="user" size={17} /> {t("heroes")}</button>
+            </div>
+          </div>
+        </aside>
+      )}
       <nav className="game-dock" aria-label={t("army")}>
         <button type="button" className={"game-dock-globe" + (screen === "map" ? " active" : "")}
           onClick={() => navigate("map")} title={t("map")} aria-label={t("map")}>
@@ -238,7 +274,7 @@ function TutorialBar() {
   if (hidden) return null;
   return (
     <div className="tutorial-bar">
-      {prot && Date.parse(prot) > Date.now() && (
+      {prot && Date.parse(prot) > api.now() && (
         <span className="pill"><Icon name="shield" size={14} /> {t("protection")} <Timer until={prot} /></span>
       )}
       {q && overview!.questsReady > 0 && (

@@ -151,6 +151,8 @@ export interface CityView {
   maxCells?: number;
   /** Every cell of the city plan (R-CITY-9, R-CITY-10). The citadel stands outside the cells. */
   plan?: CellView[];
+  terrain?: string;
+  villages?: VillageView[];
 }
 export interface CellView {
   index: number;
@@ -159,6 +161,26 @@ export interface CellView {
   building?: string;
   reserved?: string;
   terraformUntil?: string;
+  eligibleBuildings: string[];
+}
+export interface VillageBuildOption {
+  id: string;
+  next?: NextStep;
+  blocked?: string;
+}
+export interface VillageCellView {
+  index: number;
+  deposit?: string;
+  building?: string;
+  level?: number;
+  durability?: number;
+  reserved?: string;
+  reservedLevel?: number;
+  options: VillageBuildOption[];
+}
+export interface VillageView {
+  index: number;
+  cells: VillageCellView[];
 }
 export interface Mission {
   id: number;

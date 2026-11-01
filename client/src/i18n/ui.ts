@@ -212,7 +212,10 @@ const en = {
   garrison: "Garrison",
   foreignTroops: "Allied troops in city",
   cityPlan: "City plan",
+  cityBoard: "City",
+  villageBoard: "Village",
   pickCell: "Choose a free cell to build on",
+  pickVillageCell: "Choose a village cell to build on",
   buildHere: "Build here",
   cellFree: "Free cell",
   cellDeposit: "Deposit",
@@ -223,6 +226,11 @@ const en = {
   noBuildingForCell: "No building fits this cell now",
   blockedPremium: "Not enough pearls",
   blockedCrystals: "Crystals needed",
+  villageTechRequired: "Research Village Science first",
+  villageHallRequired: "Upgrade the citadel to the city limit first",
+  gateMustOpen: "Open the city gate first",
+  refreshFailed: "The order was placed, but the city view did not refresh.",
+  refreshRetry: "Refresh city view",
 };
 export type UIKey = keyof typeof en;
 
@@ -269,7 +277,10 @@ const ru: Record<UIKey, string> = {
   territories: "Территории", collect: "Собрать", abandon: "Покинуть", garrison: "Гарнизон",
   foreignTroops: "Союзные войска в городе",
   cityPlan: "План города",
+  cityBoard: "Город",
+  villageBoard: "Поселение",
   pickCell: "Выберите свободную ячейку для постройки",
+  pickVillageCell: "Выберите ячейку поселения для постройки",
   buildHere: "Построить здесь",
   cellFree: "Свободная ячейка",
   cellDeposit: "Залежь",
@@ -280,6 +291,11 @@ const ru: Record<UIKey, string> = {
   noBuildingForCell: "Сейчас на эту ячейку ничего не подходит",
   blockedPremium: "Не хватает ЧЖ",
   blockedCrystals: "Нужны кристаллы",
+  villageTechRequired: "Сначала изучите науку поселений",
+  villageHallRequired: "Сначала улучшите цитадель до предела города",
+  gateMustOpen: "Сначала откройте городские ворота",
+  refreshFailed: "Заказ создан, но данные города не обновились.",
+  refreshRetry: "Обновить город",
 };
 
 const tables: Record<string, Record<UIKey, string>> = { en, ru };

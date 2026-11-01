@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, command, request, ApiError, newIdempotencyKey } from "../api/client";
+import { api, command, request, ApiError, newIdempotencyKey, syncServerTime } from "../api/client";
 import { gateArtPath, PackIndex, type Pack } from "../game/pack";
+import { queueHasStarted, queueProgress } from "../game/queue-time";
 import { duration, fmt } from "../ui/kit";
 import { errorMessage, makeT } from "../i18n/ui";
 
@@ -84,5 +85,20 @@ describe("formatting and i18n", () => {
     expect(makeT("xx")("city")).toBe("City");
     expect(errorMessage("ru", "queue_full", "fallback")).toBe("Очередь заполнена");
     expect(errorMessage("en", "weird", "fallback")).toBe("fallback");
+  });
+});
+
+describe("queue timing", () => {
+  it("uses the server clock offset for queue progress and start state", () => {
+    vi.spyOn(Date, "now").mockReturnValue(0);
+    syncServerTime("1970-01-01T00:01:00.000Z");
+    const job = {
+      startsAt: "1970-01-01T00:00:00.000Z",
+      finishesAt: "1970-01-01T00:02:00.000Z",
+    };
+
+    expect(api.now()).toBe(60_000);
+    expect(queueProgress(job)).toBe(50);
+    expect(queueHasStarted(job)).toBe(true);
   });
 });

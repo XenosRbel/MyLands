@@ -1,11 +1,11 @@
 # Known limitations (honest list)
 
 ## Research
-- **No original page was opened directly.** The network policy of the authoring environment blocked the official encyclopedia, site, Steam and related hosts; all evidence came from search-engine excerpts. Confidence is capped accordingly. Several numbers (unit stats, building cost tables, travel formula, map size) are UNKNOWN and our values are PROPOSED.
+- **My Lands UI was directly observed on s50 on 2026-11-01.** The scope and limits are recorded in [UI_UX_OBSERVATION_2026-11-01.md](reference/mylands/UI_UX_OBSERVATION_2026-11-01.md). Public encyclopedia pages were also read directly for several domains. This does not verify every mechanic, account-independent value, or current formula: unit stats, full building costs, travel formulas and world dimensions remain UNKNOWN where no direct evidence is recorded. Earlier research based only on search excerpts retains its original evidence limits.
 - Platform requirements rows marked `[S]` come from search excerpts of Yandex/Google pages and must be re-checked before submission.
 
 ## Game rules vs. original (documented divergences)
-- Buildings are per-type levels, not placed instances on city cells (D-012). No villages, deposits depletion, terraforming.
+- City and village boards now render cell terrain, deposits, dead cells, buildings and reservations (T-039). Building progression remains keyed by building type and village cell level; deposits do not deplete. The full PostgreSQL test suite and `make harness-check` pass. Browser visual acceptance remains pending because Playwright is not installed; the owner will review the running client manually.
 - Gate transitions work. The first-opening science prerequisite remains unavailable until the My Lands science catalog becomes executable.
 - Not implemented: healers/resurrection, fortification pre-round, hero spells/mana, hero capture/ransom, slave capture, building destruction, domain seizure of cities, joint attack, premium auction, clan castle/warehouse, mentor system, tournaments/events, renegade status, rank system beyond score.
 - The combat model (`params.combat`) is opt-in. `packs/mylands` has no pursuit, terrain or home-land data (source UNKNOWN), and its roster is not yet in the engine unit list. Mercenary groups, resurrection and per-round damage logs are not wired. Burnt plunder is credited to the defender's clan warehouse (`clan_stock`) only when the clan owns a castle. This rule is PROPOSED, because no warehouse building exists in the data. Warehouse capacity per level is UNKNOWN and not enforced. No command reads or spends `clan_stock` yet. Slaves and camp destruction (M08c) are not implemented. Mission rest covers the whole city.
@@ -25,6 +25,9 @@
 - Load tested only on one shared host (1 000 players, 3 of 4 runs passed). Simultaneous joins are serialised per world, about 70 per second. No dedicated-hardware or PvP/market load data. No WebSocket/SSE push (polling).
 - No PITR/WAL archiving configured; logical backups + verified restore script only.
 - Client UI strings exist in English and Russian only; Void Frontier is a demo, not a complete game.
-- Art: Knights gate assets are demonstration exports awaiting production approval. Other listed art gaps remain in `docs/art/ASSET_GAP_REPORT.md`.
+- Art: T-038 has an auditable 1,916-row sprite inventory. Ninety-six original prototypes exist: 80 city/fortification assets, eight race scavengers, and eight Ruinborn monsters. Remaining: 1,520 buildings, 264 army sprites, and 36 hero/advisor portraits. The two HIPPY portrait rows are blocked because no exact face reference or verified alias exists. Prototypes are not approved or integrated; existing worlds pin their pack JSON and need an explicit pack migration to display new assets. See `docs/art/reviews/T-038-core-building-round.md` and `docs/modernization/art-missing.csv`.
+- Frontend closeout: this environment's default Python 3.15 lacks Pillow. I generated the raster assets with the cached Pillow wheel under Python 3.12; a clean environment still needs a declared art-generation dependency. The repository still inventories 16 legacy SVG files, so the strict zero-SVG visual release gate remains open.
+- Browser E2E: `client/e2e/play.mjs` cannot launch here because the `playwright` Node module is not installed. The local PostgreSQL server is also unavailable, so the game server and automated screenshots could not be started. HUD visual acceptance, including mobile drawer behavior, remains pending.
+- Client prebuild: `npm run build` requires Pillow for `scripts/paint_research_sprites.py`; Python environments without `PIL` fail before Vite. A direct Vite bundle succeeds, but does not replace the complete prebuild.
 - No monetisation, ads or payments (intentional).
 - Balance simulation (T-022): the bot is greedy and ignores research, heroes, market and PvP. Rewards without `exchangeRates` count as 1. Findings are bot-relative.

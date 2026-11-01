@@ -32,14 +32,22 @@ var reSlug = regexp.MustCompile(`^[a-z0-9-]{2,40}$`)
 
 // CreateWorld pins a pack snapshot and generates the map deterministically.
 func (s *Service) CreateWorld(ctx context.Context, slug, name string, p *pack.Loaded, seed int64, speed float64) (int64, error) {
+	return s.createWorld(ctx, slug, name, p, seed, speed, nil)
+}
+
+func (s *Service) createWorld(ctx context.Context, slug, name string, p *pack.Loaded, seed int64, speed float64, sel *ProfileSelection) (int64, error) {
 	if !reSlug.MatchString(slug) {
 		return 0, invalid("slug must match %s", reSlug)
 	}
 	if speed <= 0 || speed > 1000 {
 		return 0, invalid("speed must be in (0, 1000]")
 	}
+	rp, err := resolveSelection(p, sel)
+	if err != nil {
+		return 0, err
+	}
 	var id int64
-	err := s.InTx(ctx, func(tx pgx.Tx) error {
+	err = s.InTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `INSERT INTO worlds(slug, name, pack_id, pack_version, pack_hash, pack_json, seed, speed)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, slug, name, p.ID, p.Version, p.Hash, p.JSON(), seed, speed).Scan(&id)
 		if err != nil {
@@ -47,6 +55,11 @@ func (s *Service) CreateWorld(ctx context.Context, slug, name string, p *pack.Lo
 				return conflict("world_exists", "world %q already exists", slug)
 			}
 			return err
+		}
+		if rp != nil {
+			if err := storeProfile(ctx, tx, id, rp, sel.Bonuses); err != nil {
+				return err
+			}
 		}
 		tiles := rules.GenerateMap(uint64(seed), p)
 		rows := make([][]any, 0, len(tiles))

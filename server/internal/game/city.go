@@ -151,7 +151,7 @@ func (c *pctx) buildStep(ci *City, b *pack.Building, jobs []Job) *NextStep {
 	lvl := tl + 1
 	cost := rules.CostAt(b.Cost, lvl)
 	n := &NextStep{Level: lvl, Cost: cost, Unmet: c.unmet(ci, b.Requires),
-		Seconds:    rules.DurationAt(b.Time, lvl, c.cityMods(ci).TimeFactor("build_time"), c.worldSpeed()),
+		Seconds:    rules.DurationAt(b.Time, lvl, c.cityMods(ci).TimeFactor("build_time"), c.profileSpeed(paramBuildSpeed)),
 		Affordable: rules.CanAfford(ci.Res, cost)}
 	switch {
 	case !pack.Allowed(b.Races, c.pl.Race):
@@ -264,7 +264,7 @@ func (c *pctx) View(ci *City) (*CityView, error) {
 			continue
 		}
 		uv := UnitView{ID: u.ID, Count: ci.Units[u.ID], Unmet: c.unmet(ci, u.Requires),
-			Seconds: rules.DurationAt(pack.Duration{BaseSeconds: u.TrainSeconds, Growth: 1}, 1, c.cityMods(ci).TimeFactor("train_time"), c.worldSpeed())}
+			Seconds: rules.DurationAt(pack.Duration{BaseSeconds: u.TrainSeconds, Growth: 1}, 1, c.cityMods(ci).TimeFactor("train_time"), c.profileSpeed(paramTrainSpeed))}
 		switch {
 		case ci.Buildings[u.TrainedIn] < 1:
 			uv.Blocked = "building"
@@ -438,7 +438,7 @@ func (c *pctx) Train(ci *City, unitID string, qty int64) (*Job, error) {
 		return nil, rule("queue_full", "training queue is full")
 	}
 	cost := rules.ScaleAmounts(u.Cost, qty)
-	each := rules.DurationAt(pack.Duration{BaseSeconds: u.TrainSeconds, Growth: 1}, 1, c.cityMods(ci).TimeFactor("train_time"), c.worldSpeed())
+	each := rules.DurationAt(pack.Duration{BaseSeconds: u.TrainSeconds, Growth: 1}, 1, c.cityMods(ci).TimeFactor("train_time"), c.profileSpeed(paramTrainSpeed))
 	if err := c.spend(ci, cost, "train", fmt.Sprintf("%s:%d", u.ID, qty)); err != nil {
 		return nil, err
 	}

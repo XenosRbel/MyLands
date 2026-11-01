@@ -1018,6 +1018,17 @@ Progress is retroactive: stats from before unlocking count.
 - `populationGrowth` is summed by `SumTables`. Its unit is UNKNOWN, so `TickStep` does not use it.
 - Desertion is `desertionPctPerHour` (default 0.5) of each unpaid unit stack, per hour, with fractions carried.
 
+### R-PROFILE-1 — Server profile in mechanics (ML-M19)
+- World creation resolves the profile with `pack.ResolveProfile` and stores `worlds.profile_id`.
+- The same transaction stores the validated bonuses in `world_profile_bonuses`.
+- A bonus outside the paramDef range rejects the world. No world row remains.
+- `settleLocked` loads the profile and passes it as `EconInput.Profile`.
+- `production_multiplier` and `upkeep_multiplier` apply in `ComputeRates` (R-ECON-TBL-1).
+- `build_speed_multiplier` and `train_speed_multiplier` multiply the world speed in `DurationAt` for building and training.
+- A world without a profile uses no multiplier. Its results equal the results before ML-M19.
+- No profile name is read by the engine.
+- Not wired: research time, `internal/sim`, and any parameter not named above.
+
 ---
 
 ## 19. Anti-exploit rules

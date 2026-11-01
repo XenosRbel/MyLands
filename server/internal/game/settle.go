@@ -57,8 +57,9 @@ type pctx struct {
 	pl     *Player
 	cities []*City
 	now    time.Time
-	mods   *rules.Mods // race + techs (player-wide)
-	failed int64       // event id that failed (for worker bookkeeping)
+	prof   *pack.ResolvedProfile // server profile of the world (nil = none)
+	mods   *rules.Mods           // race + techs (player-wide)
+	failed int64                 // event id that failed (for worker bookkeeping)
 }
 
 func (c *pctx) city(id int64) *City {
@@ -140,7 +141,11 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 	if err != nil {
 		return nil, err
 	}
-	c := &pctx{s: s, tx: tx, ctx: ctx, p: p, pl: pl, now: upTo}
+	prof, err := s.worldProfile(ctx, tx, pl.WorldID, p)
+	if err != nil {
+		return nil, err
+	}
+	c := &pctx{s: s, tx: tx, ctx: ctx, p: p, pl: pl, now: upTo, prof: prof}
 	rows, err := tx.Query(ctx, `SELECT `+cityCols+` FROM cities WHERE player_id=$1 ORDER BY id FOR UPDATE`, pl.ID)
 	if err != nil {
 		return nil, err
@@ -274,7 +279,7 @@ func (c *pctx) refreshAway(ci *City) error {
 
 func (c *pctx) econInput(ci *City) rules.EconInput {
 	return rules.EconInput{Pack: c.p, Buildings: ci.Buildings, Mods: c.cityMods(ci), Population: ci.Pop,
-		Garrison: ci.Units, AwayUpkeep: ci.away, Race: c.pl.Race}
+		Garrison: ci.Units, AwayUpkeep: ci.away, Race: c.pl.Race, Profile: c.prof}
 }
 
 func (c *pctx) advance(ci *City, to time.Time) rules.Rates {

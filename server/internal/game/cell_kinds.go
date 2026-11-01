@@ -2,6 +2,7 @@ package game
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -176,6 +177,24 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 	if cells <= 0 {
 		return nil, nil
 	}
+	jobRows, err := c.tx.Query(c.ctx, `SELECT cell_index, item_id FROM jobs WHERE city_id=$1 AND kind='build' AND status='queued' AND cell_index IS NOT NULL`, ci.ID)
+	if err != nil {
+		return nil, err
+	}
+	reserved := map[int]string{}
+	for jobRows.Next() {
+		var idx int
+		var item string
+		if err := jobRows.Scan(&idx, &item); err != nil {
+			jobRows.Close()
+			return nil, err
+		}
+		reserved[idx] = item
+	}
+	jobRows.Close()
+	if err := jobRows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index, coalesce(k.deposit,''), k.obstacle_kind IS NOT NULL, coalesce(b.building_id,''), k.terraform_until
 		FROM city_cells k LEFT JOIN city_buildings b ON b.cell_id=k.id WHERE k.city_id=$1`, ci.ID)
 	if err != nil {
@@ -197,7 +216,7 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 		if idx >= cells {
 			continue
 		}
-		cv := CellView{Index: idx, Kind: "plain", Building: building, TerraformUntil: until}
+		cv := CellView{Index: idx, Kind: "plain", Building: building, TerraformUntil: until, Reserved: reserved[idx]}
 		switch {
 		case dead:
 			cv.Kind = "dead"
@@ -206,5 +225,76 @@ func (c *pctx) cellPlanView(ci *City, cells int) ([]CellView, error) {
 		}
 		plan[idx] = cv
 	}
+	for idx, item := range reserved { // a reserved cell without a row yet
+		if idx < cells && plan[idx].Reserved == "" {
+			plan[idx].Reserved = item
+		}
+	}
 	return plan, rows.Err()
+}
+
+func hintKey(cityID int64, building string) string { return fmt.Sprintf("%d/%s", cityID, building) }
+
+func (c *pctx) rememberCell(cityID int64, building string, cell int) {
+	if c.placeHint == nil {
+		c.placeHint = map[string]int{}
+	}
+	c.placeHint[hintKey(cityID, building)] = cell
+}
+
+func hasJobFor(jobs []Job, building string) bool {
+	for _, j := range jobs {
+		if j.Item == building {
+			return true
+		}
+	}
+	return false
+}
+
+// occupiedCells are the cells that hold a building or are reserved by a queued build job.
+func (c *pctx) occupiedCells(ci *City) (map[int]bool, error) {
+	rows, err := c.tx.Query(c.ctx, `SELECT k.cell_index FROM city_buildings b JOIN city_cells k ON k.id=b.cell_id WHERE b.city_id=$1
+		UNION SELECT cell_index FROM jobs WHERE city_id=$1 AND kind='build' AND status='queued' AND cell_index IS NOT NULL`, ci.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	occ := map[int]bool{}
+	for rows.Next() {
+		var idx int
+		if err := rows.Scan(&idx); err != nil {
+			return nil, err
+		}
+		occ[idx] = true
+	}
+	return occ, rows.Err()
+}
+
+// chooseCell validates the chosen cell, or picks the lowest fitting free cell when none is chosen.
+func (c *pctx) chooseCell(ci *City, building string, chosen *int) (int, error) {
+	cells, err := c.cellCount(ci)
+	if err != nil {
+		return 0, err
+	}
+	plan, err := c.loadPlan(ci)
+	if err != nil {
+		return 0, err
+	}
+	occ, err := c.occupiedCells(ci)
+	if err != nil {
+		return 0, err
+	}
+	if chosen == nil {
+		return c.pickCell(building, plan, occ, cells)
+	}
+	idx := *chosen
+	switch {
+	case idx < 0 || idx >= cells:
+		return 0, rule("cell_out_of_range", "the city has cells 0 to %d", cells-1)
+	case occ[idx]:
+		return 0, rule("cell_occupied", "the cell is taken")
+	case !c.cellFits(building, plan[idx]):
+		return 0, rule("cell_unavailable", "this building cannot stand on that cell")
+	}
+	return idx, nil
 }

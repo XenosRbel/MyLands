@@ -1271,3 +1271,9 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - Terraformer (customer CW-10, PROPOSED P-063): `POST /api/v1/cities/{cid}/terraform` starts freeing the lowest dead cell. It needs the building named by `cityLayout.terraformBuilding` (`terraformer_required`). The time is that building table effect `terraformSeconds` at its level divided by the world speed (`packs/mylands`: 4 days at level 1, 1 day at level 2). There is no resource price per operation. One operation per city: `terraform_busy` (a unique index backs it); `no_dead_cell` when none is left.
 - The game event `terraform` (ref `city_cells.id`) ends the operation: the cell becomes plain. The handler is idempotent and does nothing before the end time or for a deleted city. The city view shows `terraformUntil` on the cell under operation.
 - Not wired: villages.
+
+### R-CITY-10 — Choosing the cell of a new building (ML-M01, customer request)
+- `POST /api/v1/cities/{cid}/build` takes an optional `cell`. It is for a new building in a pack with cell rules (`kindsEnabled`). An upgrade and the citadel take no cell: `cell_not_needed`. A pack without cell rules refuses it: `cell_choice_unavailable`.
+- The chosen cell must exist (`cell_out_of_range`), be free of a building and of another queued order (`cell_occupied`) and fit the building: a deposit building needs its deposit, any other building a plain cell, a dead cell fits none (`cell_unavailable`).
+- Without `cell` the engine picks the lowest fitting free cell. In both cases the cell is stored in `jobs.cell_index` and reserved while the job is queued. A partial unique index keeps one queued job per cell. A cancel frees it.
+- When the job completes, `syncCityBuildings` puts the building on the reserved cell. The city view marks the cell with `reserved` (the building under construction).

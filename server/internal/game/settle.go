@@ -68,6 +68,8 @@ type pctx struct {
 	failed int64                 // event id that failed (for worker bookkeeping)
 	// premiumBal caches the wallet balance inside one transaction; writers reset it.
 	premiumBal *int64
+	// placeHint holds the cell chosen for a building that finished in this transaction, per city and building.
+	placeHint map[string]int
 }
 
 func (c *pctx) city(id int64) *City {

@@ -18,6 +18,7 @@ type Job struct {
 	StartsAt   time.Time    `json:"startsAt"`
 	FinishesAt time.Time    `json:"finishesAt"`
 	CityID     int64        `json:"cityId"`
+	CellIndex  *int         `json:"cell,omitempty"` // cell reserved for a new building
 }
 
 type NextStep struct {
@@ -81,6 +82,8 @@ type CellView struct {
 	Kind     string `json:"kind"` // plain | deposit | dead
 	Deposit  string `json:"deposit,omitempty"`
 	Building string `json:"building,omitempty"`
+	// Reserved is the building under construction on this cell.
+	Reserved string `json:"reserved,omitempty"`
 	// TerraformUntil is set on a dead cell that the Terraformer is freeing.
 	TerraformUntil *time.Time `json:"terraformUntil,omitempty"`
 }
@@ -119,7 +122,7 @@ func (c *pctx) unmet(ci *City, reqs []pack.Requirement) []pack.Requirement {
 }
 
 func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
-	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id FROM jobs WHERE status='queued' AND kind=$2 AND `
+	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id, cell_index FROM jobs WHERE status='queued' AND kind=$2 AND `
 	arg := cityID
 	if kind == "research" {
 		q += `player_id=$1`
@@ -135,7 +138,7 @@ func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
 	out := []Job{}
 	for rows.Next() {
 		var j Job
-		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID); err != nil {
+		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID, &j.CellIndex); err != nil {
 			return nil, err
 		}
 		out = append(out, j)
@@ -455,8 +458,14 @@ func blockedErr(n *NextStep) error {
 	return rule(n.Blocked, "action unavailable")
 }
 
-// Build queues the next level of a building (GAME_RULES R-BLD-1..6).
+// Build queues the next level of a building (GAME_RULES R-BLD-1..6). A new building gets the lowest fitting cell.
 func (c *pctx) Build(ci *City, buildingID string) (*Job, error) {
+	return c.BuildAt(ci, buildingID, nil)
+}
+
+// BuildAt queues the next level of a building. For a new building the player may choose the cell (customer
+// request); the cell is reserved while the job is queued (R-CITY-10). An upgrade and the citadel take no cell.
+func (c *pctx) BuildAt(ci *City, buildingID string, cell *int) (*Job, error) {
 	b := c.p.Building(buildingID)
 	if b == nil {
 		return nil, invalid("unknown building %q", buildingID)
@@ -474,8 +483,22 @@ func (c *pctx) Build(ci *City, buildingID string) (*Job, error) {
 			return nil, rule("city_level_limit", "the field of this city allows level %d at most", ci.FieldLevel)
 		}
 	}
+	newBuilding := ci.Buildings[b.ID] == 0 && !hasJobFor(jobs, b.ID) && !c.isCitadel(b.ID)
+	if cell != nil && !newBuilding {
+		return nil, rule("cell_not_needed", "an upgrade and the citadel take no cell")
+	}
+	if cell != nil && !(c.kindsEnabled() && ci.CellsRolled) {
+		return nil, rule("cell_choice_unavailable", "this pack has no cells to choose from")
+	}
 	if err := c.checkFreeCell(ci, b.ID, jobs); err != nil {
 		return nil, err
+	}
+	reserve := -1
+	if newBuilding && c.kindsEnabled() && ci.CellsRolled {
+		var err error
+		if reserve, err = c.chooseCell(ci, b.ID, cell); err != nil {
+			return nil, err
+		}
 	}
 	res, premium := c.splitPremium(n.Cost)
 	if err := blockedErr(n); err != nil {
@@ -490,6 +513,15 @@ func (c *pctx) Build(ci *City, buildingID string) (*Job, error) {
 	j, err := c.insertJob(ci, "build", b.ID, n.Level, 1, n.Cost, queueEnd(c.now, jobs), n.Seconds)
 	if err != nil {
 		return nil, err
+	}
+	if reserve >= 0 {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE jobs SET cell_index=$2 WHERE id=$1`, j.ID, reserve); err != nil {
+			if pgCode(err) == "23505" { // another order took the cell first
+				return nil, rule("cell_occupied", "the cell is taken")
+			}
+			return nil, err
+		}
+		j.CellIndex = &reserve
 	}
 	if premium > 0 { // the job id makes the ledger ref unique even when a cancelled level is built again
 		if err := c.debitPremium(premium, fmt.Sprintf("job:%d", j.ID)); err != nil {
@@ -617,8 +649,8 @@ func (c *pctx) CancelJob(ci *City, jobID int64) (pack.Amounts, error) {
 func (c *pctx) completeJob(jobID int64) error {
 	var j Job
 	var status string
-	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
-		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status)
+	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
+		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex)
 	if err != nil {
 		return err
 	}
@@ -643,6 +675,9 @@ func (c *pctx) completeJob(jobID int64) error {
 	switch j.Kind {
 	case "build":
 		if ci.Buildings[j.Item] < j.Level {
+			if ci.Buildings[j.Item] == 0 && j.CellIndex != nil {
+				c.rememberCell(ci.ID, j.Item, *j.CellIndex) // the mirror puts the new building on the chosen cell
+			}
 			ci.Buildings[j.Item] = j.Level
 		}
 	case "research":

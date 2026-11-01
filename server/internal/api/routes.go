@@ -378,8 +378,9 @@ func (s *Server) routes() {
 	}))
 	cityCmd(s, "POST /api/v1/cities/{cid}/build", func(c game.PCtx, ci *game.City, req struct {
 		Building string `json:"building"`
+		Cell     *int   `json:"cell"`
 	}) (any, error) {
-		return c.Build(ci, req.Building)
+		return c.BuildAt(ci, req.Building, req.Cell)
 	})
 	cityCmd(s, "POST /api/v1/cities/{cid}/research", func(c game.PCtx, ci *game.City, req struct {
 		Tech string `json:"tech"`

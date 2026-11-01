@@ -140,7 +140,11 @@ func (c *pctx) syncCityBuildings(ci *City) error {
 					return err
 				}
 			}
-			idx, err = c.pickCell(id, plan, occupied, limit)
+			if h, ok := c.placeHint[hintKey(ci.ID, id)]; ok && h >= 0 && h < limit && !occupied[h] && c.cellFits(id, plan[h]) {
+				idx = h
+			} else {
+				idx, err = c.pickCell(id, plan, occupied, limit)
+			}
 		} else {
 			idx, err = rules.FreeCell(occupied, limit)
 			if err != nil {

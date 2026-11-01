@@ -58,7 +58,7 @@ S = [
 ("POST /api/v1/worlds/{wid}/alliance/members/{pid}/role","alliances","Set role leader|officer|member or kick","user",True,{"role":"string"}),
 ("POST /api/v1/worlds/{wid}/alliance/relations","alliances","Set diplomacy ally|nap|war|neutral","user",True,{"allianceId":"integer","status":"string"}),
 ("GET /api/v1/cities/{cid}","city","City view: resources, rates, buildings/techs/units with next steps, queues","user",False,None),
-("POST /api/v1/cities/{cid}/build","city","Queue next building level","user",True,{"building":"string"}),
+("POST /api/v1/cities/{cid}/build","city","Queue next building level; for a new building the optional cell chooses its place and is reserved until it is done","user",True,{"building":"string","cell":"integer?"}),
 ("POST /api/v1/cities/{cid}/research","city","Queue next technology level","user",True,{"tech":"string"}),
 ("POST /api/v1/cities/{cid}/train","city","Train units","user",True,{"unit":"string","quantity":"integer"}),
 ("POST /api/v1/cities/{cid}/jobs/cancel","city","Cancel last job of a queue (partial refund)","user",True,{"jobId":"integer"}),

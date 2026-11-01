@@ -1520,7 +1520,7 @@ paths:
   /api/v1/cities/{cid}/build:
     post:
       tags: [city]
-      summary: "Queue next building level"
+      summary: "Queue next building level; for a new building the optional cell chooses its place and is reserved until it is done"
       parameters:
         - {name: cid, in: path, required: true, schema: {type: integer}}
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1536,6 +1536,7 @@ paths:
               required: [building]
               properties:
                 building: {type: string}
+                cell: {type: integer}
       responses:
         '200':
           description: OK

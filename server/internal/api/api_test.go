@@ -402,6 +402,40 @@ func TestTerraformRouteIsIdempotentStrictAndOwned(t *testing.T) {
 	}
 }
 
+func TestBuildWithACellRouteIsIdempotentAndStrict(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // no cell rules: choosing a cell is refused in a typed way
+	owner, _ := h.register("cell_api_owner")
+	intruder, _ := h.register("cell_api_intruder")
+	city := h.join(owner, "Cell Owner", "human")
+	h.join(intruder, "Cell Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/build", city)
+	body := map[string]any{"building": "barracks", "cell": 3}
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "cell-0001")
+	if first.Status != 422 || errCode(first) != "cell_choice_unavailable" {
+		t.Fatalf("choose a cell without cell rules: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "cell-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber", "cell": 3}, "cell-0002"); r.Status != 422 || errCode(r) != "cell_not_needed" {
+		t.Fatalf("an upgrade with a cell: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, intruder, body, "cell-0003"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber", "cell": 3, "extra": 1}, "cell-0004"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber"}, "cell-0005"); r.Status != 200 {
+		t.Fatalf("a plain upgrade still works: %d %s", r.Status, r.Raw)
+	}
+}
+
 // TestEndToEnd drives a complete session through HTTP using the original
 // Ashen Crowns pack and verifies resulting database state.
 func TestEndToEnd(t *testing.T) {

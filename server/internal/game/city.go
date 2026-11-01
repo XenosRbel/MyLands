@@ -404,6 +404,11 @@ func (c *pctx) SetGate(ci *City, open bool) (*GateView, error) {
 	}
 	duration := rules.DurationAt(pack.Duration{BaseSeconds: seconds, Growth: 1}, 1, 1, c.worldSpeed())
 	due := c.now.Add(time.Duration(duration) * time.Second)
+	if !open { // P-033: a closing gate stops the work in the villages
+		if err := c.cancelVillageJobs(ci); err != nil {
+			return nil, err
+		}
+	}
 	ci.GateState = transition
 	ci.GateChangesAt = &due
 	if err := schedule(c.ctx, c.tx, c.pl.WorldID, c.pl.ID, "gate", ci.ID, due); err != nil {
@@ -649,7 +654,12 @@ func (c *pctx) CancelJob(ci *City, jobID int64) (pack.Amounts, error) {
 	if len(jobs) == 0 || jobs[len(jobs)-1].ID != jobID {
 		return nil, rule("not_last_in_queue", "only the last job of a queue can be cancelled")
 	}
-	j := jobs[len(jobs)-1]
+	return c.cancelQueuedJob(ci, jobs[len(jobs)-1])
+}
+
+// cancelQueuedJob cancels one queued job and gives back CancelRefundPct of its cost, pearls included.
+func (c *pctx) cancelQueuedJob(ci *City, j Job) (pack.Amounts, error) {
+	jobID := j.ID
 	refund := pack.Amounts{}
 	for r, n := range j.Cost {
 		refund[r] = n * int64(c.p.Params.CancelRefundPct) / 100
@@ -668,7 +678,7 @@ func (c *pctx) CancelJob(ci *City, jobID int64) (pack.Amounts, error) {
 	if err := c.refundPremium(refundPremium, fmt.Sprintf("job:%d:cancel", jobID)); err != nil {
 		return nil, err
 	}
-	_, err = c.grant(target, refundRes, "cancel_refund", fmt.Sprintf("job:%d", jobID))
+	_, err := c.grant(target, refundRes, "cancel_refund", fmt.Sprintf("job:%d", jobID))
 	return refund, err
 }
 

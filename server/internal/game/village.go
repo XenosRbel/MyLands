@@ -170,3 +170,23 @@ func (c *pctx) completeVillageJob(ci *City, j *Job) error {
 		WHERE village_buildings.building_id = EXCLUDED.building_id`, ci.ID, *j.Village, *j.VillageCell, j.Item, j.Level)
 	return err
 }
+
+// cancelVillageJobs cancels every queued village order of the city with the standard refund (P-033).
+func (c *pctx) cancelVillageJobs(ci *City) error {
+	if c.p.Params.Villages == nil {
+		return nil
+	}
+	jobs, err := c.openJobs(ci.ID, "build")
+	if err != nil {
+		return err
+	}
+	for _, j := range jobs {
+		if j.Village == nil {
+			continue
+		}
+		if _, err := c.cancelQueuedJob(ci, j); err != nil {
+			return err
+		}
+	}
+	return nil
+}

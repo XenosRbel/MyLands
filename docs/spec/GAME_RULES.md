@@ -1288,4 +1288,5 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - When `requiresTech` is set, the player needs that science: `village_tech_required`. An empty value skips the check (P-066).
 - The order shares the build queue, the cost tables and the cancel rule of the city. The finished building is stored in `village_buildings` and is not a city building.
 - The city view lists `villages` with `reserved`, `building`, `level` and `durability` per cell.
-- Not wired yet: gate closing cancels village orders, production with the bonus, durability decay and repair.
+- Closing the gate cancels every queued village order of the city at once. The standard refund applies, pearls included (P-033). City orders stay.
+- Not wired yet: production with the bonus, durability decay and repair.

@@ -294,3 +294,64 @@ func TestDeleteCityRemovesVillageBuildings(t *testing.T) {
 		t.Fatalf("%d village rows stay after the city is deleted", n)
 	}
 }
+
+// P-033: closing the gate cancels the orders of the villages at once with the standard refund; city orders stay.
+func TestClosingTheGateCancelsVillageOrders(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vg1")
+	e.give(a, pack.Amounts{"wood": 500}) // wood is capped: a refund above the cap is lost
+	cityJob, err := buildAt(e, a, "barracks", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vJob, err := buildVillage(e, a, 0, 0, "lumber")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := e.view(a).Resources["wood"]
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return c.SetGate(ci, false) })
+	want := vJob.Cost["wood"] * 80 / 100                                           // cancelRefundPct default
+	if got := e.view(a).Resources["wood"] - before; got < want-1 || got > want+5 { // a few units of income while the clock stands still
+		t.Fatalf("refund %d, want about %d", got, want)
+	}
+	var vs, cs string
+	e.s.DB.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, vJob.ID).Scan(&vs)
+	e.s.DB.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, cityJob.ID).Scan(&cs)
+	if vs != "cancelled" || cs != "queued" {
+		t.Fatalf("village job %s, city job %s", vs, cs)
+	}
+	if n := e.count(`SELECT count(*) FROM game_events WHERE kind='job' AND ref_id=$1 AND status='pending'`, vJob.ID); n != 0 {
+		t.Fatalf("%d pending events of the cancelled job", n)
+	}
+	if c := e.view(a).Villages[0].Cells[0]; c.Reserved != "" {
+		t.Fatalf("the cell stays reserved: %+v", c)
+	}
+	e.clk.Advance(24 * time.Hour)
+	e.processAll()
+	if len(e.villageRows(a.city)) != 0 {
+		t.Fatalf("a cancelled order built something: %v", e.villageRows(a.city))
+	}
+	if n := e.failedEvents(); n != 0 {
+		t.Fatalf("%d failed events", n)
+	}
+}
+
+// Closing a gate without village orders still works, and orders of other cities are untouched.
+func TestClosingTheGateLeavesOtherCitiesAlone(t *testing.T) {
+	e := newVillageEnv(t, "")
+	a := e.villagePlayer("vg2")
+	second := foundSecondCity(t, e, a)
+	e.give(second, pack.Amounts{"wood": 100000})
+	e.setBuildings(second, map[string]int{"hall": 3})
+	e.exec(`UPDATE cities SET gate_state='open', gate_changes_at=NULL WHERE id=$1`, second.city)
+	job, err := buildVillage(e, second, 1, 0, "lumber")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return c.SetGate(ci, false) })
+	var st string
+	e.s.DB.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, job.ID).Scan(&st)
+	if st != "queued" {
+		t.Fatalf("the order of the other city is %s", st)
+	}
+}

@@ -617,6 +617,7 @@ Battles are deterministic. Identical inputs always give identical results. The r
   - `avail_r = floor(max(0, stock_r − prot_r) × lp / 100)` for lootable resources.
   - If `Σavail ≤ capacity`, take `avail`. Otherwise take `floor(avail_r × capacity / Σavail)` for each `r`.
 - Loot is spent from the city (ledger `plundered`) and carried home as cargo. The stock is read as whole units after settlement to the arrival instant.
+- Burn (ML-M08, optional `P.burnPct`, source S-35): `burn_r = floor(loot_r × burnPct / 100)`, limited so that `loot_r + burn_r ≤ max(0, stock_r − prot_r)`. It is spent from the defender (ledger `burned`, ref `mission:ID`) and credited to nobody. The clan warehouse is not credited; that decision is open.
 - **Example.** City with timber 2400, grain 1800, stone 900, iron 300, gold 500 and a Vault L2 (330 protected each). The Ashborn attacker has `lp = 55`.
   - `avail` = timber 1138, grain 808, stone 313, iron 0, gold 93 (Σ 2352).
   - 40 outriders carry 1600, so the loot is **timber 774, grain 549, stone 212, gold 63** (Σ 1598; flooring loses 2).
@@ -648,7 +649,7 @@ Battles are deterministic. Identical inputs always give identical results. The r
 - Mercenary groups are excluded. Fractional shares are floored (rounding is UNKNOWN; floor matches R-CMB-4).
 - `FortDefenseBonus` raises defence of the garrison only. Reinforcement slots do not receive it.
 - If no attacker unit remains, the defender wins with 0 rounds.
-- **Status:** ADAPTED (CS-04, RULES_FROM_TABS §2). Not wired into `Resolve`.
+- **Status:** ADAPTED (CS-04, RULES_FROM_TABS §2). Wired into city, territory and neutral battles by `game/combat_adapter.go` only when the pack has `params.combat`; otherwise `Resolve` runs. The battle report field `engine` is `combat_v1` or `resolve`. Fortification applies to city battles only.
 
 ### R-CMB-12 — Limits and terrain (opt-in)
 - Defence is clamped to 0..`DefenseCap` (50), or `ScrollDefenseCap` (75) when the side has the scroll.

@@ -8,6 +8,7 @@
 - Buildings are per-type levels, not placed instances on city cells (D-012). No villages, deposits depletion, terraforming.
 - Not implemented: healers/resurrection, fortification pre-round, hero spells/mana, hero capture/ransom, slave capture, building destruction, domain seizure of cities, joint attack, premium auction, clan castle/warehouse, mentor system, tournaments/events, renegade status, rank system beyond score.
 - Combat is deterministic (no damage ranges). Training batches complete at once (no per-unit trickle). Upkeep of units abroad is charged at departure strength until return (D-010).
+- The combat model (`params.combat`) is opt-in. `packs/mylands` has no pursuit, terrain or home-land data (source UNKNOWN), and its roster is not yet in the engine unit list. Mercenary groups, resurrection and per-round damage logs are not wired. Burnt plunder is not credited to a clan warehouse. Mission rest covers the whole city.
 - No fog of war: every map tile is visible to every player in the world.
 - Escrowed market orders are not lootable and are refunded fully on cancel (can shelter stock from raids). Transports may target any player's city (gifting; multi-account farming risk, SECURITY S-12). `params.territoryBonusPct` is unused.
 

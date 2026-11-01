@@ -8,7 +8,7 @@ import (
 )
 
 // Cell and building mirror tables (migration 0004). cities.buildings stays the source the engine
-// reads; this file dual-writes city_cells/city_buildings in the same transaction (GAME_RULES R-CITY-4).
+// reads; this file dual-writes city_cells/city_buildings in the same transaction (GAME_RULES R-CITY-6).
 
 var reBuildingID = regexp.MustCompile(`^[a-z][a-z0-9_.]{0,63}$`)
 

@@ -173,7 +173,7 @@ func (c *pctx) allied(a, b *otherPlayer) (bool, error) {
 
 func (c *pctx) cityCap() int {
 	if l := c.p.Params.CityLayout; l != nil && c.p.Params.CityCapBuilding == "" {
-		return rules.MaxCities(l) // GAME_RULES R-CITY-3
+		return rules.MaxCities(l) // GAME_RULES R-CITY-5
 	}
 	b := c.p.Params.CityCapBuilding
 	if b == "" {

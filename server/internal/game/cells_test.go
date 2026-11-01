@@ -77,7 +77,7 @@ func (e *env) assertCityMirror(cityID int64, wantCells int) {
 	}
 }
 
-func TestCityCellsDualWriteAndOnePerCell(t *testing.T) { // R-CITY-3, R-CITY-4
+func TestCityCellsDualWriteAndOnePerCell(t *testing.T) { // R-CITY-5, R-CITY-6
 	e := newLayoutEnv(t, pack.CityLayout{StartCells: 22, CapitalCells: 51, MaxByLevel: []int{22, 27, 33, 38, 43}, ExtraCities: 7})
 	a := e.player("cells")
 	e.mustCity(a, func(c game.PCtx, ci *game.City) (any, error) { return nil, nil })

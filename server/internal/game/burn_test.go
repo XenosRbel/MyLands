@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"testing"
 
+	"realmforge/server/internal/game"
 	"realmforge/server/internal/pack"
 )
 
@@ -12,13 +13,25 @@ type burnRun struct {
 	stockBefore  map[string]int64
 	stockAfter   map[string]int64
 	foreignRows  int
+	mission      *game.Mission
+	e            *env
+	def          player
 }
 
 // raid sends riders at an undefended city and reads the ledger of the mission.
 func raid(t *testing.T, lootPct, burnPct int) burnRun {
 	t.Helper()
+	return raidWith(t, lootPct, burnPct, nil)
+}
+
+// raidWith is raid with a setup hook that runs before the attack is sent.
+func raidWith(t *testing.T, lootPct, burnPct int, setup func(e *env, a, d player)) burnRun {
+	t.Helper()
 	e := newParamsEnv(t, func(p *pack.Params) { p.LootPct, p.BurnPct = lootPct, burnPct })
 	a, d := e.player("att"), e.player("def")
+	if setup != nil {
+		setup(e, a, d)
+	}
 	e.setUnits(a, map[string]int64{"rider": 50})
 	dx, dy := e.location(d)
 	m := e.sendAttack(a, dx, dy, 50)
@@ -26,7 +39,7 @@ func raid(t *testing.T, lootPct, burnPct int) burnRun {
 	before := e.view(d).Resources
 	e.clk.Set(m.ArriveAt)
 	e.processAll()
-	run := burnRun{loot: map[string]int64{}, burned: map[string]int64{}, stockBefore: before, stockAfter: e.view(d).Resources}
+	run := burnRun{loot: map[string]int64{}, burned: map[string]int64{}, stockBefore: before, stockAfter: e.view(d).Resources, mission: m, e: e, def: d}
 	rows, err := e.s.DB.Query(ctx, `SELECT l.reason, en.resource_id, sum(en.amount) FROM resource_ledger l
 		JOIN resource_ledger_entries en ON en.ledger_id=l.id WHERE l.ref=$1 AND l.player_id=$2 GROUP BY 1,2`, "mission:"+strconv.FormatInt(m.ID, 10), d.pid)
 	if err != nil {

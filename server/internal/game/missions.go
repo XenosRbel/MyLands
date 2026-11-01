@@ -941,11 +941,16 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 				return err
 			}
 		}
-		// ML-M08 (S-35): part of the plunder burns at the defender. The burn leaves the
-		// economy; the clan warehouse is not credited (open design decision).
+		// ML-M08 (S-35): part of the plunder burns at the defender. ML-M08b: it goes to the
+		// DEFENDER's clan warehouse when there is one, otherwise it leaves the economy.
+		// The attacker's clan is never credited.
 		burned = rules.BurnWithin(loot, float64(c.p.Params.BurnPct), stock, protected)
 		if len(burned) > 0 {
 			if err := c.spend(ci, burned, "burned", ref); err != nil {
+				return err
+			}
+			// Lock order: the clan_stock row is taken last, after players, cities, missions, heroes, tiles.
+			if err := c.creditClanWarehouse(burned, "plunder_burn", ref); err != nil {
 				return err
 			}
 		}

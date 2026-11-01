@@ -361,3 +361,11 @@ func TestMyLandsEstates(t *testing.T) {
 		t.Fatalf("params %+v", e)
 	}
 }
+
+// ML-M02 P-042, P-043: estates are the only holdings, capped by the central building level.
+func TestMyLandsTerritoryRules(t *testing.T) {
+	p := loadMyLands(t).Params
+	if p.TerritoryCapBuilding != "city_hall" || p.TerritoriesPerLevel != 1 || p.TerritoryYieldPerHour != 0 || p.TerritoryYieldCapHours != 24 {
+		t.Fatalf("territory params %+v", p)
+	}
+}

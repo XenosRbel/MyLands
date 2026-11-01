@@ -386,6 +386,11 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 		if targetCity != nil || t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != c.pl.ID) {
 			return nil, rule("tile_occupied", "location is not free")
 		}
+		if est, err := c.estateAt(req.X, req.Y, false); err != nil {
+			return nil, err
+		} else if est != nil {
+			return nil, rule("tile_occupied", "an outer estate stands here")
+		}
 		if len(c.cities) >= c.cityCap() {
 			return nil, rule("city_limit", "city limit reached (%d)", c.cityCap())
 		}
@@ -403,6 +408,13 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 	case "occupy":
 		if targetCity != nil || t.neutralActive(c.now) {
 			return nil, rule("tile_occupied", "location is not free")
+		}
+		if c.usesEstates() {
+			if est, err := c.estateAt(req.X, req.Y, false); err != nil {
+				return nil, err
+			} else if est == nil {
+				return nil, rule("not_an_estate", "only outer estates can be held in this pack")
+			}
 		}
 		if t.Neutral != nil && !c.p.Neutral(*t.Neutral).Capturable {
 			return nil, rule("not_capturable", "this site cannot be held as a territory")
@@ -1144,6 +1156,17 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 }
 
 func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
+	var est *estateRow
+	if c.usesEstates() {
+		var err error
+		if est, err = c.estateAt(t.X, t.Y, true); err != nil {
+			return err
+		}
+		if est == nil { // the estate ended or never stood here
+			addResult(m, "outcome", "not_an_estate")
+			return c.sendBack(m, outbound)
+		}
+	}
 	if t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != m.PlayerID) || (t.Neutral != nil && !c.p.Neutral(*t.Neutral).Capturable) {
 		addResult(m, "outcome", "tile_unavailable")
 		return c.sendBack(m, outbound)
@@ -1161,6 +1184,11 @@ func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
 			c.pl.WorldID, t.X, t.Y, m.PlayerID, c.now); err != nil {
 			return err
 		}
+		if est != nil {
+			if err := c.openTenure(est, m.PlayerID); err != nil {
+				return err
+			}
+		}
 		c.stat("territories_taken", 1)
 		_ = notify(c.ctx, c.tx, m.PlayerID, "territory_taken", map[string]any{"x": t.X, "y": t.Y})
 	}
@@ -1170,6 +1198,12 @@ func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
 }
 
 func (c *pctx) settle(m *Mission, t *tileInfo, outbound time.Duration) error {
+	if est, err := c.estateAt(t.X, t.Y, false); err != nil {
+		return err
+	} else if est != nil {
+		addResult(m, "outcome", "settle_failed")
+		return c.sendBack(m, outbound)
+	}
 	su := c.p.Params.SettlerUnit
 	if t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != m.PlayerID) || len(c.cities) >= c.cityCap() || m.Units[su] < 1 {
 		addResult(m, "outcome", "settle_failed")

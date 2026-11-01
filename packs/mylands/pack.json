@@ -57,6 +57,10 @@
    }
   },
   "burnPct": 10,
+  "territoryCapBuilding": "city_hall",
+  "territoriesPerLevel": 1,
+  "territoryYieldPerHour": 0,
+  "territoryYieldCapHours": 24,
   "estates": {
    "siteChancePermille": 20,
    "captureDamageLevels": 1,

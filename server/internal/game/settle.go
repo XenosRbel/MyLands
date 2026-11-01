@@ -452,6 +452,8 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.expireService(ref)
 	case "gate":
 		return c.completeGate(ref)
+	case "estate_expire":
+		return c.estateExpire(ref)
 	}
 	return fmt.Errorf("unknown event kind %q", kind)
 }

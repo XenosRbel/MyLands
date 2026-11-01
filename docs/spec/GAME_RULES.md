@@ -1212,4 +1212,10 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - A tunnel estate starts with the tunnel `closed`.
 - A capital is never placed on a tile that holds a live estate.
 - `Service.BackfillEstates` spawns the sites of a world that never had one. It runs at server start for every configured world and is idempotent.
-- Not wired: occupying, capture, abandon, stock, renewal, buildings, tunnel, visibility.
+- `usesEstates` is true when the pack has `estates` and `params.estates`. Then only an estate tile can be occupied: `occupy` on another tile gives `not_an_estate` at dispatch and on arrival (P-043). `settle` on an estate tile gives `tile_occupied` at dispatch and `settle_failed` on arrival.
+- An estate is live while `status='active'` and `expires_at > now`. An unowned estate whose time has passed counts as gone (lazy expiry, no event).
+- A free estate is occupied by an `occupy` mission. The cap of R-TER-1 applies (`territory_limit`). Occupying opens a tenure (`estate_tenures`) and schedules `estate_expire` for the owner at `expires_at`. The tenure id is the event ref.
+- `estate_expire` is idempotent. It does nothing when the tenure is closed, belongs to another player or the estate time has not come. Otherwise it ends the estate and the tenure (reason `expired`), frees the tile and sends the own garrison home as an escape (no bonuses, combat minimum, not recallable). Lock order: tile, estate, tenure, stationed missions.
+- Abandon closes the open tenure with the reason `abandoned`. The old expiry event stays and does nothing.
+- `packs/mylands`: `territoryCapBuilding` is `city_hall`, one estate per level, `territoryYieldPerHour` 0 (P-042, P-043).
+- Not wired: capture, escape on abandon, stock and collect, renewal, buildings, tunnel, visibility.

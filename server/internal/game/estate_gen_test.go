@@ -23,6 +23,9 @@ func newEstateEnv(t *testing.T) *env {
 	if err := json.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
+	m["params"].(map[string]any)["territoryCapBuilding"] = "hall"
+	m["params"].(map[string]any)["territoriesPerLevel"] = 1
+	m["params"].(map[string]any)["territoryYieldPerHour"] = 0
 	m["params"].(map[string]any)["estates"] = pack.EstateParams{SiteChancePermille: 100,
 		Renewal: pack.EstateRenewal{Base: 200, Growth: 2, Days: 30}, DefensiveBuildings: []string{"barracks"}, CaptureDamageLevels: 1}
 	m["estates"] = []pack.EstateDef{

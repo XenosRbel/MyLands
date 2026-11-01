@@ -609,6 +609,9 @@ def build():
                                   "levelBuilding": "city_hall", "fieldLevelWeights": [20, 30, 25, 15, 10],
                                   "expandCost": {"science": 25000}},
                    "burnPct": 10,  # SUPPLEMENT_PAGES S-35: 10 % of the plunder burns
+                   # PROPOSED P-042, P-043: estates only, one per city_hall level, no flat tile yield
+                   "territoryCapBuilding": "city_hall", "territoriesPerLevel": 1,
+                   "territoryYieldPerHour": 0, "territoryYieldCapHours": 24,
                    # PROPOSED P-041, P-044, P-045, P-047
                    "estates": {"siteChancePermille": 20, "captureDamageLevels": 1,
                                "defensiveBuildings": ["fortification", "tower", "magic_tower"],

@@ -38,6 +38,11 @@ rtk make -C "$(git rev-parse --show-toplevel)" harness-context
 Используй изолированный PostgreSQL, предназначенный для тестов.
 Не сохраняй URL с паролем в отслеживаемых файлах.
 
+Если запущен штатный `docker compose` проекта, Stop hook получает опубликованный
+только на loopback порт `db` и учётные данные контейнера автоматически.
+Явно заданный `RF_TEST_ADMIN_URL` имеет приоритет. Hook не запускает,
+не останавливает и не пересоздаёт Docker-контейнеры.
+
 Альтернатива для локальных тестов — отдельный Docker-контейнер PostgreSQL 16:
 
 ```bash
@@ -193,7 +198,9 @@ rtk proxy claude mcp add --transport stdio --scope local codebase-memory-mcp -- 
 
 В Codex роль закреплена за `gpt-6.1-sol` с reasoning `medium`.
 Без закрепления роль наследует дешёвую модель родителя.
-Claude Code и Copilot наследуют модель клиента.
+В Claude Code роль закреплена за `opus`; основная сессия по умолчанию работает на `sonnet`.
+Copilot наследует модель клиента.
+Claude не генерирует растровые спрайты; для арта используй `codex -p art`.
 
 ### Выбор модели Codex
 

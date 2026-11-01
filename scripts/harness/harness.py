@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from urllib.parse import quote
 
 from policy import check_tool, edited_paths, file_reason, git
 
@@ -80,11 +81,41 @@ def doctor(root):
     return 1 if failures else 0
 
 
-def run_process(command, root, timeout=CHECK_TIMEOUT):
+def compose_database_url(root):
+    explicit = os.environ.get("RF_TEST_ADMIN_URL")
+    if explicit:
+        return explicit
+    if not (root / "docker-compose.yml").is_file():
+        return None
+    try:
+        def compose(*args):
+            return subprocess.run(
+                ["docker", "compose", *args], cwd=root, capture_output=True,
+                text=True, timeout=5,
+            )
+
+        port_result = compose("port", "db", "5432")
+        if port_result.returncode:
+            return None
+        port = port_result.stdout.strip().rsplit(":", 1)[-1]
+        user_result = compose("exec", "-T", "db", "printenv", "POSTGRES_USER")
+        password_result = compose("exec", "-T", "db", "printenv", "POSTGRES_PASSWORD")
+        if user_result.returncode or password_result.returncode:
+            return None
+        user = user_result.stdout.strip()
+        password = password_result.stdout.strip()
+        if not port or not user or not password:
+            return None
+        return f"postgres://{quote(user, safe='')}:{quote(password, safe='')}@127.0.0.1:{port}/postgres?sslmode=disable"
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def run_process(command, root, timeout=CHECK_TIMEOUT, env=None):
     # Use a new process group so a timeout also terminates make/go/node children.
     with tempfile.TemporaryFile(mode="w+b") as output:
         try:
-            process = subprocess.Popen(command, cwd=root, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen(command, cwd=root, env=env, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         except OSError as error:
             return 127, str(error)
         try:
@@ -99,7 +130,11 @@ def run_process(command, root, timeout=CHECK_TIMEOUT):
 
 
 def run_checks(root):
-    code, output = run_process(["make", "--no-print-directory", "harness-check"], root)
+    env = os.environ.copy()
+    database = compose_database_url(root)
+    if database:
+        env["RF_TEST_ADMIN_URL"] = database
+    code, output = run_process(["make", "--no-print-directory", "harness-check"], root, env=env)
     state = root / ".harness"
     state.mkdir(exist_ok=True)
     (state / "check.log").write_text(output)

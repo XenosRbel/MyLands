@@ -193,6 +193,24 @@ class RepositoryTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("missing", output)
 
+    def test_compose_database_url_uses_published_port_and_container_credentials(self):
+        self.write("docker-compose.yml", "services: {}\n")
+        result = [
+            subprocess.CompletedProcess([], 0, "0.0.0.0:5432\n", ""),
+            subprocess.CompletedProcess([], 0, "realmforge\n", ""),
+            subprocess.CompletedProcess([], 0, "realmforge-dev\n", ""),
+        ]
+        with patch.dict(os.environ, {}, clear=True), patch.object(harness.subprocess, "run", side_effect=result) as run:
+            url = harness.compose_database_url(self.root)
+        self.assertEqual(url, "postgres://realmforge:realmforge-dev@127.0.0.1:5432/postgres?sslmode=disable")
+        self.assertEqual(run.call_args_list[0].args[0], ["docker", "compose", "port", "db", "5432"])
+
+    def test_explicit_database_url_overrides_compose_discovery(self):
+        url = "postgres://custom:secret@127.0.0.1:55432/postgres?sslmode=disable"
+        with patch.dict(os.environ, {"RF_TEST_ADMIN_URL": url}), patch.object(harness.subprocess, "run") as run:
+            self.assertEqual(harness.compose_database_url(self.root), url)
+        run.assert_not_called()
+
     def test_doctor_uses_configured_database_without_printing_credentials(self):
         self.write(".claude/settings.json", json.dumps({"hooks": {name: [] for name in ["SessionStart", "PreToolUse", "PostToolUse", "Stop"]}}))
         self.write(".codex/hooks.json", (self.root / ".claude/settings.json").read_text())

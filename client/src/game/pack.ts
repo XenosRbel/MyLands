@@ -88,7 +88,7 @@ export interface Pack {
   meta: { title: Loc; subtitle?: Loc; description: Loc };
   locales: string[];
   defaultLocale: string;
-  theme: { palette: Record<string, string>; fonts?: Record<string, string>; icons?: Record<string, string>; art?: Record<string, string> };
+  theme: { palette: Record<string, string>; fonts?: Record<string, string>; icons?: Record<string, string>; art?: Record<string, string>; raceArt?: Record<string, Record<string, Record<string, string>>> };
   params: Record<string, any>;
   resources: PackResource[];
   races: PackRace[];
@@ -140,6 +140,7 @@ function withDefaults(pack: Pack): Pack {
 export class PackIndex {
   readonly pack: Pack;
   readonly locale: string;
+  race = ""; // race of the player: its sprites win over the generic art
   private byId = new Map<string, Named & Record<string, any>>();
 
   constructor(rawPack: Pack, locale: string) {
@@ -202,8 +203,20 @@ export class PackIndex {
     return v && !v.startsWith("glyph:") ? this.assetUrl(v) : v;
   }
   /** Large illustration URL (building sprite, portrait, terrain texture) or "". */
-  art(id: string): string {
+  // Race sprite: tier t1..t3 by level (1-3, 4-6, 7-9), else the highest lower tier; units use "default".
+  art(id: string, level = 0): string {
+    const st = this.pack.theme.raceArt?.[this.race]?.[id];
+    if (st) {
+      const top = Math.max(1, Math.min(3, Math.ceil(level / 3)));
+      for (let t = top; t >= 1; t--) if (st[`t${t}`]) return this.assetUrl(st[`t${t}`]);
+      if (st.default) return this.assetUrl(st.default);
+    }
     const v = this.pack.theme.art?.[id];
+    return v ? this.assetUrl(v) : "";
+  }
+
+  buildArt(id: string): string {
+    const v = this.pack.theme.raceArt?.[this.race]?.[id]?.build;
     return v ? this.assetUrl(v) : "";
   }
   string(key: string): string {

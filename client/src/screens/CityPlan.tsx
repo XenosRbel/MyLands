@@ -34,12 +34,16 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
     } else if (c.kind !== "dead" && !c.reserved) setPicked(c.index);
   };
 
+  // A building under construction shows its construction stage; a built one shows the tier of its level.
+  const cellArt = (c: CellView) =>
+    c.building ? idx.art(c.building, city.buildings.find((x) => x.id === c.building)?.level) : c.reserved ? idx.buildArt(c.reserved) : "";
+
   return (
     <div className="city-plan" role="group" aria-label={t("cityPlan")}>
       <p className="city-plan-hint">{t("pickCell")}</p>
       {citadel && (
         <button type="button" className="city-plan-citadel" title={idx.name(citadel.id)} onClick={() => onOpen(citadel)}>
-          {idx.art(citadel.id) ? <img src={idx.art(citadel.id)} alt="" draggable={false} /> : <Icon name="castle" size={44} />}
+          {idx.art(citadel.id, citadel.level) ? <img src={idx.art(citadel.id, citadel.level)} alt="" draggable={false} /> : <Icon name="castle" size={44} />}
           <small>{idx.name(citadel.id)}</small>
         </button>
       )}
@@ -53,7 +57,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             title={label(c)} aria-label={`${c.index + 1}. ${label(c)}`} aria-pressed={picked === c.index}
             data-cell={c.index} disabled={c.kind === "dead" && !c.building}
             onClick={() => onClick(c)}>
-            {c.building && idx.art(c.building) ? <img src={idx.art(c.building)} alt="" draggable={false} /> : null}
+            {cellArt(c) ? <img src={cellArt(c)} alt="" draggable={false} /> : null}
             {c.reserved ? <Icon name="clock" size={16} /> : null}
             {c.kind === "deposit" && !c.building && !c.reserved ? <span className="plan-cell-mark">{idx.name(c.deposit ?? "").slice(0, 2)}</span> : null}
             {c.kind === "dead" && !c.building ? <Icon name="close" size={14} /> : null}

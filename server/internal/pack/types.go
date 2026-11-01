@@ -81,6 +81,10 @@ type Theme struct {
 	// hero portraits, terrain textures, neutral sites), relative to the pack
 	// assets dir. Optional; the client falls back to icons/glyphs.
 	Art map[string]string `json:"art,omitempty"`
+	// RaceArt maps a race id to an entity id (a building or a unit) to a stage to an asset path (raster only).
+	// Building stages are t1, t2, t3 (tiers by level), build (under construction) and ruin; a unit has default.
+	// The client prefers it over Art for the race of the player.
+	RaceArt map[string]map[string]map[string]string `json:"raceArt,omitempty"`
 	// AssetsLicense documents the provenance of all bundled art.
 	AssetsLicense string `json:"assetsLicense"`
 }

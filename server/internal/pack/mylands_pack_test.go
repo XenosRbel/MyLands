@@ -2,6 +2,7 @@ package pack
 
 import (
 	"math"
+	"os"
 	"strings"
 	"testing"
 )
@@ -475,5 +476,32 @@ func TestMyLandsStart(t *testing.T) {
 	}
 	if s.Population != 310 {
 		t.Fatalf("start population %d, want 310", s.Population)
+	}
+}
+
+// ML-U02 art: the sprites in packs/mylands/assets are wired by race (theme.raceArt) and every file exists.
+func TestMyLandsRaceArtPointsAtRealFiles(t *testing.T) {
+	l := loadMyLands(t)
+	art := l.Theme.RaceArt
+	if len(art) == 0 {
+		t.Fatal("theme.raceArt is empty")
+	}
+	for _, race := range []string{"knights", "elves", "demons", "undead"} {
+		hall := art[race]["city_hall"]
+		if hall["t1"] == "" || hall["build"] == "" {
+			t.Fatalf("%s has no citadel art: %v", race, hall)
+		}
+		if art[race]["scavenger_1"]["default"] == "" {
+			t.Fatalf("%s has no scavenger portrait", race)
+		}
+	}
+	for race, ents := range art {
+		for ent, stages := range ents {
+			for stage, path := range stages {
+				if _, err := os.Stat(myLandsPackDir + "/assets/" + path); err != nil {
+					t.Fatalf("raceArt.%s.%s.%s: %v", race, ent, stage, err)
+				}
+			}
+		}
 	}
 }

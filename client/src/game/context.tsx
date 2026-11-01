@@ -101,6 +101,7 @@ export function GameProvider(props: {
     try {
       const ov = await get<Overview>(`/api/v1/worlds/${wid}/overview`);
       syncServerTime(ov.serverTime);
+      idx.race = ov.player.race;
       setOverview(ov);
       let cid = cityId;
       if (!cid || !ov.cities.some((c) => c.id === cid)) {
@@ -116,7 +117,7 @@ export function GameProvider(props: {
     } catch (e) {
       setCityError(e);
     }
-  }, [wid, cityId]);
+  }, [wid, cityId, idx]);
 
   // Initial load + polling. REST is authoritative; polling keeps queues and
   // notifications fresh without a socket. Paused while the game is hidden.

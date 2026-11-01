@@ -21,6 +21,8 @@ var (
 	reLocale    = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
 	reColor     = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
 	reAssetPath = regexp.MustCompile(`^[a-z0-9_-]+(/[a-z0-9_-]+)*\.(png|webp|svg|jpg)$`)
+	// reRaceArtPath allows capital letters: the sprite files are named after the building, for example City_hall_t1.webp.
+	reRaceArtPath = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.(png|webp)$`)
 )
 
 var (
@@ -783,6 +785,27 @@ func (v *validator) theme() {
 			}
 			if strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
 				v.errf("theme.%s.%s: path %q must be relative to the pack assets dir", field, id, path)
+			}
+		}
+	}
+	for _, race := range sortedKeys(t.RaceArt) {
+		if !v.is("race", race) {
+			v.errf("theme.raceArt: unknown race %q", race)
+		}
+		for _, ent := range sortedKeys(t.RaceArt[race]) {
+			if k := v.ids[ent]; k != "building" && k != "unit" && k != "unitDef" {
+				v.errf("theme.raceArt.%s: unknown building or unit %q", race, ent)
+			}
+			for stage, path := range t.RaceArt[race][ent] {
+				w := fmt.Sprintf("theme.raceArt.%s.%s.%s", race, ent, stage)
+				if stage == "" {
+					v.errf("%s: a stage name is required", w)
+				}
+				if strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
+					v.errf("%s: path %q must be relative to the pack assets dir", w, path)
+				} else if !reRaceArtPath.MatchString(path) {
+					v.errf("%s: path %q must be a raster asset (webp or png), SVG is not allowed in game art", w, path)
+				}
 			}
 		}
 	}

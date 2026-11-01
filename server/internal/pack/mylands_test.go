@@ -46,6 +46,9 @@ func withMyLands(t *testing.T) *Pack {
 	}
 	p.Params.Estates = &EstateParams{SiteChancePermille: 20, Renewal: EstateRenewal{Base: 200, Growth: 2, Days: 30},
 		DefensiveBuildings: []string{"barracks"}, CaptureDamageLevels: 1}
+	p.Theme.RaceArt = map[string]map[string]map[string]string{
+		"knights": {"hall": {"t1": "buildings/knight/City_hall_t1.webp", "build": "buildings/knight/City_hall_build.webp"}, "carrier1": {"default": "units/knight/carrier1.webp"}},
+	}
 	p.Geometry = &MapGeometry{EmpireWidth: 90, EmpireHeight: 30, KingdomWidth: 9, KingdomHeight: 9, Proposed: true}
 	return p
 }
@@ -99,6 +102,12 @@ func TestMyLandsErrors(t *testing.T) {
 		{"field weights negative", func(p *Pack) { p.Params.CityLayout.FieldLevelWeights = []int{-1, 1, 1, 1, 1} }, "fieldLevelWeights"},
 		{"expand cost unknown resource", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"mana": 1} }, `expandCost: unknown resource "mana"`},
 		{"expand cost not positive", func(p *Pack) { p.Params.CityLayout.ExpandCost = map[string]int64{"gold": 0} }, "expandCost"},
+		{"race art unknown race", func(p *Pack) { p.Theme.RaceArt["orcs"] = p.Theme.RaceArt["knights"] }, `theme.raceArt: unknown race "orcs"`},
+		{"race art unknown entity", func(p *Pack) { p.Theme.RaceArt["knights"]["nope"] = map[string]string{"t1": "buildings/x.webp"} }, `theme.raceArt.knights: unknown building or unit "nope"`},
+		{"race art svg", func(p *Pack) { p.Theme.RaceArt["knights"]["hall"]["t1"] = "buildings/knight/hall.svg" }, "raster"},
+		{"race art absolute", func(p *Pack) { p.Theme.RaceArt["knights"]["hall"]["t1"] = "/etc/hall.webp" }, "relative"},
+		{"race art traversal", func(p *Pack) { p.Theme.RaceArt["knights"]["hall"]["t1"] = "../hall.webp" }, "relative"},
+		{"race art empty stage", func(p *Pack) { p.Theme.RaceArt["knights"]["hall"][""] = "buildings/a.webp" }, "stage"},
 		{"terraform building unknown", func(p *Pack) { p.Params.CityLayout.TerraformBuilding = "nope" }, `terraformBuilding: unknown building "nope"`},
 		{"cell kinds unknown", func(p *Pack) { p.Params.CityLayout.CellKinds["mana"] = 1 }, `cellKinds: unknown kind "mana"`},
 		{"cell kinds negative", func(p *Pack) { p.Params.CityLayout.CellKinds["dead"] = -1 }, "cellKinds"},

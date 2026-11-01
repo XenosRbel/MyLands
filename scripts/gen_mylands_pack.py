@@ -252,6 +252,30 @@ def build_seconds(cost):
     return max(10, round(60 * (total / 1000) ** 0.7))
 
 
+# Sprite directories under packs/mylands/assets and the race each one belongs to (ML-U02 art).
+ART_RACE_DIRS = {"knight": "knights", "elf": "elves", "demon": "demons", "drow": "dark_elves",
+                 "undead": "undead", "chimera": "chimeras", "wizard": "wizards", "elemental": "elementals"}
+
+
+def race_art(building_ids, unit_ids):
+    """theme.raceArt from the sprite files that exist. Building files are <Name>_<stage>.webp (stage t1, t2, t3, build,
+    ruin) and name the building in lower case; unit files are <unit id>.webp. A new sprite appears after a rerun."""
+    assets = OUT.parent / "assets"
+    out = {}
+    for dirname, race in sorted(ART_RACE_DIRS.items()):
+        ents = {}
+        for f in sorted((assets / "buildings" / dirname).glob("*.webp")):
+            m = re.fullmatch(r"(.+)_(t\d|build|ruin)\.webp", f.name)
+            if m and m.group(1).lower() in building_ids:
+                ents.setdefault(m.group(1).lower(), {})[m.group(2)] = f"buildings/{dirname}/{f.name}"
+        for f in sorted((assets / "units" / dirname).glob("*.webp")):
+            if f.stem in unit_ids:
+                ents.setdefault(f.stem, {})["default"] = f"units/{dirname}/{f.name}"
+        if ents:
+            out[race] = ents
+    return out
+
+
 def parse_crystals(cell, mult_a=1, mult_b=1):
     if not cell:
         return {}
@@ -617,6 +641,7 @@ def build():
         "theme": {
             "palette": {"bg": "#14110f", "surface": "#221d19", "text": "#f1e8d8", "muted": "#9a8f80",
                         "accent": "#d9a441", "danger": "#c0392b", "ok": "#4f9d5d"},
+            "raceArt": race_art({b["id"] for b in buildings}, {u["id"] for u in units}),
             "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,

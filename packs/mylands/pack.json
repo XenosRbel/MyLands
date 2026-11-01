@@ -26,6 +26,184 @@
    "danger": "#c0392b",
    "ok": "#4f9d5d"
   },
+  "raceArt": {
+   "chimeras": {
+    "city_hall": {
+     "build": "buildings/chimera/City_hall_build.webp",
+     "ruin": "buildings/chimera/City_hall_ruin.webp",
+     "t1": "buildings/chimera/City_hall_t1.webp",
+     "t2": "buildings/chimera/City_hall_t2.webp",
+     "t3": "buildings/chimera/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/chimera/Fortification_build.webp",
+     "ruin": "buildings/chimera/Fortification_ruin.webp",
+     "t1": "buildings/chimera/Fortification_t1.webp",
+     "t2": "buildings/chimera/Fortification_t2.webp",
+     "t3": "buildings/chimera/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/chimera/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/chimera/scavenger_1.webp"
+    }
+   },
+   "demons": {
+    "city_hall": {
+     "build": "buildings/demon/City_hall_build.webp",
+     "ruin": "buildings/demon/City_hall_ruin.webp",
+     "t1": "buildings/demon/City_hall_t1.webp",
+     "t2": "buildings/demon/City_hall_t2.webp",
+     "t3": "buildings/demon/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/demon/Fortification_build.webp",
+     "ruin": "buildings/demon/Fortification_ruin.webp",
+     "t1": "buildings/demon/Fortification_t1.webp",
+     "t2": "buildings/demon/Fortification_t2.webp",
+     "t3": "buildings/demon/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/demon/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/demon/scavenger_1.webp"
+    }
+   },
+   "dark_elves": {
+    "city_hall": {
+     "build": "buildings/drow/City_hall_build.webp",
+     "ruin": "buildings/drow/City_hall_ruin.webp",
+     "t1": "buildings/drow/City_hall_t1.webp",
+     "t2": "buildings/drow/City_hall_t2.webp",
+     "t3": "buildings/drow/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/drow/Fortification_build.webp",
+     "ruin": "buildings/drow/Fortification_ruin.webp",
+     "t1": "buildings/drow/Fortification_t1.webp",
+     "t2": "buildings/drow/Fortification_t2.webp",
+     "t3": "buildings/drow/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/drow/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/drow/scavenger_1.webp"
+    }
+   },
+   "elementals": {
+    "city_hall": {
+     "build": "buildings/elemental/City_hall_build.webp",
+     "ruin": "buildings/elemental/City_hall_ruin.webp",
+     "t1": "buildings/elemental/City_hall_t1.webp",
+     "t2": "buildings/elemental/City_hall_t2.webp",
+     "t3": "buildings/elemental/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/elemental/Fortification_build.webp",
+     "ruin": "buildings/elemental/Fortification_ruin.webp",
+     "t1": "buildings/elemental/Fortification_t1.webp",
+     "t2": "buildings/elemental/Fortification_t2.webp",
+     "t3": "buildings/elemental/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/elemental/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/elemental/scavenger_1.webp"
+    }
+   },
+   "elves": {
+    "city_hall": {
+     "build": "buildings/elf/City_hall_build.webp",
+     "ruin": "buildings/elf/City_hall_ruin.webp",
+     "t1": "buildings/elf/City_hall_t1.webp",
+     "t2": "buildings/elf/City_hall_t2.webp",
+     "t3": "buildings/elf/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/elf/Fortification_build.webp",
+     "ruin": "buildings/elf/Fortification_ruin.webp",
+     "t1": "buildings/elf/Fortification_t1.webp",
+     "t2": "buildings/elf/Fortification_t2.webp",
+     "t3": "buildings/elf/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/elf/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/elf/scavenger_1.webp"
+    }
+   },
+   "knights": {
+    "city_hall": {
+     "build": "buildings/knight/City_hall_build.webp",
+     "ruin": "buildings/knight/City_hall_ruin.webp",
+     "t1": "buildings/knight/City_hall_t1.webp",
+     "t2": "buildings/knight/City_hall_t2.webp",
+     "t3": "buildings/knight/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/knight/Fortification_build.webp",
+     "ruin": "buildings/knight/Fortification_ruin.webp",
+     "t1": "buildings/knight/Fortification_t1.webp",
+     "t2": "buildings/knight/Fortification_t2.webp",
+     "t3": "buildings/knight/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/knight/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/knight/scavenger_1.webp"
+    }
+   },
+   "undead": {
+    "city_hall": {
+     "build": "buildings/undead/City_hall_build.webp",
+     "ruin": "buildings/undead/City_hall_ruin.webp",
+     "t1": "buildings/undead/City_hall_t1.webp",
+     "t2": "buildings/undead/City_hall_t2.webp",
+     "t3": "buildings/undead/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/undead/Fortification_build.webp",
+     "ruin": "buildings/undead/Fortification_ruin.webp",
+     "t1": "buildings/undead/Fortification_t1.webp",
+     "t2": "buildings/undead/Fortification_t2.webp",
+     "t3": "buildings/undead/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/undead/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/undead/scavenger_1.webp"
+    }
+   },
+   "wizards": {
+    "city_hall": {
+     "build": "buildings/wizard/City_hall_build.webp",
+     "ruin": "buildings/wizard/City_hall_ruin.webp",
+     "t1": "buildings/wizard/City_hall_t1.webp",
+     "t2": "buildings/wizard/City_hall_t2.webp",
+     "t3": "buildings/wizard/City_hall_t3.webp"
+    },
+    "fortification": {
+     "build": "buildings/wizard/Fortification_build.webp",
+     "ruin": "buildings/wizard/Fortification_ruin.webp",
+     "t1": "buildings/wizard/Fortification_t1.webp",
+     "t2": "buildings/wizard/Fortification_t2.webp",
+     "t3": "buildings/wizard/Fortification_t3.webp"
+    },
+    "houses": {
+     "t1": "buildings/wizard/Houses_t1.webp"
+    },
+    "scavenger_1": {
+     "default": "units/wizard/scavenger_1.webp"
+    }
+   }
+  },
   "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md"
  },
  "params": {

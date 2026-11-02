@@ -23,8 +23,8 @@ export function CityPixiStand() {
   const [terrain, setTerrain] = useState("mountains");
   const [mode, setMode] = useState<"image" | "tiles">("tiles");
   const [sp, setSp] = useState({ ...SPRITE_SCALE });
-  const [showHall, setShowHall] = useState(true);
-  const [showCentres, setShowCentres] = useState(true);
+  const [showHall, setShowHall] = useState(false);
+  const [showCentres, setShowCentres] = useState(false);
   const [off, setOff] = useState<Record<string, [number, number]>>(() => {
     try { return { ...SPRITE_OFFSETS, ...JSON.parse(localStorage.getItem("rf.spriteOffsets") ?? "{}") }; } catch { return { ...SPRITE_OFFSETS }; }
   });
@@ -82,7 +82,6 @@ export function CityPixiStand() {
         tile.source.style.mipmapFilter = "linear";
       }
       const groundFill = { texture: tile, textureSpace: "global" as const, matrix: new Matrix().scale(GROUND_SCALE, GROUND_SCALE) };
-      const rock = mode === "tiles" ? await sprite("terrain/cells_hex/cell_terrain_mountains.webp") : Texture.EMPTY;
       const bld = async (id: string) => sprite(`buildings/common/${id}.png`);
 
       let hover: Hex | null = null;
@@ -155,14 +154,18 @@ export function CityPixiStand() {
         rimLayer.zIndex = -5;
         for (const { key, count } of boards) {
           const centres = (key === "city" ? citySlots(count) : cellSlots(count)).map((slot, i) => (key === "city" ? cityCellPosition(slot) : villageCellPosition(key, i)));
+          const cells = centres.map((c) => verts.flatMap((v) => { const q = px(key, { x: c.x + v.x, y: c.y + v.y }); return [q.x, q.y]; }));
           for (const e of boundaryEdges(centres, verts)) {
             if (e.normal.y < -0.35) continue;
             const a = px(key, e.a), b = px(key, e.b);
-            const depth = (0.55 + 0.35 * Math.max(0, e.normal.y)) * k(key);
+            const depth = (0.5 + 0.3 * Math.max(0, e.normal.y)) * k(key);
+            // a face that would stand under a neighbouring cell (a notch of the patch) is hidden anyway: leave it out
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + depth * 0.6;
+            if (cells.some((poly) => insideHex(poly, mx, my))) continue;
             const face = new Graphics();
-            face.poly([a.x, a.y, b.x, b.y, b.x, b.y + depth, a.x, a.y + depth]).fill({ texture: rock, color: 0x9a948a });
-            face.poly([a.x, a.y + depth * 0.55, b.x, b.y + depth * 0.55, b.x, b.y + depth, a.x, a.y + depth]).fill({ color: 0x000000, alpha: 0.32 });
-            face.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 2.5, color: 0xd9d2bf, alpha: 0.8 });
+            face.poly([a.x, a.y, b.x, b.y, b.x, b.y + depth, a.x, a.y + depth]).fill({ color: 0x5a5144 });
+            face.poly([a.x, a.y + depth * 0.5, b.x, b.y + depth * 0.5, b.x, b.y + depth, a.x, a.y + depth]).fill({ color: 0x2c261e });
+            face.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.2, color: 0xe7e0cc, alpha: 0.55 });
             rimLayer.addChild(face);
           }
         }

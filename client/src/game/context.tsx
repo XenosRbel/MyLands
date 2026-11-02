@@ -3,6 +3,7 @@ import { api, get, syncServerTime } from "../api/client";
 import type { Account, CityView, Overview, World } from "../api/types";
 import { makeT, type UIKey } from "../i18n/ui";
 import { applyTheme, PackIndex, type Pack } from "./pack";
+import { playGameCue } from "./audio";
 import type { PlatformAdapter } from "../platform/adapter";
 
 export type Screen =
@@ -27,7 +28,7 @@ export interface GameCtx {
   setCityId: (id: number) => void;
   city?: CityView;
   cityError?: unknown;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   screen: Screen;
   go: (s: Screen, focus?: { x: number; y: number }) => void;
   mapFocus?: { x: number; y: number };
@@ -90,6 +91,8 @@ export function GameProvider(props: {
 
   const toast = useCallback((text: string, kind: Toast["kind"] = "info") => {
     const id = Date.now() + Math.random();
+    if (kind === "ok") playGameCue("reward");
+    if (kind === "error") playGameCue("warning");
     setToasts((ts) => [...ts.slice(-3), { id, text, kind }]);
     setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), kind === "error" ? 6000 : 3500);
   }, []);
@@ -98,6 +101,7 @@ export function GameProvider(props: {
     try {
       const ov = await get<Overview>(`/api/v1/worlds/${wid}/overview`);
       syncServerTime(ov.serverTime);
+      idx.race = ov.player.race;
       setOverview(ov);
       let cid = cityId;
       if (!cid || !ov.cities.some((c) => c.id === cid)) {
@@ -110,10 +114,12 @@ export function GameProvider(props: {
         setCity(cv);
         setCityError(undefined);
       }
+      return true;
     } catch (e) {
       setCityError(e);
+      return false;
     }
-  }, [wid, cityId]);
+  }, [wid, cityId, idx]);
 
   // Initial load + polling. REST is authoritative; polling keeps queues and
   // notifications fresh without a socket. Paused while the game is hidden.

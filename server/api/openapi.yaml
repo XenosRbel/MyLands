@@ -742,6 +742,39 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/territories/renew:
+    post:
+      tags: [territories]
+      summary: "Renew an outer estate for pearls; the price doubles with every renewal"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [x, y]
+              properties:
+                x: {type: integer}
+                y: {type: integer}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
   /api/v1/worlds/{wid}/reports:
     get:
       tags: [reports]
@@ -790,6 +823,144 @@ paths:
       parameters:
         - {name: wid, in: path, required: true, schema: {type: integer}}
       security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/wallet:
+    get:
+      tags: [wallet]
+      summary: "Pearl wallet balance and recent mock payments (provider is always mock)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/services:
+    get:
+      tags: [wallet]
+      summary: "Paid service catalog from the pack and active services"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/services/order:
+    post:
+      tags: [wallet]
+      summary: "Order a service level with pearls (unknown price refused, weaker level cannot replace stronger)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [service, level]
+              properties:
+                service: {type: string}
+                level: {type: integer}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/payments:
+    post:
+      tags: [wallet]
+      summary: "Create a MOCK payment order (no real provider; Idempotency-Key becomes the order key)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [package]
+              properties:
+                package: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/payments/{pid}/confirm:
+    post:
+      tags: [wallet]
+      summary: "Confirm or decline a MOCK payment with a test token; credits pearls once"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+        - {name: pid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string}
       responses:
         '200':
           description: OK
@@ -986,6 +1157,26 @@ paths:
     get:
       tags: [map]
       summary: "Map viewport (x,y,w,h ≤ 64)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/kingdoms:
+    get:
+      tags: [map]
+      summary: "Kingdom overview: one cell per kingdom with the dominant terrain and its cities (mini map)"
       parameters:
         - {name: wid, in: path, required: true, schema: {type: integer}}
       security: [{bearer: []}]
@@ -1349,7 +1540,7 @@ paths:
   /api/v1/cities/{cid}/build:
     post:
       tags: [city]
-      summary: "Queue next building level"
+      summary: "Queue next building level; for a new building the optional cell chooses its place and is reserved until it is done"
       parameters:
         - {name: cid, in: path, required: true, schema: {type: integer}}
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1365,6 +1556,7 @@ paths:
               required: [building]
               properties:
                 building: {type: string}
+                cell: {type: integer}
       responses:
         '200':
           description: OK
@@ -1494,6 +1686,230 @@ paths:
               required: [name]
               properties:
                 name: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/gate:
+    post:
+      tags: [city]
+      summary: "Open or close city gates; transition completes at the server-provided time"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [open]
+              properties:
+                open: {type: boolean}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/cells/expand:
+    post:
+      tags: [city]
+      summary: "Buy one more building cell for a non-capital city; the science cost is paid from all cities"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/estates/build:
+    post:
+      tags: [city]
+      summary: "Queue the next level of a building on a cell of an owned outer estate; the city pays and holds the queue slot"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [x, y, cell, building]
+              properties:
+                x: {type: integer}
+                y: {type: integer}
+                cell: {type: integer}
+                building: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/villages/build:
+    post:
+      tags: [city]
+      summary: "Queue the next level of a building on a village cell; needs the hall at the city limit and an open gate"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [village, cell, building]
+              properties:
+                village: {type: integer}
+                cell: {type: integer}
+                building: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/villages/repair:
+    post:
+      tags: [city]
+      summary: "Queue the repair of a damaged village building; price and time are a share of the level cost; needs an open gate"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [village, cell]
+              properties:
+                village: {type: integer}
+                cell: {type: integer}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/terraform:
+    post:
+      tags: [city]
+      summary: "Start freeing one dead cell with the Terraformer; the cell is free at the returned time"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/delete:
+    post:
+      tags: [city]
+      summary: "Delete a non-capital city after confirmation; troops leave on an escape mission"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm]
+              properties:
+                confirm: {type: boolean}
       responses:
         '200':
           description: OK

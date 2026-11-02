@@ -173,6 +173,9 @@ func (s *Server) routes() {
 	s.worldRead("GET /api/v1/worlds/{wid}/map", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
 		return s.G.Map(r.Context(), tx, wid, queryInt(r, "x", 0), queryInt(r, "y", 0), queryInt(r, "w", 16), queryInt(r, "h", 16), s.G.Clock.Now())
 	})
+	s.worldRead("GET /api/v1/worlds/{wid}/kingdoms", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
+		return s.G.KingdomOverview(r.Context(), tx, wid)
+	})
 	s.worldRead("GET /api/v1/worlds/{wid}/rankings", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
 		return s.G.Rankings(r.Context(), tx, wid, min(100, max(1, queryInt(r, "limit", 50))), max(0, queryInt(r, "offset", 0)))
 	})
@@ -255,6 +258,12 @@ func (s *Server) routes() {
 	}) (any, error) {
 		return ok(c.Abandon(req.X, req.Y))
 	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/territories/renew", func(c game.PCtx, r *http.Request, req struct {
+		X int `json:"x"`
+		Y int `json:"y"`
+	}) (any, error) {
+		return c.RenewEstate(req.X, req.Y)
+	})
 	playerCmd(s, "POST /api/v1/worlds/{wid}/alliances", func(c game.PCtx, r *http.Request, req struct {
 		Name        string `json:"name"`
 		Tag         string `json:"tag"`
@@ -328,6 +337,35 @@ func (s *Server) routes() {
 	}) (any, error) {
 		return ok(c.MarkNotificationsRead(req.UpTo))
 	})
+	// --- pearl wallet, services, mock payments (ML-M15, ML-M16) ---
+	s.playerRead("GET /api/v1/worlds/{wid}/wallet", func(c game.PCtx, r *http.Request) (any, error) { return c.Wallet() })
+	s.playerRead("GET /api/v1/worlds/{wid}/services", func(c game.PCtx, r *http.Request) (any, error) { return c.Services() })
+	playerCmd(s, "POST /api/v1/worlds/{wid}/services/order", func(c game.PCtx, r *http.Request, req struct {
+		Service string `json:"service"`
+		Level   int    `json:"level"`
+	}) (any, error) {
+		return c.OrderService(req.Service, req.Level)
+	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/payments", func(c game.PCtx, r *http.Request, req struct {
+		Package string `json:"package"`
+	}) (any, error) {
+		if !s.Cfg.MockPayments {
+			return nil, &game.Error{Status: 404, Code: "not_found", Message: "payments are not available"}
+		}
+		return c.CreatePayment(r.Header.Get("Idempotency-Key"), req.Package)
+	})
+	playerCmd(s, "POST /api/v1/worlds/{wid}/payments/{pid}/confirm", func(c game.PCtx, r *http.Request, req struct {
+		Token string `json:"token"`
+	}) (any, error) {
+		if !s.Cfg.MockPayments {
+			return nil, &game.Error{Status: 404, Code: "not_found", Message: "payments are not available"}
+		}
+		id, err := pathID(r, "pid")
+		if err != nil {
+			return nil, err
+		}
+		return c.ConfirmPayment(id, req.Token)
+	})
 	_ = idReq{}
 
 	// --- city-scoped ---
@@ -343,8 +381,30 @@ func (s *Server) routes() {
 	}))
 	cityCmd(s, "POST /api/v1/cities/{cid}/build", func(c game.PCtx, ci *game.City, req struct {
 		Building string `json:"building"`
+		Cell     *int   `json:"cell"`
 	}) (any, error) {
-		return c.Build(ci, req.Building)
+		return c.BuildAt(ci, req.Building, req.Cell)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/estates/build", func(c game.PCtx, ci *game.City, req struct {
+		X        int    `json:"x"`
+		Y        int    `json:"y"`
+		Cell     int    `json:"cell"`
+		Building string `json:"building"`
+	}) (any, error) {
+		return c.BuildEstate(ci, req.X, req.Y, req.Cell, req.Building)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/villages/build", func(c game.PCtx, ci *game.City, req struct {
+		Village  int    `json:"village"`
+		Cell     int    `json:"cell"`
+		Building string `json:"building"`
+	}) (any, error) {
+		return c.BuildVillage(ci, req.Village, req.Cell, req.Building)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/villages/repair", func(c game.PCtx, ci *game.City, req struct {
+		Village int `json:"village"`
+		Cell    int `json:"cell"`
+	}) (any, error) {
+		return c.RepairVillage(ci, req.Village, req.Cell)
 	})
 	cityCmd(s, "POST /api/v1/cities/{cid}/research", func(c game.PCtx, ci *game.City, req struct {
 		Tech string `json:"tech"`
@@ -367,6 +427,22 @@ func (s *Server) routes() {
 		Name string `json:"name"`
 	}) (any, error) {
 		return ok(c.Rename(ci, req.Name))
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/gate", func(c game.PCtx, ci *game.City, req struct {
+		Open bool `json:"open"`
+	}) (any, error) {
+		return c.SetGate(ci, req.Open)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/cells/expand", func(c game.PCtx, ci *game.City, req struct{}) (any, error) {
+		return c.ExpandCity(ci)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/terraform", func(c game.PCtx, ci *game.City, req struct{}) (any, error) {
+		return c.Terraform(ci)
+	})
+	cityCmd(s, "POST /api/v1/cities/{cid}/delete", func(c game.PCtx, ci *game.City, req struct {
+		Confirm bool `json:"confirm"`
+	}) (any, error) {
+		return c.DeleteCity(ci, req.Confirm)
 	})
 	cityCmd(s, "POST /api/v1/cities/{cid}/missions", func(c game.PCtx, ci *game.City, req game.MissionRequest) (any, error) {
 		return c.SendMission(ci, req)

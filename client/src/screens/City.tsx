@@ -1,34 +1,55 @@
-import { useState } from "react";
-import { command } from "../api/client";
+import { useEffect, useRef, useState } from "react";
+import { api, command } from "../api/client";
 import type { BuildingView, Job } from "../api/types";
+import { cityBackgroundArtKey } from "../game/cell-plan";
 import { useGame } from "../game/context";
-import { describeModifier } from "../game/pack";
-import { Action, CostList, duration, Icon, Modal, Reqs, Timer, fmt } from "../ui/kit";
+import { describeModifier, gateArtPath } from "../game/pack";
+import { queueHasStarted, queueProgress } from "../game/queue-time";
+import { Action, Icon, Timer, fmt } from "../ui/kit";
+import { ActionWheel } from "./ActionWheel";
+import { BuildingDialog } from "./BuildingDialog";
+import { CityPlan } from "./CityPlan";
 
 const catIcon: Record<string, string> = { core: "castle", economy: "wheat", storage: "bag", military: "sword", science: "book", special: "star" };
 
 export function QueuePanel({ jobs, title }: { jobs: Job[]; title: string }) {
   const { idx, t, city, refresh, toast } = useGame();
+  const [now, setNow] = useState(() => api.now());
+  useEffect(() => {
+    if (!jobs.length) return;
+    const timer = window.setInterval(() => setNow(api.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [jobs.length]);
   return (
-    <section className="panel">
-      <h3>{title}</h3>
+    <section className="panel game-queue-panel">
+      <h3>{title}{jobs.length > 0 && <span className="game-queue-count">{jobs.length}</span>}</h3>
       {!jobs.length ? (
-        <p className="muted small">{t("queueEmpty")}</p>
+        <p className="muted small game-queue-empty">{t("queueEmpty")}</p>
       ) : (
-        <ol className="queue">
+        <ol className="queue game-queue-list">
           {jobs.map((j, i) => (
-            <li key={j.id}>
-              <span>
-                {idx.name(j.item)} {j.kind === "train" ? `×${j.quantity}` : `→ ${j.level}`}
+            <li className={"game-queue-entry" + (i === 0 ? " active" : "")} key={j.id}>
+              <span className="game-queue-art" aria-hidden="true">
+                {idx.art(j.item) ? <img src={idx.art(j.item)} alt="" loading="lazy" /> : <Icon name="clock" size={28} />}
               </span>
-              {Date.parse(j.startsAt) <= Date.now() + 1000 ? <Timer until={j.finishesAt} onDone={refresh} /> : <span className="muted small">{t("queue")}</span>}
+              <span className="game-queue-information">
+                <strong>{idx.name(j.item)} {j.kind === "train" ? `×${j.quantity}` : `→ ${j.level}`}</strong>
+                <span className="game-queue-time">
+                  {queueHasStarted(j, now) ?
+                    <Timer until={j.finishesAt} onDone={refresh} /> : t("queue")}
+                </span>
+                <span className="game-queue-progress" role="progressbar" aria-label={idx.name(j.item)}
+                  aria-valuenow={Math.round(queueProgress(j, now))} aria-valuemin={0} aria-valuemax={100}>
+                  <span style={{ width: queueProgress(j, now) + "%" }} />
+                </span>
+              </span>
               {i === jobs.length - 1 && (
-                <Action className="small ghost" confirm={t("cancel") + "?"} run={async () => {
+                <Action className="small ghost game-queue-cancel" ariaLabel={`${t("cancel")} ${idx.name(j.item)}`} confirm={t("cancel") + "?"} run={async () => {
                   const r = await command<{ refund: Record<string, number> }>(`/api/v1/cities/${city!.city.id}/jobs/cancel`, { jobId: j.id });
                   toast(t("cancel") + " ✓", "ok");
                   await refresh();
                   return r;
-                }}>{t("cancel")}</Action>
+                }}><Icon name="close" size={16} /></Action>
               )}
             </li>
           ))}
@@ -50,7 +71,7 @@ const SLOTS: [number, number][] = (() => {
 
 /** Isometric city scene: the keep in the centre, every building type on its plot. */
 export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
-  const { city, idx, t, refresh } = useGame();
+  const { city, idx, t, refresh, overview, toast } = useGame();
   if (!city) return null;
   const layout = idx.pack.ui.cityLayout;
   const core = city.buildings.find((b) => idx.building(b.id)?.category === "core");
@@ -66,11 +87,17 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   ].sort((a, b) => a.pos.y - b.pos.y);
   const busy = new Map(city.queues.build.map((j) => [j.item, j]));
   const walls = Object.entries(city.city.buildings).some(([id, l]) => l > 0 && (idx.building(id)?.effects ?? []).some((e) => e.modifier?.target === "wall"));
-  const ground = idx.art(idx.pack.terrains.find((x) => x.passable)?.id ?? "");
+  const terrain = city.terrain ?? idx.pack.terrains.find((x) => x.passable)?.id ?? "";
+  const background = idx.art(cityBackgroundArtKey(terrain)) || idx.art(cityBackgroundArtKey(""));
+  const gate = city.gate;
+  const gateArt = overview ? gateArtPath(idx.pack, overview.player.race, gate?.state ?? "closed") : null;
+  const defenseArt = overview ? idx.pack.ui.cityGateArt?.[overview.player.race] : undefined;
+  const gatePending = gate?.state === "opening" || gate?.state === "closing";
   return (
-    <section className={"city-scene" + (walls ? " walled" : "")} aria-label={city.city.name}>
-      <div className="ground" style={ground ? { backgroundImage: `url(${ground})` } : undefined} />
-      {items.map(({ b, pos, main }) => {
+    <section className={"city-scene" + (walls || defenseArt ? " walled" : "")} aria-label={city.city.name}
+      style={background ? { "--city-backdrop": `url("${background}")` } as React.CSSProperties : undefined}>
+      <div className="ground" style={background ? { backgroundImage: `url(${background})` } : undefined} />
+      {city.plan?.length ? <CityPlan onOpen={onOpen} /> : items.filter(({ b }) => b.level > 0 || busy.has(b.id)).map(({ b, pos, main }) => {
         const art = idx.art(b.id);
         const job = busy.get(b.id);
         const built = b.level > 0;
@@ -85,85 +112,116 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           </button>
         );
       })}
+      {defenseArt && (
+        <div className="city-defense" data-state={gate?.state ?? "closed"}>
+          {!city.plan?.length && <>
+            <img className="city-defense-wall left" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+            <img className="city-defense-wall right" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+            {gate && gateArt ? <img className="city-defense-gate" src={idx.assetUrl(gateArt)} alt="" draggable={false} /> : null}
+          </>}
+          {gate ? <div className="city-gate-control">
+            <strong>{t(`gate_${gate.state}`)}</strong>
+            {gatePending && gate.changesAt ? (
+              <span><Timer until={gate.changesAt} onDone={refresh} /></span>
+            ) : (
+              <Action className="small" run={async () => {
+                await command(`/api/v1/cities/${city.city.id}/gate`, { open: gate.state === "closed" });
+                toast(gate.state === "closed" ? t("gateOpening") : t("gateClosing"), "ok");
+                await refresh();
+              }}>
+                <Icon name={gate.state === "closed" ? "eye" : "close"} size={15} />
+                {gate.state === "closed" ? t("openGates") : t("closeGates")}
+              </Action>
+            )}
+          </div> : null}
+        </div>
+      )}
     </section>
   );
 }
 
 export function CityScreen() {
-  const { city, idx, t } = useGame();
+  const { city, idx, t, go } = useGame();
   const [open, setOpen] = useState<BuildingView | null>(null);
+  const [wheel, setWheel] = useState<{ b: BuildingView; x: number; y: number } | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const on = (e: PointerEvent) => { pointer.current = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener("pointerdown", on, true);
+    return () => window.removeEventListener("pointerdown", on, true);
+  }, []);
+  const [category, setCategory] = useState<string>("all");
+  const [showCatalogue, setShowCatalogue] = useState(false);
+
   if (!city) return null;
-  const cats = Array.from(new Set(idx.pack.buildings.map((b) => b.category)));
+  const cats = Array.from(new Set(city.buildings.map((b) => idx.building(b.id)?.category).filter((x): x is string => !!x)));
+  const filtered = category === "all" ? city.buildings : city.buildings.filter((b) => idx.building(b.id)?.category === category);
+  const activeBuildings = city.buildings.filter((b) => b.level > 0).length;
   return (
-    <div className="screen">
-      <h1>{city.city.name} <span className="muted small">({city.city.x}:{city.city.y})</span></h1>
-      <CityScene onOpen={setOpen} />
-      <div className="grid-2">
-        <div>
-          {cats.map((cat) => {
-            const list = city.buildings.filter((b) => idx.building(b.id)?.category === cat);
-            if (!list.length) return null;
-            return (
-              <section key={cat} className="panel">
-                <h3><Icon name={catIcon[cat] ?? "star"} /> {cat[0].toUpperCase() + cat.slice(1)}</h3>
-                <div className="cards">
-                  {list.map((b) => (
-                    <button key={b.id} className={"bcard" + (b.level === 0 ? " unbuilt" : "") + (b.next?.blocked ? "" : " ready")} onClick={() => setOpen(b)}>
-                      {idx.art(b.id) && <img className="bart" src={idx.art(b.id)} alt="" loading="lazy" draggable={false} />}
-                      <div className="bname">{idx.name(b.id)}</div>
-                      <div className="blevel">{b.level === 0 ? "—" : `${t("level")} ${b.level}`}{b.targetLevel > b.level ? ` → ${b.targetLevel}` : ""}</div>
-                      {b.next && <div className="bstate">{b.next.blocked ? <span className={"tag " + b.next.blocked}>{blockedLabel(b.next.blocked, t)}</span> : <span className="tag ok">{b.level === 0 ? t("build") : t("upgrade")}</span>}</div>}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+    <div className="screen city-game-screen">
+      <div className="city-game-heading">
+        <div className="city-game-crest"><Icon name="castle" size={30} /></div>
+        <div className="city-game-identity">
+          <h1>{city.city.name}</h1>
+          <span className="small">{city.city.x}:{city.city.y} · {activeBuildings}/{city.buildings.length} {t("build")}</span>
         </div>
-        <aside>
-          <QueuePanel jobs={city.queues.build} title={t("queue") + " · " + t("build")} />
-          <QueuePanel jobs={city.queues.research} title={t("queue") + " · " + t("research")} />
-          <QueuePanel jobs={city.queues.train} title={t("queue") + " · " + t("train")} />
-        </aside>
+        <div className="city-game-quick-actions">
+          <button className="btn small" onClick={() => go("map")}><Icon name="map" size={16} /> {t("map")}</button>
+          <button className="btn small" onClick={() => go("research")}><Icon name="book" size={16} /> {t("research")}</button>
+          <button className="btn small" onClick={() => go("army")}><Icon name="sword" size={16} /> {t("army")}</button>
+        </div>
       </div>
-      {open && <BuildingModal b={city.buildings.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} />}
+      <div className="city-game-layout">
+        <div className="city-game-stage">
+          <div className="city-game-stage-title"><Icon name="castle" size={18} /> {city.city.name}<span className="city-game-stage-coordinates">{city.city.x}:{city.city.y}</span><button type="button" className="btn small city-build-toggle" aria-expanded={showCatalogue} onClick={() => setShowCatalogue(!showCatalogue)}><Icon name="bag" size={16}/>{t("build")}</button></div>
+          <CityScene onOpen={(b) => setWheel({ b, ...pointer.current })} />
+          <section className={"city-game-buildings" + (showCatalogue ? " expanded" : "")} aria-label={t("build")}>
+            <div className="city-game-section-title"><Icon name="bag" size={18} /> {t("build")} <span className="small muted">{filtered.length}</span><button type="button" className="city-catalogue-close" aria-label={t("close")} onClick={() => setShowCatalogue(false)}><Icon name="close" size={18}/></button></div>
+            <div className="city-game-categories" role="group" aria-label={t("build")}>
+              <button className={category === "all" ? "selected" : ""} aria-pressed={category === "all"} onClick={() => setCategory("all")}>{t("all")}</button>
+              {cats.map((cat) => (
+                <button key={cat} className={category === cat ? "selected" : ""} aria-pressed={category === cat}
+                  onClick={() => setCategory(cat)}>
+                  <Icon name={catIcon[cat] ?? "star"} size={16} /> {cat}
+                </button>
+              ))}
+            </div>
+            <div className="city-game-building-list">
+              {filtered.map((b) => (
+                <button key={b.id} className={"city-game-building" + (b.level === 0 ? " empty-building" : "")}
+                  onClick={() => setOpen(b)}>
+                  <span className="city-game-building-art">
+                    {idx.art(b.id) ? <img src={idx.art(b.id)} alt="" loading="lazy" /> : <Icon name="castle" size={28} />}
+                  </span>
+                  <span className="city-game-building-info">
+                    <strong>{idx.name(b.id)}</strong>
+                    <small>{b.level === 0 ? t("build") : `${t("level")} ${b.level}`}{b.targetLevel > b.level ? ` → ${b.targetLevel}` : ""}</small>
+                  </span>
+                  <span className="city-game-building-action">
+                    {b.next && !b.next.blocked ? <Icon name="star" size={16} /> : <Icon name="book" size={16} />}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+      {wheel && (() => {
+        const b = city.buildings.find((x) => x.id === wheel.b.id) ?? wheel.b;
+        const k = "/ui/kingdom/";
+        return <ActionWheel x={wheel.x} y={wheel.y} closeLabel={t("close")} onClose={() => setWheel(null)} slots={[
+          { pos: "top", icon: k + "sci-hammers.webp", label: b.level === 0 ? t("build") : t("upgrade"), onClick: () => { setWheel(null); setOpen(b); } },
+          ...(b.id === "market" && b.level > 0 ? [{ pos: "center" as const, icon: k + "icon-castle.webp", label: t("whEnter"), onClick: () => { setWheel(null); window.dispatchEvent(new CustomEvent("rf:modal", { detail: "market" })); } }] : []),
+          { pos: "lr", icon: k + "sci-pickaxe.webp", label: t("whDemolish"), onClick: () => undefined, disabled: true },
+        ]} />;
+      })()}
+      {open && <BuildingDialog b={city.buildings.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
 export function blockedLabel(b: string, t: (k: any) => string): string {
   return ({ resources: t("cost"), requirements: t("requires"), queue_full: t("queue"), race: t("locked"), specialisation_taken: t("locked") } as Record<string, string>)[b] ?? b;
-}
-
-function BuildingModal({ b, onClose }: { b: BuildingView; onClose: () => void }) {
-  const { idx, t, city, refresh, toast } = useGame();
-  const def = idx.building(b.id)!;
-  return (
-    <Modal title={idx.name(b.id)} onClose={onClose}>
-      {idx.art(b.id) && <img className="modal-art" src={idx.art(b.id)} alt="" draggable={false} />}
-      <p className="muted">{idx.desc(b.id)}</p>
-      <p>{t("level")}: <strong>{b.level}</strong> / {b.maxLevel}</p>
-      <ul className="effects">
-        {def.effects.map((e, i) => (
-          <li key={i}>{effectText(e, idx, b.level || 1)}</li>
-        ))}
-      </ul>
-      {b.next ? (
-        <div className="stack">
-          <div className="row"><span>{t("cost")}:</span><CostList cost={b.next.cost} have={city?.resources} /></div>
-          <div className="row"><span>{t("time")}:</span><span>{duration(b.next.seconds)}</span></div>
-          <Reqs reqs={b.next.unmet} />
-          <Action className="primary" disabled={!!b.next.blocked} run={async () => {
-            await command(`/api/v1/cities/${city!.city.id}/build`, { building: b.id });
-            toast(`${idx.name(b.id)} → ${b.next!.level}`, "ok");
-            await refresh();
-          }}>{b.level === 0 ? t("build") : t("upgrade")} → {b.next.level}</Action>
-        </div>
-      ) : (
-        <p className="muted">{t("maxLevel")}</p>
-      )}
-    </Modal>
-  );
 }
 
 export function effectText(e: any, idx: any, level: number): string {

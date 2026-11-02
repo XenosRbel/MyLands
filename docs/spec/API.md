@@ -39,7 +39,7 @@ GET  /api/v1/worlds                           → choose world
 GET  /api/v1/worlds/{wid}/pack                → names, theme, rules data (cache by ETag)
 POST /api/v1/worlds/{wid}/join {name, race}   → player + capital
 GET  /api/v1/worlds/{wid}/overview            → cities, counters, serverTime
-GET  /api/v1/cities/{cid}                     → resources, rates, next steps with costs/blocked reasons, queues
+GET  /api/v1/cities/{cid}                     → resources, rates, queues, city terrain/cells and per-cell village build options
 POST /api/v1/cities/{cid}/build {building}    + Idempotency-Key
 POST /api/v1/cities/{cid}/missions {kind,x,y,units,...} + Idempotency-Key
 GET  /api/v1/worlds/{wid}/reports

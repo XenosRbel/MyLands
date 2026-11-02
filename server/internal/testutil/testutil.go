@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -29,6 +30,20 @@ func adminURL() string {
 	return "postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable"
 }
 
+var prefixRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,15}$`)
+
+// dbName builds the test database name. RF_TEST_DB_PREFIX gives each agent or developer its own databases,
+// so two parallel test runs never drop each other's schema. The default prefix is rf_test.
+func dbName(prefix, name string) (string, error) {
+	if prefix == "" {
+		return "rf_test_" + name, nil
+	}
+	if !prefixRE.MatchString(prefix) {
+		return "", fmt.Errorf("RF_TEST_DB_PREFIX %q must match %s", prefix, prefixRE)
+	}
+	return prefix + "_" + name, nil
+}
+
 // DB returns a freshly migrated, empty database pool for this test package.
 func DB(t testing.TB, name string) *pgxpool.Pool {
 	t.Helper()
@@ -41,7 +56,10 @@ func DB(t testing.TB, name string) *pgxpool.Pool {
 		t.Skipf("postgres unavailable (%v); set RF_REQUIRE_DB=1 to fail instead", err)
 	}
 	defer admin.Close(ctx)
-	db := "rf_test_" + name
+	db, err := dbName(os.Getenv("RF_TEST_DB_PREFIX"), name)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var exists bool
 	if err := admin.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname=$1)`, db).Scan(&exists); err != nil {
 		t.Fatal(err)

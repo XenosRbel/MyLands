@@ -506,6 +506,7 @@ On `mission_return` (only if `returning`):
 - An `outbound` recall returns in `now − depart` (R-MOV-2). The pending arrival becomes a no-op.
 - A `stationed` recall returns in the outbound duration.
 - `returning` and `done` missions cannot be recalled.
+- Pack params (ML-M06, all optional, 0 = legacy): `recallLockSeconds` refuses recall (`recall_locked`) of an `attack` or an own relocation once `now ≥ arrive_at − lock`. `restSeconds` refuses new missions (`resting`) from a city for N seconds after an own relocation arrived there. `minTravelOwnSeconds` replaces `minTravelSeconds` for own or allied targets. Timers are divided by world speed. Boundary and per-group rest are PROPOSED; the 25 % cap stays unset (source CONFLICT).
 - **Status:** ADAPTED (MSN-005: recall allowed until "too close", threshold UNKNOWN; we allow it until arrival).
 
 ---
@@ -616,6 +617,7 @@ Battles are deterministic. Identical inputs always give identical results. The r
   - `avail_r = floor(max(0, stock_r − prot_r) × lp / 100)` for lootable resources.
   - If `Σavail ≤ capacity`, take `avail`. Otherwise take `floor(avail_r × capacity / Σavail)` for each `r`.
 - Loot is spent from the city (ledger `plundered`) and carried home as cargo. The stock is read as whole units after settlement to the arrival instant.
+- Burn (ML-M08, optional `P.burnPct`, source S-35): `burn_r = floor(loot_r × burnPct / 100)`, limited so that `loot_r + burn_r ≤ max(0, stock_r − prot_r)`. It is spent from the defender (ledger `burned`, ref `mission:ID`). ML-M08b (user decision): when the defender is in a clan that has a warehouse, the burn is credited to that clan's `clan_stock` and `clan_stock_ledger` (reason `plunder_burn`, same ref) in the same transaction. Otherwise it is credited to nobody. The attacker's clan is never credited. "Has a warehouse" is PROPOSED: the clan owns at least one castle (function `clanHasWarehouse`), because no warehouse building exists in the data yet. Warehouse capacity per level is UNKNOWN and not enforced.
 - **Example.** City with timber 2400, grain 1800, stone 900, iron 300, gold 500 and a Vault L2 (330 protected each). The Ashborn attacker has `lp = 55`.
   - `avail` = timber 1138, grain 808, stone 313, iron 0, gold 93 (Σ 2352).
   - 40 outriders carry 1600, so the loot is **timber 774, grain 549, stone 212, gold 63** (Σ 1598; flooring loses 2).
@@ -640,6 +642,45 @@ Battles are deterministic. Identical inputs always give identical results. The r
 
 ### R-CMB-10 — Power indicator (UI only)
 `power = round(Σ n × (A + D) × HP / 10)`. It is not used in resolution.
+
+### R-CMB-11 — Fortification phase (opt-in, `combat_round.go`)
+- Before round 1 the defender's fortification kills `FortKills` attacker units.
+- Kills are spread over attacker groups in proportion to group size, not strength or level.
+- Mercenary groups are excluded. Fractional shares are floored (rounding is UNKNOWN; floor matches R-CMB-4).
+- `FortDefenseBonus` raises defence of the garrison only. Reinforcement slots do not receive it.
+- If no attacker unit remains, the defender wins with 0 rounds.
+- **Status:** ADAPTED (CS-04, RULES_FROM_TABS §2). Wired into city, territory and neutral battles by `game/combat_adapter.go` only when the pack has `params.combat`; otherwise `Resolve` runs. The battle report field `engine` is `combat_v1` or `resolve`. Fortification applies to city battles only.
+
+### R-CMB-12 — Limits and terrain (opt-in)
+- Defence is clamped to 0..`DefenseCap` (50), or `ScrollDefenseCap` (75) when the side has the scroll.
+- Health reduction is at most 75%. Attack reduction is at most 90% and includes pursuer attack.
+- Terrain changes class attack by `TerrainAttackPct[terrain][class]`. A race on its home terrain gains `HomeLandDefense` (+25 in the source).
+- All tables come from the pack. The engine holds no race, unit or terrain names.
+
+### R-CMB-13 — Round attack distribution (opt-in)
+- Side attack = Σ(count × attack × terrain factor) + tower attack, then reduced by the attack reduction.
+- It is split over enemy groups in proportion to group unit counts.
+- Each pursuer group strikes again, with its own attack, only enemy groups of its victim class (`Pursuit` map: pursuer class to victim class).
+- Defence of the target group is applied after the split.
+- Damage above a group's remaining health is redistributed over the remaining groups in proportion to counts, until none is left.
+- Redistributed damage is not reduced by defence a second time (UNKNOWN in the source).
+- Both sides use counts from the start of the round (as R-CMB-2).
+
+### R-CMB-14 — End, retreat and limit (opt-in)
+- After each round each side is checked: it reached its limit when it has no units, or `lost × 100 ≥ RetreatPct × start`.
+- Attacker start count is taken after the fortification phase (UNKNOWN in the source).
+- If both sides reach the limit in the same round, the defender wins.
+- If only one side reaches it, the other side wins.
+- After `MaxRounds` (pack parameter, default 20) the attacker loses.
+
+### R-CMB-15 — Determinism
+- `RunCombat` uses no random numbers. Equal input gives equal output. The random attack range of the original is UNKNOWN and is not modelled.
+
+### R-CMB-16 — Post-battle resurrection (opt-in, `combat_resurrect.go`)
+- Quota of a healer group = surviving healers × capacity per healer (pack data). Healers revived in the battle do not heal.
+- A healer group revives its own owner's dead first, then allied dead.
+- Within a pass it revives one unit per dead group, left to right, cycling.
+- **Example.** 10 warriors and 100 carriers dead with quota 20 gives 10 + 10.
 
 ---
 
@@ -706,7 +747,7 @@ Scouting a tile always succeeds with intel 2 and is never detected. It shows the
   - scouting detection: `(missionId, 7)`;
   - drops: `(missionId, 11)`.
 - Combat is fully deterministic.
-- Spawn-point choice (`findSpawn`) is the only non-seeded choice: database `random()` jitter.
+- Spawn-point choice (`findSpawn`) is the only non-seeded choice: a database `random()` pick among the legal tiles of one ring.
 - **Status:** PROPOSED.
 
 ---
@@ -756,9 +797,24 @@ See R-MSN-8. A territory is defended only by stationed missions. With no garriso
 See R-MSN-7. The capital is the city created at join (`is_capital`). Rewards and refunds fall back to the capital when the target city no longer exists.
 
 ### R-CITY-3 — Spawn
-- A new player's capital is placed on a free tile closest to the map centre with jitter: passable, no neutral (even a cleared one), no owner, and Chebyshev distance ≥ 3 from every city.
+- A new player's capital is placed on a free tile close to the map centre with jitter: passable, no neutral (even a cleared one), no owner, and Chebyshev distance ≥ 3 from every city.
+- The server walks square rings outward from the centre. It picks a random legal tile of the first ring that has one. Rings inside the last used ring are searched only when the outer rings are full.
+- Joins of one world run one at a time. A per-world advisory lock keeps two simultaneous joins from choosing neighbouring tiles.
+- Join throughput is limited by this lock: about 70 joins per second on the load-test host (T-021).
 - Initial state comes from `start`: resources, buildings with their levels, units, population.
 - **Status:** PROPOSED.
+
+### R-CITY-4 — City gates
+- A pack may omit `params.gate`. Such worlds have no gate command or gate view.
+- A configured city starts with `closed` gates.
+- An opening command sets `opening` and schedules one `gate` event.
+- A closing command sets `closing` and schedules one `gate` event.
+- `openSeconds` defines opening duration before world-speed scaling.
+- `closeSecondsByRace` overrides `closeSeconds` before world-speed scaling.
+- Another command during a transition returns `gate_transition_in_progress`.
+- The event changes `opening` to `open` or `closing` to `closed`.
+- Reprocessing a completed event does not change the city.
+- **Status:** ADAPTED from WLD-010. Science activation remains unavailable.
 
 ---
 
@@ -958,6 +1014,62 @@ Progress is retroactive: stats from before unlocking count.
 - Spatial and capacity conditions are re-checked at arrival: target changed, tile occupied, territory cap, city cap, settler present, reinforcement cap.
 - PvP diplomatic conditions are re-checked only for territories (see D-7).
 
+### R-CITY-5 — City cells (ML-M01, PROPOSED wiring of WORLD W-02)
+- The pack parameter `params.cityLayout` sets `startCells`, `capitalCells`, `maxByLevel` and `extraCities`. Source values: 22, 51, 22/27/33/38/43, 7.
+- A building type needs a free cell. `Build` returns `no_free_cell` when all cells are used.
+- Cell expansion adds one cell up to the last `maxByLevel` value. The science unlock is a boolean input; its level is UNKNOWN.
+- The city limit is `1 + extraCities` when `cityCapBuilding` is empty. Otherwise the smaller value applies.
+- A city cannot be captured. The capital cannot be deleted. A deleted city sends all troops on an escape mission.
+- A city copies `field_level` and `field_cells` from its map field when it is founded (`rules.FieldAt`, PROPOSED P-006, P-009). The capital and cities that existed before migration 0013 have level 5 and 43 cells (P-020).
+- The city level is the level of `params.cityLayout.levelBuilding` (P-005). Cells of a non-capital city are `min(43, min(maxByLevel[level], field_cells) + science_cells)` (P-007). Level 0 gives `startCells` (P-025).
+- `Build` refuses the level building above `field_level` with `city_level_limit` (P-008). The capital has no such limit.
+- The city view returns `level`, `fieldLevel`, `cells` and `maxCells`.
+- `POST /api/v1/cities/{cid}/cells/expand` buys one cell for a non-capital city (`ExpandCity`). The cost is `params.cityLayout.expandCost`, paid from all cities of the player: the issuing city first, then the others by ID (P-012). The unlock is always true until ML-D05 (P-013).
+- Refusals: `expansion_not_available` (pack without cell rules), `cells_at_maximum` (capital or 43 cells), `insufficient_resources` (nothing is spent).
+- A city is deleted softly (migration 0014): `cities.deleted_at` is set and the row stays, because the ledger and other tables reference it. The engine loads only rows with `deleted_at IS NULL`, so a deleted city is `not_found`, does not count against the city limit and frees its tile (P-021). The capital cannot be soft-deleted.
+- Events that meet a deleted city do not block the player: an arrival at it turns the mission back with `target_changed` (R-CON-6); a mission returning to it lands in the capital; a build or train job of it is cancelled; a research job applies to the player (P-022); cancelling its market order loses the escrow (P-017).
+- `POST /api/v1/cities/{cid}/delete` with `{"confirm": true}` deletes a non-capital city (`DeleteCity`, PROPOSED P-015..P-024). Refusals: `capital_not_deletable`, `confirm_required`, `city_has_missions` (own open missions from or to the city), `attack_incoming` (a hostile attack arrives within 6 hours, scaled by the world speed).
+- On deletion: foreign reinforcements stationed in the city return home; the garrison leaves on one `reinforce` mission with `options.escape` to the nearest remaining city (ties: capital, then lower ID; speed without bonuses; floor `minTravelSeconds`); the escape mission cannot be recalled (`not_recallable`, P-019); idle heroes move to that city; build and train jobs, gate events and open market orders are cancelled; queued research moves to that city; stock is written off in the ledger (`city_deleted`), premium stock moves to the destination city; the tile is freed.
+- Not wired: capital transfer.
+
+### R-CITY-6 — Cell mirror
+- `save()` writes `city_cells` and `city_buildings` in the same transaction as `cities.buildings`.
+- One building per cell is enforced by `UNIQUE (cell_id)`. Levels above 9 are not mirrored.
+
+### R-ECON-TBL-1 — Level-table economy (ML-M05)
+- `rules.TableEffect` reads `buildingTables`: race value by `pack.Num`, then the server profile override.
+- `ComputeRates` adds `<resource>PerHour`, `resourceCapacity` and `housingCapacity`. Profile `production_multiplier` and `upkeep_multiplier` apply.
+- `populationGrowth` is summed by `SumTables`. Its unit is UNKNOWN, so `TickStep` does not use it.
+- Desertion is `desertionPctPerHour` (default 0.5) of each unpaid unit stack, per hour, with fractions carried.
+
+### R-PROFILE-1 — Server profile in mechanics (ML-M19)
+- World creation resolves the profile with `pack.ResolveProfile` and stores `worlds.profile_id`.
+- The same transaction stores the validated bonuses in `world_profile_bonuses`.
+- A bonus outside the paramDef range rejects the world. No world row remains.
+- `settleLocked` loads the profile and passes it as `EconInput.Profile`.
+- `production_multiplier` and `upkeep_multiplier` apply in `ComputeRates` (R-ECON-TBL-1).
+- `build_speed_multiplier` and `train_speed_multiplier` multiply the world speed in `DurationAt` for building and training.
+- A world without a profile uses no multiplier. Its results equal the results before ML-M19.
+- No profile name is read by the engine.
+- Not wired: research time, `internal/sim`, and any parameter not named above.
+
+### R-PAY-1..8 — Pearl wallet, paid services, mock payments (ML-M15, ML-M16)
+Code: `server/internal/game/wallet.go`, `wallet_payments.go`. Status of all values: `PROPOSED`.
+- R-PAY-1: The wallet belongs to the account on one world. Its balance changes only through `premium_ledger`.
+- R-PAY-1: A service price and duration come from the pack level. A level with `priceUnknown` or `durationUnknown` is refused (`price_unknown`, `duration_unknown`). The engine never substitutes a value.
+- R-PAY-2: With `renewal: upgrade_replaces`, a weaker level cannot extend or replace an active stronger level (`weaker_level`).
+- R-PAY-2: The same level extends the active instance by one duration. A stronger level sets the old instance to `replaced` without refund.
+- R-PAY-3: One active instance per player and service group. Another service of the same group is refused (`service_group_busy`).
+- R-PAY-4: Each instance schedules a `service_expire` game event. The handler sets `expired` only while the instance is active and due.
+- R-PAY-5: After an instance ends, the same service waits `cooldownMonths` of the ended level (`service_cooldown`).
+- R-PAY-6: A service with `forbiddenUnderSiege: true` is refused while an open attack targets a city or tile of the player (`service_forbidden_under_siege`).
+- R-PAY-7: A service with `attackLockoutSeconds` is refused if an attack by or on the player arrives within that time (`attack_lockout`). The reading "forbidden N hours before an attack" is PROPOSED.
+- R-PAY-8: Payments use the `mock` provider only. The server makes no outbound call. Every order carries `provider: "mock"` and `currency: "MOCK"`.
+- R-PAY-8: An order is confirmed with the test token `mock-confirm` or failed with `mock-decline`. Any other token is refused.
+- R-PAY-8: Confirm moves `pending -> confirmed` with a guarded update. Only the winner writes the `purchase` ledger row, so the wallet is credited once. A repeat returns the same order.
+- R-PAY-8: The `mock_*` package sizes are a test fixture. They are not a price list.
+- Not wired: order expiry or cancel, gifting, auctions, pearl income sources, effects of purchased services on gameplay.
+
 ---
 
 ## 19. Anti-exploit rules
@@ -1090,3 +1202,114 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 | Upkeep of dead units abroad until return | By design (D-010). |
 | Escrowed market orders hide stock from raids; 100 % cancel refund | Open balance item (B-flag); candidate fix: cancel fee or lootable escrow. |
 | Neutral rewards ignore carry capacity | By design (PROPOSED): treasure is collected regardless of carts; documented. |
+
+
+### R-EST-1 — Outer estate sites (ML-M02, PROPOSED P-034..P-041)
+- The pack block `estates` and `params.estates` define the estate types. A pack without them has no estates.
+- A world gets its sites when it is created. A free tile (passable, no city, no neutral site, no owner) holds a site when `hash(seed, x, y, "estate") mod 1000 < siteChancePermille`. The type, level, resource of a random-resource estate and the life are separate hashes of the same tile (`rules.EstateSiteAt`). The same seed gives the same sites. `GenerateMap` is not changed.
+- A type with `siteWeight` 0 is never generated (the Grail is placed by an event).
+- The life is uniform in `lifetimeDays`. `expires_at = spawned_at + life`.
+- A tunnel estate starts with the tunnel `closed`.
+- A capital is never placed on a tile that holds a live estate.
+- `Service.BackfillEstates` spawns the sites of a world that never had one. It runs at server start for every configured world and is idempotent.
+- `usesEstates` is true when the pack has `estates` and `params.estates`. Then only an estate tile can be occupied: `occupy` on another tile gives `not_an_estate` at dispatch and on arrival (P-043). `settle` on an estate tile gives `tile_occupied` at dispatch and `settle_failed` on arrival.
+- An estate is live while `status='active'` and `expires_at > now`. An unowned estate whose time has passed counts as gone (lazy expiry, no event).
+- A free estate is occupied by an `occupy` mission. The cap of R-TER-1 applies (`territory_limit`). Occupying opens a tenure (`estate_tenures`) and schedules `estate_expire` for the owner at `expires_at`. The tenure id is the event ref.
+- `estate_expire` is idempotent. It does nothing when the tenure is closed, belongs to another player or the estate time has not come. Otherwise it ends the estate and the tenure (reason `expired`), frees the tile and sends the own garrison home as an escape (no bonuses, combat minimum, not recallable). Lock order: tile, estate, tenure, stationed missions.
+- Abandon closes the open tenure with the reason `abandoned`. The old expiry event stays and does nothing.
+- `packs/mylands`: `territoryCapBuilding` is `city_hall`, one estate per level, `territoryYieldPerHour` 0 (P-042, P-043).
+- Capture (`battleTerritory`, Attack_Capture, PROPOSED P-044..P-046): an attack on an owned estate tile fights as before. With `capture` and a win the attacker takes the tile only when no building of `params.estates.defensiveBuildings` stands on the estate at level 1 or higher (`captureFailed: defensive_buildings`) and the territory cap allows it (`territory_limit`).
+- On capture the old tenure ends with the reason `captured`, a new tenure opens for the attacker with an `estate_expire` event, and every estate building loses `captureDamageLevels` levels. A building that would drop below 1 vanishes, except a start building of the estate type, which stays at level 1. The old owner expiry event stays and does nothing.
+- Defeated garrisons of an estate leave through `escapeHome` (outcome `defeated`): no bonuses, combat minimum, not recallable. The home position is read from the database, because the garrison belongs to another player.
+- A city is never captured: the attack plunders only (`TestCityCannotBeCaptured`).
+- Abandon of an estate (PROPOSED P-046, P-054): refused with `estate_has_missions` while the owner has `outbound` missions targeting the tile. Otherwise the tile is freed, the tenure ends with the reason `abandoned` and the own garrison leaves through `escapeHome` (outcome `abandoned`, not recallable). The estate stays live and can be taken again until it expires. Abandon of a plain territory keeps the old `sendBack`.
+
+### R-EST-3 — Estate stock and collect (ML-M02, PROPOSED P-037, P-055)
+- An owned estate produces `perHour[resource][level-1]` whole units per hour. The stock lives in `estates.stock` (milli units) with its own clock `stock_updated_at`.
+- The stock accrues lazily when it is read or collected: `stored + perHour × 1000 × hours × worldSpeed`, with hours counted up to `expires_at`, capped at `territoryYieldCapHours` of production.
+- A new tenure (occupy or capture) sets the stock to empty and the clock to now. Abandon and expiry end the estate stock with the tenure.
+- `Collect` on an estate tile moves the whole units to the chosen city with the ledger reason `estate_yield` (ref `estate:<id>`) and keeps the fraction. Storage caps apply as for any grant.
+- `Territories` shows the estate pending stock and its resource instead of the flat terrain yield.
+- A premium-kind resource (Lake, Grail) is credited to the wallet of the account, not to a city: `premium_ledger` reason `estate_yield`, ref `estate:<id>:<time>` (migration 0017, customer decision D-23, risk R-02 accepted). A collect with nothing accrued writes no row.
+- Not wired: building commands, tunnel, visibility.
+
+### R-EST-4 — Estate renewal (ML-M02, PROPOSED P-047)
+- `POST /api/v1/worlds/{wid}/territories/renew` with `{x, y}` (`RenewEstate`) adds `params.estates.renewal.days` days to the life of an owned renewable estate.
+- The price is `round(base × growth^renewals)` pearls: 200, 400, 800 in `packs/mylands`. `estates.renewals` belongs to the estate and a capture does not reset it.
+- The debit is a `premium_ledger` row with reason `service_spend` and ref `estate:<id>:renew:<n>`; the unique key (wallet, reason, ref) makes a repeat of the same tier fail. A balance below the price gives `insufficient_premium` and charges nothing.
+- The pending `estate_expire` event of the open tenure is cancelled and a new one is scheduled at the new time.
+- Refusals: `not_owner`, `not_an_estate` (ended or past its time), `not_renewable` (Salt Lake and Grail).
+- Ruin reward: `premium_ledger` reason `ruin_reward` (100 pearls, D-24) is reserved by migration 0017 and used by the Ruins card.
+
+### R-CITY-7 — Gates as a rule (T-037, PROPOSED P-056)
+- Only when `params.gate.protects` is true. Otherwise gates only change state (R-CITY-4).
+- A city is attackable while its gate is `open` or `closing`. A `closed` or `opening` gate protects it. A transition whose time has come counts as done even when its event has not run yet.
+- `SendMission` refuses `attack` on a protected city with `target_gate_closed`.
+- `SendMission` refuses `attack` and `settle` from a city whose own gate is not open or closing with `gate_closed`. Scout, transport, reinforce and occupy need no open gate.
+- An attack that reaches a city whose gate is closed does not fight: the mission turns back with outcome `gate_closed`.
+- `packs/mylands` sets `protects` true.
+
+### R-CITY-8 — The citadel stands outside the cells (ML-M01, CW-01, PROPOSED P-057)
+- The building named by `params.cityLayout.levelBuilding` (the central building) takes no cell. `checkFreeCell` does not count it and its build order needs no free cell.
+- `city_buildings` has no row for it. `syncCityBuildings` removes a row that exists from before this rule and frees the cell.
+- The cells of a city are for every other building. A pack without `levelBuilding` keeps the old behaviour.
+
+### R-BLD-7 — Cost and time from the level tables (ML-M05, PROPOSED P-073)
+- When a pack has a level table for a building (`buildingTables`), the cost of the next level is the cost of that row. The legacy `Building.Cost` is used only without a row.
+- The time of the next level is the row `timeSeconds` when it is positive, divided by the world speed and changed by the build time factors. Otherwise the legacy `Building.Time` applies.
+- A premium-kind part of the cost (pearls) is paid from the wallet of the account: ledger reason `service_spend`, ref `job:<id>`. Cancelling a queued build refunds `cancelRefundPct` of it to the wallet: reason `refund`, ref `job:<id>:cancel`. A balance below the price gives `insufficient_premium`.
+- A level with a crystal cost is blocked with `crystals_required` until crystal spending is wired (slice B2). `NextStep.crystals` shows the need.
+- `NextStep.affordable` includes the wallet. `NextStep.blocked` can be `premium` or `crystals`.
+
+### R-CITY-9 — Deposit and dead cells (ML-M01, CW-08, CW-10, PROPOSED P-058..P-062)
+- A cell is plain, a deposit cell (`city_cells.deposit` = a resource id) or dead (`obstacle_kind` = `dead`). A cell is never both.
+- When the pack has `cityLayout.cellKinds`, `capitalCellKinds` or `depositBuildings`, every city rolls its cells once at its first use (`cities.cells_rolled`). Cities that exist before the rule roll at their next use.
+- The roll first places the standing buildings. A deposit building pins its cell to its deposit and uses one unit of that quota. Any other building keeps its cell plain. Free cells then receive the quotas in the order dead, grain, iron, stone by a hash of world seed, city id and cell index (`rules.CellKinds`). Cells added later by expansion are plain.
+- A building listed in `depositBuildings` stands only on a free cell with its deposit; the order fails with `no_deposit_cell` otherwise. Any other building stands only on a plain cell and fails with `no_free_cell` when none is left. A science named by `depositFreeTech` lets plain buildings use deposit cells.
+- Demolition leaves the deposit on the cell. Deposits are not depleted in this version.
+- The city view returns `plan`: every cell with `index`, `kind` (`plain`, `deposit`, `dead`), `deposit` and the `building` standing on it. The citadel is not listed.
+- Terraformer (customer CW-10, PROPOSED P-063): `POST /api/v1/cities/{cid}/terraform` starts freeing the lowest dead cell. It needs the building named by `cityLayout.terraformBuilding` (`terraformer_required`). The time is that building table effect `terraformSeconds` at its level divided by the world speed (`packs/mylands`: 4 days at level 1, 1 day at level 2). There is no resource price per operation. One operation per city: `terraform_busy` (a unique index backs it); `no_dead_cell` when none is left.
+- The game event `terraform` (ref `city_cells.id`) ends the operation: the cell becomes plain. The handler is idempotent and does nothing before the end time or for a deleted city. The city view shows `terraformUntil` on the cell under operation.
+- Not wired: villages.
+
+### R-CITY-10 — Choosing the cell of a new building (ML-M01, customer request)
+- `POST /api/v1/cities/{cid}/build` takes an optional `cell`. It is for a new building in a pack with cell rules (`kindsEnabled`). An upgrade and the citadel take no cell: `cell_not_needed`. A pack without cell rules refuses it: `cell_choice_unavailable`.
+- The chosen cell must exist (`cell_out_of_range`), be free of a building and of another queued order (`cell_occupied`) and fit the building: a deposit building needs its deposit, any other building a plain cell, a dead cell fits none (`cell_unavailable`).
+- Without `cell` the engine picks the lowest fitting free cell. In both cases the cell is stored in `jobs.cell_index` and reserved while the job is queued. A partial unique index keeps one queued job per cell. A cancel frees it.
+- When the job completes, `syncCityBuildings` puts the building on the reserved cell. The city view marks the cell with `reserved` (the building under construction).
+
+### R-CITY-11 — Villages (ML-M02 slices 14 and 15)
+- The pack block `params.villages` sets `count`, `cells`, `buildings`, `requiresTech`, `yieldBonusPct`, `decaySeconds` and `repairPct`. A pack without the block has no villages.
+- A village belongs to one city. Its cells are not stored. `cells` gives the deposit of each cell, and an empty value means a plain cell.
+- `POST /api/v1/cities/{cid}/villages/build` takes `village`, `cell` and `building`. It queues the next level of the building on that cell.
+- The order needs the hall at the limit of the city (the field level, or the table size for the capital): `village_hall_level`. The gate must be `open`: `gate_not_open`.
+- The building must be in `villages.buildings`: `building_not_for_village`. It must fit the cell, as in the city: `cell_unavailable`. The cell must exist: `village_out_of_range`.
+- A cell holds one building. A queued order reserves the cell: `cell_occupied`. A second order on a built cell upgrades the same building.
+- When `requiresTech` is set, the player needs that science: `village_tech_required`. An empty value skips the check (P-066).
+- The order shares the build queue, the cost tables and the cancel rule of the city. The finished building is stored in `village_buildings` and is not a city building.
+- The city view lists `villages` with `reserved`, `building`, `level` and `durability` per cell.
+- Closing the gate cancels every queued village order of the city at once. The standard refund applies, pearls included (P-033). City orders stay.
+- A village building produces its table output × (100 + `yieldBonusPct`) / 100 × durability / 100. The output joins the city production before the modifiers. A village building takes no workers (P-076).
+- Village buildings produce while the gate is `open` or `closing`. They do not produce while it is `closed` or `opening`.
+- A shut gate wears every village building down in a straight line: 100 points in `decaySeconds` divided by the world speed (P-068). The wear runs in the states `closed` and `opening`.
+- The wear needs no timer per building. The row keeps `durability` and `decay_since`. The gate event to `closed` sets `decay_since` and plans one `village_ruin` event per building. The gate event to `open` saves the wear and clears `decay_since`.
+- The city view shows the real durability. A building at 0 percent vanishes at the planned time. The cell and its deposit stay, and the player gets a `village_ruin` notification (P-070).
+- The `village_ruin` handler is idempotent. It ignores a missing row, a deleted city and a building that does not wear. An early event plans itself again.
+- `POST /api/v1/cities/{cid}/villages/repair` takes `village` and `cell`. It orders the repair of a damaged building.
+- The repair needs a building (`village_cell_empty`), durability below 100 (`repair_not_needed`) and an open gate (`gate_not_open`).
+- The price is the cost of the current level × the missing share × `repairPct` / 100, rounded up. The time follows the same rule and is at least one second.
+- A repair shares the build queue and reserves the cell (`cell_occupied`). Closing the gate cancels it with the standard refund. When it ends, durability is 100.
+- The speed-up limit of 80 percent (P-071) has nothing to limit yet, because the engine has no speed-up of jobs.
+
+### R-EST-5 — Buildings on outer estates (ML-M02 slice 11, PROPOSED P-079..P-084)
+- Every live estate has its start buildings (`startBuildings`) from the moment it appears. The rows live in `estate_buildings` and belong to the estate. `BackfillEstateStartBuildings` repairs a world that lacks them; it runs at server start and never resets an upgrade.
+- Cell slots: start building i (id order) takes slot i. New buildings take the slots after them, `cells[level-1]` of them. A mine has one slot (the abandoned merchants guild).
+- `POST /api/v1/cities/{cid}/estates/build` takes `x`, `y`, `cell` and `building` (`BuildEstate`). The city of the route pays and holds the queue slot. The job is stored in `jobs` with `estate_tenure_id` and `estate_cell`; the partial unique index `jobs_estate_cell_reserved` allows one queued order per cell and tenure.
+- Checks in order: `invalid_request` (unknown building), `not_an_estate`, `not_owner` (tile, open tenure), `estate_cell_out_of_range`, `cell_occupied` (another building stands there), `building_not_for_estate`, `max_level` (cap `buildingCaps` or the building maximum), `cell_occupied` (order queued), the usual `requirements_not_met`, `queue_full`, `insufficient_resources`, `insufficient_premium`, `crystals_required`, and `estate_ends_too_soon`.
+- A new building must be in `allowedBuildings` and take a slot after the start buildings. An upgrade needs the building in `startBuildings` or `allowedBuildings`. The pack validator refuses a defensive building in `allowedBuildings` (P-044) and caps above the building maximum.
+- When the job ends, the building stands on the cell (`GREATEST` of levels, same building only). When the tenure is closed or the estate is gone, the job is cancelled with the standard refund instead.
+- Abandon cancels the queued orders of the period at once. Capture schedules `estate_lost` (ref = the lost period) for the old owner, who cancels them when it settles. Expiry needs no cancel: an order never ends after its estate.
+- A city job and an estate job are told apart by `Job.cityBuild()`. Target level, new-building and cell checks of the city ignore estate jobs.
+- `Territories` carries `estate` for an estate tile: `kind`, `level`, `expiresAt`, `allowed` and `cells[]` with `building`, `level`, `cap`, `start`, `reserved`, `reservedLevel`.
+- Not wired: building effects (mine output, merchants), defensive buildings, lists of the Salt Lake and the Grail, prices per cell in the view, a client screen.
+

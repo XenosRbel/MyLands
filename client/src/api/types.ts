@@ -73,6 +73,7 @@ export interface NextStep {
   unmet: Requirement[];
   affordable: boolean;
   blocked?: string;
+  crystals?: Amounts;
 }
 export interface BuildingView {
   id: string;
@@ -142,6 +143,44 @@ export interface CityView {
   unitsAway: Record<string, number>;
   foreignTroops: StationedGroup[];
   modifiers: Record<string, number>;
+  gate?: { state: "closed" | "opening" | "open" | "closing"; changesAt?: string };
+  /** City level, field limit and cell counts (R-CITY-5). Absent in packs without cell rules. */
+  level?: number;
+  fieldLevel?: number;
+  cells?: number;
+  maxCells?: number;
+  /** Every cell of the city plan (R-CITY-9, R-CITY-10). The citadel stands outside the cells. */
+  plan?: CellView[];
+  terrain?: string;
+  villages?: VillageView[];
+}
+export interface CellView {
+  index: number;
+  kind: "plain" | "deposit" | "dead";
+  deposit?: string;
+  building?: string;
+  reserved?: string;
+  terraformUntil?: string;
+  eligibleBuildings: string[];
+}
+export interface VillageBuildOption {
+  id: string;
+  next?: NextStep;
+  blocked?: string;
+}
+export interface VillageCellView {
+  index: number;
+  deposit?: string;
+  building?: string;
+  level?: number;
+  durability?: number;
+  reserved?: string;
+  reservedLevel?: number;
+  options: VillageBuildOption[];
+}
+export interface VillageView {
+  index: number;
+  cells: VillageCellView[];
 }
 export interface Mission {
   id: number;
@@ -175,6 +214,7 @@ export interface MapTile {
   cityId?: number;
   cityName?: string;
   race?: string;
+  cityLevel?: number; // level of the central building
 }
 export interface Report {
   id: number;
@@ -287,3 +327,8 @@ export interface RankRow {
   alliance: string | null;
   cities: number;
 }
+
+export interface KingdomCity { x: number; y: number; ownerId: number; race: string }
+export interface KingdomCell { kx: number; ky: number; terrain: string; cities?: KingdomCity[] }
+/** One cell per kingdom of the world: the data of the mini map. */
+export interface KingdomOverview { kingdomWidth: number; kingdomHeight: number; cols: number; rows: number; cells: KingdomCell[] }

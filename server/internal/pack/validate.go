@@ -15,12 +15,16 @@ func (e Errors) Error() string {
 }
 
 var (
-	reEntityID  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	rePackID    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,47}$`)
-	reVersion   = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
-	reLocale    = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
-	reColor     = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
-	reAssetPath = regexp.MustCompile(`^[a-z0-9_-]+(/[a-z0-9_-]+)*\.(png|webp|svg|jpg)$`)
+	reEntityID          = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
+	rePackID            = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,47}$`)
+	reVersion           = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+	reLocale            = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	reColor             = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
+	reAssetPath         = regexp.MustCompile(`^[a-z0-9_-]+(/[a-z0-9_-]+)*\.(png|webp|svg|jpg)$`)
+	reCellArtKey        = regexp.MustCompile(`^cell_(terrain|deposit)_[a-z][a-z0-9_]{0,47}$|^cell_(plain|dead)$`)
+	reCityBackgroundKey = regexp.MustCompile(`^city_background_[a-z][a-z0-9_]{0,47}$`)
+	// reRaceArtPath allows capital letters: the sprite files are named after the building, for example City_hall_t1.webp.
+	reRaceArtPath = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.(png|webp)$`)
 )
 
 var (
@@ -87,6 +91,7 @@ func Validate(p *Pack) Errors {
 	v.params()
 	v.theme()
 	v.ui()
+	v.myLands()
 	v.migrations()
 	v.requirementCycles()
 	if len(v.errs) == 0 {
@@ -209,6 +214,7 @@ func (v *validator) collectIDs() {
 	for _, x := range p.Quests {
 		v.addID("quest", x.ID)
 	}
+	v.collectMyLandsIDs()
 }
 
 func (v *validator) is(kind, id string) bool { return v.ids[id] == kind }
@@ -383,6 +389,15 @@ func (v *validator) races() {
 	if len(v.p.Races) == 0 {
 		v.errf("races must not be empty")
 	}
+	enabled := 0
+	for _, r := range v.p.Races {
+		if !r.Disabled {
+			enabled++
+		}
+	}
+	if len(v.p.Races) > 0 && enabled == 0 {
+		v.errf("at least one race must be enabled")
+	}
 	for i, r := range v.p.Races {
 		w := fmt.Sprintf("races[%d](%s)", i, r.ID)
 		v.text(w+".name", r.Name, true)
@@ -394,6 +409,10 @@ func (v *validator) races() {
 }
 
 func (v *validator) buildings() {
+	tabled := map[string]bool{}
+	for _, t := range v.p.BuildingTables {
+		tabled[t.Building] = true
+	}
 	for i, b := range v.p.Buildings {
 		w := fmt.Sprintf("buildings[%d](%s)", i, b.ID)
 		v.text(w+".name", b.Name, true)
@@ -403,7 +422,9 @@ func (v *validator) buildings() {
 		if b.MaxLevel < 1 || b.MaxLevel > 100 {
 			v.errf("%s: maxLevel %d out of range [1, 100]", w, b.MaxLevel)
 		}
-		v.costTime(w, b.Cost, b.Time)
+		if !tabled[b.ID] { // an explicit level table replaces the geometric legacy cost
+			v.costTime(w, b.Cost, b.Time)
+		}
 		v.requirements(w, b.Requires)
 		v.effects(w, b.Effects)
 		v.races_(w, b.Races)
@@ -656,13 +677,20 @@ func (v *validator) params() {
 	rng("trainQueueMax", float64(pr.TrainQueueMax), 1, 50)
 	rng("researchQueueMax", float64(pr.ResearchQueueMax), 1, 20)
 	rng("cancelRefundPct", float64(pr.CancelRefundPct), 0, 100)
-	rng("mapWidth", float64(pr.MapWidth), 8, 512)
-	rng("mapHeight", float64(pr.MapHeight), 8, 512)
+	rng("mapWidth", float64(pr.MapWidth), 8, 1024)
+	rng("mapHeight", float64(pr.MapHeight), 8, 1024)
 	rng("neutralDensityPct", float64(pr.NeutralDensityPct), 0, 60)
 	rng("newbieProtectionHours", float64(pr.NewbieProtectionHours), 0, 24*30)
 	rng("minTravelSeconds", float64(pr.MinTravelSeconds), 1, 3600)
+	rng("minTravelOwnSeconds", float64(pr.MinTravelOwnSeconds), 0, 3600)
+	if pr.MinTravelOwnSeconds > pr.MinTravelSeconds {
+		v.errf("params.minTravelOwnSeconds=%d must not exceed minTravelSeconds=%d", pr.MinTravelOwnSeconds, pr.MinTravelSeconds)
+	}
+	rng("recallLockSeconds", float64(pr.RecallLockSeconds), 0, 3600)
+	rng("restSeconds", float64(pr.RestSeconds), 0, 3600)
 	rng("combatRounds", float64(pr.CombatRounds), 1, 20)
 	rng("lootPct", float64(pr.LootPct), 0, 100)
+	rng("burnPct", float64(pr.BurnPct), 0, 100)
 	rng("scoutDetectBasePct", float64(pr.ScoutDetectBasePct), 0, 100)
 	rng("popGrowthPctPerHour", pr.PopGrowthPctPerHour, 0, 100)
 	rng("foodPerPopPerHour", pr.FoodPerPopPerHour, 0, 10)
@@ -719,6 +747,21 @@ func (v *validator) params() {
 	ref("territoryCapBuilding", pr.TerritoryCapBuilding, "building")
 	ref("heroBuilding", pr.HeroBuilding, "building")
 	ref("settlerUnit", pr.SettlerUnit, "unit")
+	if pr.Combat != nil {
+		v.combat(pr.Combat)
+	}
+	if pr.Gate != nil {
+		rng("gate.openSeconds", float64(pr.Gate.OpenSeconds), 1, 7*24*60*60)
+		rng("gate.closeSeconds", float64(pr.Gate.CloseSeconds), 1, 7*24*60*60)
+		for race, seconds := range pr.Gate.CloseSecondsByRace {
+			if !v.is("race", race) {
+				v.errf("params.gate.closeSecondsByRace: unknown race %q", race)
+			}
+			if seconds < 1 || seconds > 7*24*60*60 {
+				v.errf("params.gate.closeSecondsByRace.%s=%d out of range [1, 604800]", race, seconds)
+			}
+		}
+	}
 	if len(v.p.Heroes.Classes) > 0 && pr.HeroBuilding == "" {
 		v.errf("params.heroBuilding required when hero classes are defined")
 	}
@@ -736,7 +779,8 @@ func (v *validator) theme() {
 	}
 	for field, m := range map[string]map[string]string{"icons": t.Icons, "art": t.Art} {
 		for id, path := range m {
-			if _, ok := v.ids[id]; !ok && id != "app" {
+			_, knownEntity := v.ids[id]
+			if !knownEntity && id != "app" && !(field == "art" && (reCellArtKey.MatchString(id) || reCityBackgroundKey.MatchString(id))) {
 				v.errf("theme.%s: unknown entity %q", field, id)
 			}
 			if !strings.HasPrefix(path, "glyph:") && !reAssetPath.MatchString(path) {
@@ -744,6 +788,27 @@ func (v *validator) theme() {
 			}
 			if strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
 				v.errf("theme.%s.%s: path %q must be relative to the pack assets dir", field, id, path)
+			}
+		}
+	}
+	for _, race := range sortedKeys(t.RaceArt) {
+		if !v.is("race", race) {
+			v.errf("theme.raceArt: unknown race %q", race)
+		}
+		for _, ent := range sortedKeys(t.RaceArt[race]) {
+			if k := v.ids[ent]; k != "building" && k != "unit" && k != "unitDef" {
+				v.errf("theme.raceArt.%s: unknown building or unit %q", race, ent)
+			}
+			for stage, path := range t.RaceArt[race][ent] {
+				w := fmt.Sprintf("theme.raceArt.%s.%s.%s", race, ent, stage)
+				if stage == "" {
+					v.errf("%s: a stage name is required", w)
+				}
+				if strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
+					v.errf("%s: path %q must be relative to the pack assets dir", w, path)
+				} else if !reRaceArtPath.MatchString(path) {
+					v.errf("%s: path %q must be a raster asset (webp or png), SVG is not allowed in game art", w, path)
+				}
 			}
 		}
 	}
@@ -767,6 +832,81 @@ func (v *validator) ui() {
 		}
 		if pos[0] < 0 || pos[0] > 100 || pos[1] < 0 || pos[1] > 100 {
 			v.errf("ui.cityLayout.%s: position out of range", id)
+		}
+	}
+	for race, art := range v.p.UI.CityGateArt {
+		if !v.is("race", race) {
+			v.errf("ui.cityGateArt: unknown race %q", race)
+		}
+		for field, path := range map[string]string{"wall": art.Wall, "closed": art.Closed, "open": art.Open} {
+			if !reAssetPath.MatchString(path) || strings.Contains(path, "..") || strings.HasPrefix(path, "/") || strings.Contains(path, "://") {
+				v.errf("ui.cityGateArt.%s.%s: path %q must be relative to the pack assets dir", race, field, path)
+			}
+		}
+	}
+}
+
+// combat validates params.combat; a present block must be complete (ML-M07).
+func (v *validator) combat(c *CombatRules) {
+	rng := func(name string, x, lo, hi float64) {
+		if x < lo || x > hi {
+			v.errf("params.combat.%s=%v out of range [%v, %v]", name, x, lo, hi)
+		}
+	}
+	rng("maxRounds", float64(c.MaxRounds), 1, 100)
+	rng("defenseCap", c.DefenseCap, 1, 99)
+	rng("scrollDefenseCap", c.ScrollDefenseCap, c.DefenseCap, 99)
+	rng("maxHpReductionPct", c.MaxHPReductionPct, 1, 99)
+	rng("maxAttackReductionPct", c.MaxAttackReductionPct, 1, 99)
+	rng("homeLandDefense", c.HomeLandDefense, 0, 100)
+	for pursuer, victim := range c.Pursuit {
+		if !UnitClasses[pursuer] || !UnitClasses[victim] || pursuer == victim {
+			v.errf("params.combat.pursuit: invalid pair %q -> %q", pursuer, victim)
+		}
+	}
+	for terrain, byClass := range c.TerrainAttackPct {
+		if !v.is("terrain", terrain) {
+			v.errf("params.combat.terrainAttackPct: unknown terrain %q", terrain)
+		}
+		for class, pct := range byClass {
+			if !UnitClasses[class] {
+				v.errf("params.combat.terrainAttackPct.%s: unknown class %q", terrain, class)
+			}
+			rng("terrainAttackPct."+terrain+"."+class, pct, -95, 1000)
+		}
+	}
+	for terrain, races := range c.HomeLand {
+		if !v.is("terrain", terrain) {
+			v.errf("params.combat.homeLand: unknown terrain %q", terrain)
+		}
+		for _, r := range races {
+			if !v.is("race", r) {
+				v.errf("params.combat.homeLand.%s: unknown race %q", terrain, r)
+			}
+		}
+	}
+	if len(c.FortKills) != len(c.FortDefenseBonus) {
+		v.errf("params.combat: fortKills and fortDefenseBonus must have the same length")
+	}
+	if len(c.FortKills) > 0 && !v.is("building", c.FortBuilding) {
+		v.errf("params.combat.fortBuilding: unknown building %q", c.FortBuilding)
+	}
+	if len(c.FortKills) == 0 && c.FortBuilding != "" {
+		v.errf("params.combat.fortBuilding set without fortKills")
+	}
+	for _, b := range v.p.Buildings {
+		if b.ID == c.FortBuilding && len(c.FortKills) > b.MaxLevel {
+			v.errf("params.combat.fortKills has %d levels, building %q allows %d", len(c.FortKills), b.ID, b.MaxLevel)
+		}
+	}
+	for i, k := range c.FortKills {
+		if k < 0 || k > 1e9 {
+			v.errf("params.combat.fortKills[%d]=%d out of range", i, k)
+		}
+	}
+	for i, b := range c.FortDefenseBonus {
+		if b < 0 || b > 100 {
+			v.errf("params.combat.fortDefenseBonus[%d]=%v out of range [0, 100]", i, b)
 		}
 	}
 }

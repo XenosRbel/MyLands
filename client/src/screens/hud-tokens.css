@@ -1,0 +1,15 @@
+/* Shared HUD tokens: one scale for spacing, three text roles, one accent, one hairline. The kingdom window uses them;
+   the city HUD adopts them when its owner agrees (T-040, T-042). */
+.hf, .km, .hud {
+  --hud-accent:#e8c76a;      /* the one accent: the number that matters, the selection, the focus ring */
+  --hud-text:#f6ead0;        /* primary */
+  --hud-text-2:#d3c19a;      /* secondary */
+  --hud-text-3:#a8987a;      /* muted */
+  --hud-line:#8e6f3d;        /* hairline of panels */
+  --hud-panel:#2c1d12;       /* panel surface */
+  --hud-panel-2:#3a2818;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+}
+.hf :where(button, a, input):focus-visible, .km :where(button, a, input):focus-visible, .hud :where(button, a, input, select):focus-visible { outline:3px solid var(--hud-accent); outline-offset:2px; }
+.hf :where(b, input, time), .km :where(b, input, .km-no, time), .hud :where(b, input, time) { font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:reduce) { .hf *, .km *, .hud * { transition:none !important; animation:none !important; } }

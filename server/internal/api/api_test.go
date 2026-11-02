@@ -41,7 +41,7 @@ func newHarness(t *testing.T, packPath string) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := platform.Config{SessionTTL: 10000 * time.Hour, RateLimitRPS: 1000, RateLimitBurst: 1000, DevPlatformAuth: true,
+	cfg := platform.Config{SessionTTL: 10000 * time.Hour, RateLimitRPS: 1000, RateLimitBurst: 1000, DevPlatformAuth: true, MockPayments: true,
 		AllowedOrigins: []string{"http://localhost:5173"}, PacksDir: "../../../packs"}
 	srv := httptest.NewServer(api.New(g, cfg, testutil.Logger()))
 	t.Cleanup(srv.Close)
@@ -241,6 +241,198 @@ func TestCrossAccountAccessDenied(t *testing.T) {
 	// SQL injection attempts are inert (parameterised queries + strict ids)
 	if r := h.do("GET", fmt.Sprintf("/api/v1/worlds/%d/market?sell=wood'%%20OR%%201=1--", h.world), tb, nil, ""); r.Status != 200 || len(r.Body["data"].([]any)) != 0 {
 		t.Fatalf("injection: %d %s", r.Status, r.Raw)
+	}
+}
+
+func TestGateCommandIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json")
+	owner, _ := h.register("gate_api_owner")
+	intruder, _ := h.register("gate_api_intruder")
+	city := h.join(owner, "Gate Owner", "human")
+	h.join(intruder, "Gate Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/gate", city)
+
+	if r := h.do("POST", path, owner, map[string]bool{"open": true}, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, map[string]bool{"open": true}, "gate-open-0001")
+	if first.Status != 200 {
+		t.Fatalf("open: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, map[string]bool{"open": true}, "gate-open-0001")
+	if replay.Status != 200 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, intruder, map[string]bool{"open": true}, "gate-open-0002"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"open": false, "extra": 1}, "gate-open-0003"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	view := data(h.do("GET", fmt.Sprintf("/api/v1/cities/%d", city), owner, nil, ""))
+	gate := view["gate"].(map[string]any)
+	if gate["state"] != "opening" || gate["changesAt"] == nil {
+		t.Fatalf("gate view: %+v", gate)
+	}
+}
+
+func TestExpandCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // a pack without cityLayout: expansion is not available
+	owner, _ := h.register("expand_api_owner")
+	intruder, _ := h.register("expand_api_intruder")
+	city := h.join(owner, "Expand Owner", "human")
+	h.join(intruder, "Expand Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/cells/expand", city)
+
+	if r := h.do("POST", path, owner, map[string]any{}, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, map[string]any{}, "expand-0001")
+	if first.Status != 422 || errCode(first) != "expansion_not_available" {
+		t.Fatalf("expand: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, map[string]any{}, "expand-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, intruder, map[string]any{}, "expand-0002"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"extra": 1}, "expand-0003"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+}
+
+func TestDeleteCityRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json")
+	owner, accID := h.register("del_api_owner")
+	intruder, _ := h.register("del_api_intruder")
+	capital := h.join(owner, "Del Owner", "human")
+	h.join(intruder, "Del Intruder", "human")
+	var second int64
+	err := h.g.DB.QueryRow(context.Background(), `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at)
+		SELECT $1, p.id, 'Second', 80, 20, '{}', 0, now() FROM players p WHERE p.account_id=$2 RETURNING id`, h.world, accID).Scan(&second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]bool{"confirm": true}
+	capPath := fmt.Sprintf("/api/v1/cities/%d/delete", capital)
+	path := fmt.Sprintf("/api/v1/cities/%d/delete", second)
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", capPath, owner, body, "del-0001"); r.Status != 422 || errCode(r) != "capital_not_deletable" {
+		t.Fatalf("capital: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]bool{"confirm": false}, "del-0002"); r.Status != 422 || errCode(r) != "confirm_required" {
+		t.Fatalf("no confirm: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, intruder, body, "del-0003"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"confirm": true, "extra": 1}, "del-0004"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "del-0005")
+	if first.Status != 200 {
+		t.Fatalf("delete: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "del-0005")
+	if replay.Status != 200 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, body, "del-0006"); r.Status != 404 {
+		t.Fatalf("a new key after deletion: %d %s", r.Status, r.Raw)
+	}
+}
+
+func TestRenewEstateRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // no estates: the route still answers in a typed way
+	owner, _ := h.register("renew_api_owner")
+	intruder, _ := h.register("renew_api_intruder")
+	h.join(owner, "Renew Owner", "human")
+	h.join(intruder, "Renew Intruder", "human")
+	path := fmt.Sprintf("/api/v1/worlds/%d/territories/renew", h.world)
+	body := map[string]int{"x": 3, "y": 3}
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "renew-0001")
+	if first.Status != 422 || errCode(first) != "not_owner" {
+		t.Fatalf("a tile nobody owns: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "renew-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"x": 3, "y": 3, "extra": 1}, "renew-0002"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, "bad-token", body, "renew-0003"); r.Status != 401 {
+		t.Fatalf("no session: %d %s", r.Status, r.Raw)
+	}
+}
+
+func TestTerraformRouteIsIdempotentStrictAndOwned(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // a pack without terraforming answers in a typed way
+	owner, _ := h.register("tf_api_owner")
+	intruder, _ := h.register("tf_api_intruder")
+	city := h.join(owner, "Terra Owner", "human")
+	h.join(intruder, "Terra Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/terraform", city)
+
+	if r := h.do("POST", path, owner, map[string]any{}, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, map[string]any{}, "terra-0001")
+	if first.Status != 422 || errCode(first) != "terraform_unavailable" {
+		t.Fatalf("terraform: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, map[string]any{}, "terra-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, intruder, map[string]any{}, "terra-0002"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"extra": 1}, "terra-0003"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+}
+
+func TestBuildWithACellRouteIsIdempotentAndStrict(t *testing.T) {
+	h := newHarness(t, "../pack/testdata/minimal.json") // no cell rules: choosing a cell is refused in a typed way
+	owner, _ := h.register("cell_api_owner")
+	intruder, _ := h.register("cell_api_intruder")
+	city := h.join(owner, "Cell Owner", "human")
+	h.join(intruder, "Cell Intruder", "human")
+	path := fmt.Sprintf("/api/v1/cities/%d/build", city)
+	body := map[string]any{"building": "barracks", "cell": 3}
+
+	if r := h.do("POST", path, owner, body, ""); r.Status != 400 || errCode(r) != "idempotency_key_required" {
+		t.Fatalf("missing key: %d %s", r.Status, r.Raw)
+	}
+	first := h.do("POST", path, owner, body, "cell-0001")
+	if first.Status != 422 || errCode(first) != "cell_choice_unavailable" {
+		t.Fatalf("choose a cell without cell rules: %d %s", first.Status, first.Raw)
+	}
+	replay := h.do("POST", path, owner, body, "cell-0001")
+	if replay.Status != 422 || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(first.Raw, replay.Raw) {
+		t.Fatalf("replay: %d %s", replay.Status, replay.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber", "cell": 3}, "cell-0002"); r.Status != 422 || errCode(r) != "cell_not_needed" {
+		t.Fatalf("an upgrade with a cell: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, intruder, body, "cell-0003"); r.Status != 404 {
+		t.Fatalf("foreign city: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber", "cell": 3, "extra": 1}, "cell-0004"); r.Status != 400 {
+		t.Fatalf("unknown field: %d %s", r.Status, r.Raw)
+	}
+	if r := h.do("POST", path, owner, map[string]any{"building": "lumber"}, "cell-0005"); r.Status != 200 {
+		t.Fatalf("a plain upgrade still works: %d %s", r.Status, r.Raw)
 	}
 }
 

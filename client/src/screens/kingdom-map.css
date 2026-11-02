@@ -1,0 +1,48 @@
+/* Kingdom window of the map (T-042): its own content in the shared HUD stage (hud-frame.css). */
+@media (min-width:901px) { .shell.hud-map > .content { display:none; } }
+.km-scroll {
+  position:absolute; left:calc(205 * var(--u)); top:calc(62 * var(--u)); width:calc(1590 * var(--u)); height:calc(860 * var(--u));
+  padding:calc(26 * var(--u)) calc(143 * var(--u)) calc(146 * var(--u)) calc(153 * var(--u)); box-sizing:border-box;
+  background:url("/ui/kingdom/scroll.webp") center / 100% 100% no-repeat; filter:drop-shadow(0 10px 18px #000c);
+}
+.km-grid { display:grid; grid-template-columns:repeat(var(--kw), 1fr); grid-template-rows:repeat(var(--kh), 1fr); width:100%; height:100%; border:2px solid #4a3722; }
+.km-field { position:relative; border:1px solid #ffffff1f; padding:0; margin:0; cursor:pointer; background-color:#35482b; color:#fff; overflow:visible; }
+.km-field.void { background:#1c140d; cursor:default; border-color:transparent; }
+.km-field:hover { filter:brightness(1.15); outline:2px solid #fff9; z-index:2; }
+.km-field.picked { outline:3px solid var(--hud-accent); z-index:3; }
+.km-field.own { box-shadow:inset 0 0 0 3px #6fc1ff99; }
+.km-no { position:absolute; left:calc(8 * var(--u)); top:calc(6 * var(--u)); font:700 calc(26 * var(--u))/1 var(--font-display); font-style:normal; color:var(--hud-accent); text-shadow:0 0 3px #000, 0 1px 1px #000; }
+.km-city { position:absolute; inset:0; display:grid; grid-template-rows:minmax(0,1fr) auto auto; justify-items:center; align-items:end; pointer-events:none; }
+.km-city img { width:78%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 3px #000a); }
+.km-city em, .km-city small { font-style:normal; font-size:calc(17 * var(--u)); line-height:1.1; text-shadow:0 0 3px #000, 0 1px 1px #000; white-space:nowrap; overflow:visible; }
+.km-city small { color:var(--hud-text); }
+.own .km-city em { color:#8fd3ff; }
+.km-neutral { position:absolute; inset:14% 14%; display:grid; place-items:center; pointer-events:none; }
+.km-neutral img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 2px 2px #000a); }
+.km-neutral.cleared { opacity:.4; }
+.km-neutral b { font-size:1.2rem; text-shadow:0 0 3px #000; }
+.km-mini { position:relative; width:100%; height:100%; border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; background:#2a1e12; overflow:hidden; box-sizing:border-box; }
+.km-mini canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; cursor:pointer; }
+.km-mini-view { position:absolute; border:2px solid #ff7a00; box-shadow:0 0 0 1px #fff8; pointer-events:none; box-sizing:border-box; min-width:6px; min-height:6px; }
+.km-dir { position:absolute; width:24px; height:24px; padding:0; border:0; background:transparent; color:var(--hud-text); text-shadow:0 0 3px #000, 0 1px 1px #000; font:700 15px var(--font-display); cursor:pointer; }
+.km-dir-N { left:32px; top:1px; } .km-dir-S { left:32px; bottom:1px; } .km-dir-W { left:1px; top:32px; } .km-dir-E { right:1px; top:32px; }
+.km-menu { display:grid; gap:var(--sp-2); min-width:260px; }
+
+.km-grid { border:0; box-shadow:0 0 0 3px #4a3722, 0 0 0 5px #b8955a, 0 4px 14px #0009; }
+.km-city small { color:var(--hud-text-2); }
+
+/* the coordinates panel: as high as the mini map, the fields inside the frame, the compass in the middle of the rest */
+.km-nav {
+  width:205px; height:268px; transform:scale(var(--s)); transform-origin:top left; box-sizing:border-box; overflow:hidden;
+  border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; background:linear-gradient(var(--hud-panel-2),#241709);
+  display:flex; flex-direction:column; align-items:center; gap:6px; padding:2px 6px 4px;
+}
+.km-nav-title { font-size:13px; line-height:1; color:var(--hud-text-2); }
+.km-nav-fields { display:flex; gap:8px; width:100%; }
+.km-nav-fields label { flex:1 1 0; min-width:0; display:flex; align-items:center; gap:4px; font-size:13px; color:var(--hud-text-2); }
+.km-nav input { flex:1 1 0; min-width:0; width:100%; box-sizing:border-box; padding:2px 4px; background:#1a110a; border:1px solid var(--hud-line); color:var(--hud-text); border-radius:3px; }
+.km-nav-buttons { display:flex; gap:12px; }
+.km-compass-box { flex:1 1 auto; width:100%; min-height:0; display:grid; place-items:center; }
+.km-compass { position:relative; width:84px; height:84px; background:url("/ui/kingdom/compass.webp") center / 100% 100% no-repeat; }
+.km-dir { position:absolute; width:24px; height:24px; padding:0; border:0; background:transparent; color:var(--hud-text); text-shadow:0 0 3px #000, 0 1px 1px #000; font:700 15px var(--font-display); cursor:pointer; }
+.km-dir-N { left:30px; top:0; } .km-dir-S { left:30px; bottom:0; } .km-dir-W { left:0; top:30px; } .km-dir-E { right:0; top:30px; }

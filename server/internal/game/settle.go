@@ -32,20 +32,27 @@ type Player struct {
 
 // City holds a city's persisted state.
 type City struct {
-	ID        int64              `json:"id"`
-	PlayerID  int64              `json:"playerId"`
-	Name      string             `json:"name"`
-	X         int                `json:"x"`
-	Y         int                `json:"y"`
-	IsCapital bool               `json:"isCapital"`
-	Res       map[string]int64   `json:"-"` // milli
-	Pop       int64              `json:"population"`
-	UpdatedAt time.Time          `json:"-"`
-	Buildings map[string]int     `json:"buildings"`
-	Units     map[string]int64   `json:"units"`
-	Carry     map[string]float64 `json:"-"`
-	CreatedAt time.Time          `json:"createdAt"`
-	away      float64            // upkeep of units away (cached)
+	ID            int64                   `json:"id"`
+	PlayerID      int64                   `json:"playerId"`
+	Name          string                  `json:"name"`
+	X             int                     `json:"x"`
+	Y             int                     `json:"y"`
+	IsCapital     bool                    `json:"isCapital"`
+	Res           map[string]int64        `json:"-"` // milli
+	Pop           int64                   `json:"population"`
+	UpdatedAt     time.Time               `json:"-"`
+	Buildings     map[string]int          `json:"buildings"`
+	Units         map[string]int64        `json:"units"`
+	Carry         map[string]float64      `json:"-"`
+	CreatedAt     time.Time               `json:"createdAt"`
+	GateState     string                  `json:"-"`
+	GateChangesAt *time.Time              `json:"-"`
+	FieldLevel    int                     `json:"-"` // highest city level of the map field (ML-M01, P-006)
+	FieldCells    int                     `json:"-"` // cell limit of the map field
+	ScienceCells  int                     `json:"-"` // cells bought with science (P-007)
+	CellsRolled   bool                    `json:"-"` // deposit and dead cells were rolled (P-058, P-060)
+	away          float64                 // upkeep of units away (cached)
+	villages      []rules.VillageBuilding // village buildings (cached; every handler that changes them calls refreshVillages)
 }
 
 // pctx is a locked, settled player context inside a transaction.
@@ -57,8 +64,13 @@ type pctx struct {
 	pl     *Player
 	cities []*City
 	now    time.Time
-	mods   *rules.Mods // race + techs (player-wide)
-	failed int64       // event id that failed (for worker bookkeeping)
+	prof   *pack.ResolvedProfile // server profile of the world (nil = none)
+	mods   *rules.Mods           // race + techs (player-wide)
+	failed int64                 // event id that failed (for worker bookkeeping)
+	// premiumBal caches the wallet balance inside one transaction; writers reset it.
+	premiumBal *int64
+	// placeHint holds the cell chosen for a building that finished in this transaction, per city and building.
+	placeHint map[string]int
 }
 
 func (c *pctx) city(id int64) *City {
@@ -68,6 +80,16 @@ func (c *pctx) city(id int64) *City {
 		}
 	}
 	return nil
+}
+
+// cityDeleted reports whether the city row exists and is soft-deleted (ML-M01).
+func (c *pctx) cityDeleted(id int64) (bool, error) {
+	var gone bool
+	err := c.tx.QueryRow(c.ctx, `SELECT deleted_at IS NOT NULL FROM cities WHERE id=$1`, id).Scan(&gone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return gone, err
 }
 
 func (c *pctx) capital() *City {
@@ -97,12 +119,12 @@ func scanPlayer(row pgx.Row) (*Player, error) {
 	return p, err
 }
 
-const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at`
+const cityCols = `id, player_id, name, x, y, is_capital, resources, population, econ_updated_at, buildings, units, econ_carry, created_at, gate_state, gate_changes_at, field_level, field_cells, science_cells, cells_rolled`
 
 func scanCity(row pgx.Row) (*City, error) {
 	c := &City{}
 	err := row.Scan(&c.ID, &c.PlayerID, &c.Name, &c.X, &c.Y, &c.IsCapital, &c.Res, &c.Pop, &c.UpdatedAt,
-		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt)
+		&c.Buildings, &c.Units, &c.Carry, &c.CreatedAt, &c.GateState, &c.GateChangesAt, &c.FieldLevel, &c.FieldCells, &c.ScienceCells, &c.CellsRolled)
 	if c.Res == nil {
 		c.Res = map[string]int64{}
 	}
@@ -116,6 +138,10 @@ func scanCity(row pgx.Row) (*City, error) {
 		c.Carry = map[string]float64{}
 	}
 	c.UpdatedAt = c.UpdatedAt.UTC()
+	if c.GateChangesAt != nil {
+		t := c.GateChangesAt.UTC()
+		c.GateChangesAt = &t
+	}
 	return c, err
 }
 
@@ -140,8 +166,12 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 	if err != nil {
 		return nil, err
 	}
-	c := &pctx{s: s, tx: tx, ctx: ctx, p: p, pl: pl, now: upTo}
-	rows, err := tx.Query(ctx, `SELECT `+cityCols+` FROM cities WHERE player_id=$1 ORDER BY id FOR UPDATE`, pl.ID)
+	prof, err := s.worldProfile(ctx, tx, pl.WorldID, p)
+	if err != nil {
+		return nil, err
+	}
+	c := &pctx{s: s, tx: tx, ctx: ctx, p: p, pl: pl, now: upTo, prof: prof}
+	rows, err := tx.Query(ctx, `SELECT `+cityCols+` FROM cities WHERE player_id=$1 AND deleted_at IS NULL ORDER BY id FOR UPDATE`, pl.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +189,15 @@ func (s *Service) settleLocked(ctx context.Context, tx pgx.Tx, pl *Player, upTo 
 	}
 	c.recomputeMods()
 	for _, ci := range c.cities {
+		if err := c.rollCells(ci); err != nil {
+			return nil, err
+		}
+	}
+	for _, ci := range c.cities {
 		if err := c.refreshAway(ci); err != nil {
+			return nil, err
+		}
+		if err := c.refreshVillages(ci); err != nil {
 			return nil, err
 		}
 	}
@@ -273,8 +311,12 @@ func (c *pctx) refreshAway(ci *City) error {
 }
 
 func (c *pctx) econInput(ci *City) rules.EconInput {
-	return rules.EconInput{Pack: c.p, Buildings: ci.Buildings, Mods: c.cityMods(ci), Population: ci.Pop,
-		Garrison: ci.Units, AwayUpkeep: ci.away}
+	in := rules.EconInput{Pack: c.p, Buildings: ci.Buildings, Mods: c.cityMods(ci), Population: ci.Pop,
+		Garrison: ci.Units, AwayUpkeep: ci.away, Race: c.pl.Race, Profile: c.prof}
+	if vp := c.p.Params.Villages; vp != nil && villagesWork(c.p, ci.GateState) {
+		in.Villages, in.VillageBonusPct = ci.villages, vp.YieldBonusPct
+	}
+	return in
 }
 
 func (c *pctx) advance(ci *City, to time.Time) rules.Rates {
@@ -334,9 +376,21 @@ func (c *pctx) ledger(ci *City, reason, ref string, delta pack.Amounts) error {
 	if len(delta) == 0 {
 		return nil
 	}
-	_, err := c.tx.Exec(c.ctx, `INSERT INTO resource_ledger(world_id, player_id, city_id, reason, ref, delta, at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		c.pl.WorldID, c.pl.ID, ci.ID, reason, ref, delta, c.now)
-	return err
+	var id int64
+	err := c.tx.QueryRow(c.ctx, `INSERT INTO resource_ledger(world_id, player_id, city_id, reason, ref, at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+		c.pl.WorldID, c.pl.ID, ci.ID, reason, ref, c.now).Scan(&id)
+	if err != nil {
+		return err
+	}
+	for r, n := range delta {
+		if n == 0 {
+			continue
+		}
+		if _, err := c.tx.Exec(c.ctx, `INSERT INTO resource_ledger_entries(ledger_id, resource_id, amount) VALUES ($1,$2,$3)`, id, r, n); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (c *pctx) stat(key string, n int64) { c.pl.Stats[key] += n }
@@ -386,8 +440,11 @@ func (c *pctx) save() error {
 				delete(ci.Units, k)
 			}
 		}
-		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8 WHERE id=$1`,
-			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name); err != nil {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE cities SET resources=$2, population=$3, econ_updated_at=$4, buildings=$5, units=$6, econ_carry=$7, name=$8, gate_state=$9, gate_changes_at=$10, science_cells=$11 WHERE id=$1`,
+			ci.ID, ci.Res, ci.Pop, ci.UpdatedAt, ci.Buildings, ci.Units, ci.Carry, ci.Name, ci.GateState, ci.GateChangesAt, ci.ScienceCells); err != nil {
+			return err
+		}
+		if err := c.syncCityBuildings(ci); err != nil {
 			return err
 		}
 	}
@@ -409,6 +466,18 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.missionReturn(ref)
 	case "delivery":
 		return c.deliver(ref)
+	case "service_expire":
+		return c.expireService(ref)
+	case "gate":
+		return c.completeGate(ref)
+	case "estate_expire":
+		return c.estateExpire(ref)
+	case "terraform":
+		return c.completeTerraform(ref)
+	case "estate_lost":
+		return c.estateLost(ref)
+	case "village_ruin":
+		return c.villageRuin(ref)
 	}
 	return fmt.Errorf("unknown event kind %q", kind)
 }

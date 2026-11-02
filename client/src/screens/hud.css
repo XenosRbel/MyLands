@@ -1,0 +1,75 @@
+/* City window HUD pieces (T-040): resources, army row, advisor and tools. The frame itself is hud-frame.css. */
+@media (min-width:901px) {
+  .shell.hud-mode { display:block; min-height:100vh; }
+  .shell.hud-mode > .topbar, .shell.hud-mode > .sidenav, .shell.hud-mode > .city-game-rail, .shell.hud-mode > .global-game-rail,
+  .shell.hud-mode > .game-dock, .shell.hud-mode > .bottomnav { display:none !important; }
+  .shell.hud-mode > .content { position:fixed; inset:0; max-width:none; padding:0; overflow:hidden; }
+  .shell.hud-mode .city-game-screen { height:100%; display:block; padding:0; }
+  .shell.hud-mode .city-game-heading, .shell.hud-mode .city-game-stage-title, .shell.hud-mode .city-game-buildings,
+  .shell.hud-mode .city-game-side { display:none !important; }
+  .shell.hud-mode .city-game-layout, .shell.hud-mode .city-game-stage { height:100%; display:block; padding:0; margin:0; }
+  .shell.hud-mode .city-game-stage .city-scene { aspect-ratio:auto; width:100%; height:100%; border:0; margin:0; box-shadow:none; }
+  .shell.hud-mode .tutorial-bar { position:fixed; top:64px; left:8px; z-index:31; }
+}
+.hud-top {
+  position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:14px; padding:0 18px;
+  background:linear-gradient(180deg,#5a3f28,#3a2718 70%,#2a1b10); border-bottom:3px solid #a8844a;
+  box-shadow:0 4px 14px #000a, inset 0 1px #d9b26f66;
+}
+.hud-top-left, .hud-top-right { display:flex; align-items:center; gap:8px; }
+.hud-top-right { margin-left:auto; }
+.hud-clock { font-size:.82rem; color:#e3cf9d; margin-left:6px; white-space:nowrap; }
+.hud-resources { display:flex; align-items:center; gap:16px; margin-left:auto; }
+.hud-res, .hud-people, .hud-medal { display:inline-flex; align-items:center; gap:5px; font-size:.95rem; }
+.hud-res b, .hud-people b, .hud-medal b { color:#f1d27a; text-decoration:underline; text-underline-offset:3px; font-weight:600; }
+.hud-res.full b { color:#ff9a6a; }
+.hud-res.neg b { color:#ff7a7a; }
+.hud-people small { color:#c9b78c; }
+.hud-medal {
+  padding:4px 22px; border:2px solid #b98f4c; border-radius:22px; background:radial-gradient(#4b3320,#2a1b10); box-shadow:inset 0 0 8px #000b;
+}
+.hud-round {
+  width:42px; height:42px; border-radius:50%; display:grid; place-items:center; cursor:pointer; padding:0;
+  border:3px solid #c39b55; background:radial-gradient(circle at 35% 30%,#7b5a38,#3b2714 70%); box-shadow:0 2px 6px #000b, inset 0 1px #e8c98a66;
+}
+.hud-round:hover, .hud-action:hover { filter:brightness(1.18); }
+.hud-round:focus-visible, .hud-action:focus-visible, .hud-slot:focus-visible { outline:3px solid #fff2b0; outline-offset:2px; }
+.hud-badge {
+  position:absolute; right:-6px; bottom:-6px; min-width:22px; height:22px; border-radius:11px; padding:0 5px; display:grid; place-items:center;
+  font-size:.75rem; font-weight:700; color:#2a1b10; background:#f1d27a; border:2px solid #7a5a2c;
+}
+.hud-actions { position:relative; width:250px; height:104px; flex:none; }
+.hud-action {
+  position:absolute; width:62px; height:62px; border-radius:50%; display:grid; place-items:center; cursor:pointer; padding:0;
+  border:4px solid #d1a85f; background:radial-gradient(circle at 35% 30%,#8a2a22,#3a0f0b 72%); box-shadow:0 3px 8px #000c, inset 0 1px #ffd7a066;
+}
+.hud-action-shop { left:0; top:6px; } .hud-action-science { left:84px; top:0; } .hud-action-map { left:168px; top:6px; }
+.hud-action-mail { left:34px; top:52px; width:50px; height:50px; } .hud-action-missions { left:128px; top:52px; width:50px; height:50px; }
+.hud-army { display:flex; gap:6px; align-items:flex-end; padding:6px 10px; border:3px solid #8e6f3d; border-radius:10px; background:#1d130b; box-shadow:inset 0 0 12px #000c; }
+/* the unit card: a portrait rectangle (about 5 : 6) that flips to its summary */
+.hud-slot { position:relative; flex:0 0 calc((100% - 7 * 4 * var(--u)) / 8); height:100%; padding:0; border:0; background:none; cursor:pointer; color:inherit; perspective:calc(600 * var(--u)); }
+.hud-slot-inner { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .45s ease; transform-origin:50% 100%; }
+.hud-slot.flipped { z-index:6; }
+.hud-slot.flipped .hud-slot-inner { transform:translateY(calc(-14 * var(--u))) scale(1.85) rotateY(180deg); }
+.hud-slot-face {
+  position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; box-sizing:border-box;
+  border:calc(2 * var(--u)) solid #5d4730; border-radius:calc(5 * var(--u)); background:linear-gradient(#3b3b3b,#1a1a1a);
+}
+.hud-slot-face img { width:100%; height:100%; object-fit:cover; object-position:50% 20%; }
+.hud-slot.inactive .hud-slot-face.front img { filter:grayscale(1) brightness(.7); }
+.hud-slot-count { position:absolute; right:calc(4 * var(--u)); bottom:calc(3 * var(--u)); font-size:calc(15 * var(--u)); color:var(--hud-accent); text-shadow:0 1px 2px #000, 0 0 3px #000; }
+.hud-slot-face.back { transform:rotateY(180deg); align-content:start; justify-items:start; gap:calc(1.5 * var(--u)); padding:calc(5 * var(--u)); background:linear-gradient(#4a3a24,#241a10); border-color:#b8955a; }
+.hud-slot-face.back b { font-size:calc(8.5 * var(--u)); line-height:1.1; color:var(--hud-accent); }
+.hud-slot-face.back em { font-size:calc(7 * var(--u)); font-style:normal; color:var(--hud-text-2); }
+.hud-slot-face.back span { position:static; font-size:calc(7 * var(--u)); line-height:1.15; color:var(--hud-text); text-shadow:none; }
+.hud-slot-face.back .good { color:#9fd68a; }
+.hud-slot-face.back .bad { color:#f0a089; }
+.hud-slot-face.back .note { color:var(--hud-text-2); font-style:italic; }
+@media (prefers-reduced-motion:reduce) { .hud-slot-inner { transition:none; } }
+.hud-tools { position:absolute; top:62px; right:calc(50% - 160px); display:flex; gap:6px; pointer-events:auto; }
+.hud-filter { position:relative; }
+.hud-popover {
+  position:absolute; top:50px; right:0; z-index:5; display:grid; gap:6px; padding:10px 14px; min-width:190px; font-size:.85rem;
+  border:3px solid #a8844a; border-radius:8px; background:#2c1d12; box-shadow:0 6px 16px #000b; white-space:nowrap;
+}
+.hud-popover label { display:flex; gap:8px; align-items:center; cursor:pointer; }

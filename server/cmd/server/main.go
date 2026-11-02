@@ -53,6 +53,18 @@ func main() {
 			log.Error("pack invalid", "pack", parts[1], "err", err)
 			os.Exit(1)
 		}
+		// ML-D08: the instance profile and bonuses come from RF_SERVER_PROFILE / RF_PROFILE_BONUSES.
+		// Packs without server profiles ignore them. Game stores the validated profile at world creation.
+		var sel *game.ProfileSelection
+		if len(p.ServerProfiles) > 0 {
+			rp, err := p.ResolveProfile(cfg.ServerProfile, cfg.ProfileBonuses)
+			if err != nil {
+				log.Error("server profile", "pack", parts[1], "err", err)
+				os.Exit(2)
+			}
+			log.Info("server profile", "pack", parts[1], "profile", rp.ID, "params", rp.Params)
+			sel = &game.ProfileSelection{ID: cfg.ServerProfile, Bonuses: cfg.ProfileBonuses}
+		}
 		name, speed := parts[0], 1.0
 		if len(parts) >= 3 && parts[2] != "" {
 			name = parts[2]
@@ -63,7 +75,7 @@ func main() {
 				os.Exit(2)
 			}
 		}
-		id, err := g.EnsureWorld(ctx, parts[0], name, p, time.Now().UnixNano()%1_000_000_007, speed)
+		id, err := g.EnsureWorldWithProfile(ctx, parts[0], name, p, time.Now().UnixNano()%1_000_000_007, speed, sel)
 		if err != nil {
 			log.Error("world bootstrap", "err", err)
 			os.Exit(1)
@@ -81,6 +93,15 @@ func main() {
 			case err != nil:
 				log.Warn("world pack migration skipped", "slug", parts[0], "err", err)
 			}
+		}
+		// A world created before the pack had estates gets its sites once; a re-run changes nothing.
+		if n, err := g.BackfillEstates(ctx, id); err != nil {
+			log.Warn("estate backfill skipped", "slug", parts[0], "err", err)
+		} else if n > 0 {
+			log.Info("estates spawned", "slug", parts[0], "count", n)
+		}
+		if err := g.BackfillEstateStartBuildings(ctx, id); err != nil {
+			log.Warn("estate start buildings skipped", "slug", parts[0], "err", err)
 		}
 		log.Info("world ready", "slug", parts[0], "id", id, "pack", p.ID, "version", p.Version)
 	}

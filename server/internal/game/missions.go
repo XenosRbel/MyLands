@@ -172,6 +172,9 @@ func (c *pctx) allied(a, b *otherPlayer) (bool, error) {
 }
 
 func (c *pctx) cityCap() int {
+	if l := c.p.Params.CityLayout; l != nil && c.p.Params.CityCapBuilding == "" {
+		return rules.MaxCities(l) // GAME_RULES R-CITY-5
+	}
 	b := c.p.Params.CityCapBuilding
 	if b == "" {
 		return 1
@@ -180,7 +183,11 @@ func (c *pctx) cityCap() int {
 	for _, ci := range c.cities {
 		lvl = max(lvl, ci.Buildings[b])
 	}
-	return min(c.p.Params.MaxCities, 1+lvl/c.p.Params.CitiesPerCapLevels)
+	n := min(c.p.Params.MaxCities, 1+lvl/c.p.Params.CitiesPerCapLevels)
+	if l := c.p.Params.CityLayout; l != nil {
+		n = min(n, rules.MaxCities(l))
+	}
+	return n
 }
 
 func (c *pctx) territoryCap() int {
@@ -332,6 +339,15 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 		if targetCity == nil {
 			return nil, rule("no_target", "transport target must be a city")
 		}
+		// Do not allow transfers to unrelated accounts (anti-farming).
+		// Cross-account transfers require a current alliance relationship.
+		ok, err := c.allied(me, targetOwner)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, rule("not_allied", "resources can only be sent to your own or allied cities")
+		}
 		cap := c.carryOf(units, mods)
 		for r, n := range req.Cargo {
 			res := c.p.Resource(r)
@@ -370,6 +386,11 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 		if targetCity != nil || t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != c.pl.ID) {
 			return nil, rule("tile_occupied", "location is not free")
 		}
+		if est, err := c.estateAt(req.X, req.Y, false); err != nil {
+			return nil, err
+		} else if est != nil {
+			return nil, rule("tile_occupied", "an outer estate stands here")
+		}
 		if len(c.cities) >= c.cityCap() {
 			return nil, rule("city_limit", "city limit reached (%d)", c.cityCap())
 		}
@@ -388,6 +409,13 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 		if targetCity != nil || t.neutralActive(c.now) {
 			return nil, rule("tile_occupied", "location is not free")
 		}
+		if c.usesEstates() {
+			if est, err := c.estateAt(req.X, req.Y, false); err != nil {
+				return nil, err
+			} else if est == nil {
+				return nil, rule("not_an_estate", "only outer estates can be held in this pack")
+			}
+		}
 		if t.Neutral != nil && !c.p.Neutral(*t.Neutral).Capturable {
 			return nil, rule("not_capturable", "this site cannot be held as a territory")
 		}
@@ -404,13 +432,27 @@ func (c *pctx) SendMission(ci *City, req MissionRequest) (*Mission, error) {
 			}
 		}
 	}
+	if err := c.checkGates(ci, req.Kind, targetCity); err != nil {
+		return nil, err
+	}
+	if err := c.checkRest(ci); err != nil {
+		return nil, err
+	}
 	if len(cargo) > 0 {
 		if err := c.spend(ci, cargo, "mission_cargo", req.Kind); err != nil {
 			return nil, err
 		}
 	}
 	dist := rules.Distance(ci.X, ci.Y, req.X, req.Y)
-	secs := rules.TravelSeconds(dist, c.speedOf(units, mods), mods.Pct("speed"), c.worldSpeed(), c.p.Params.MinTravelSeconds)
+	floor := c.p.Params.MinTravelSeconds
+	if own := c.p.Params.MinTravelOwnSeconds; own > 0 && targetOwner != nil {
+		if ok, err := c.allied(me, targetOwner); err != nil {
+			return nil, err
+		} else if ok {
+			floor = own // own or allied target (ML-M06)
+		}
+	}
+	secs := rules.TravelSeconds(dist, c.speedOf(units, mods), mods.Pct("speed"), c.worldSpeed(), floor)
 	m := &Mission{PlayerID: c.pl.ID, FromCityID: ci.ID, Kind: req.Kind, TargetX: req.X, TargetY: req.Y, TargetCityID: targetCity,
 		Units: units, UpkeepUnits: units, HeroID: req.HeroID, Cargo: cargo, Status: "outbound",
 		Options: map[string]any{"capture": req.Capture, "retreatPct": req.RetreatPct}, DepartAt: c.now,
@@ -583,6 +625,14 @@ func (c *pctx) missionArrive(id int64) error {
 	if m.TargetCityID != nil {
 		ci := c.city(*m.TargetCityID)
 		if ci == nil {
+			gone, err := c.cityDeleted(*m.TargetCityID)
+			if err != nil {
+				return err
+			}
+			if gone { // the target was deleted after departure: nothing to hit (R-CON-6)
+				addResult(m, "outcome", "target_changed")
+				return c.sendBack(m, outbound)
+			}
 			return fmt.Errorf("mission %d arrival processed by non-owner %d", m.ID, c.pl.ID)
 		}
 		switch m.Kind {
@@ -606,6 +656,9 @@ func (c *pctx) missionArrive(id int64) error {
 				}
 				m.Units = map[string]int64{}
 				m.Status = "done"
+				if rest := c.scaledSeconds(c.p.Params.RestSeconds); rest > 0 {
+					addResult(m, "restUntil", c.now.Add(rest).UTC().Format(time.RFC3339Nano))
+				}
 				if err := c.saveMission(m); err != nil {
 					return err
 				}
@@ -635,6 +688,10 @@ func (c *pctx) missionArrive(id int64) error {
 		case "scout":
 			return c.scoutCity(m, ci, owner, attMods, outbound)
 		case "attack":
+			if !gateAllowsAttack(c.p, effectiveGate(ci.GateState, ci.GateChangesAt, c.now)) { // the gate closed while the army was on its way (P-056)
+				addResult(m, "outcome", "gate_closed")
+				return c.sendBack(m, outbound)
+			}
 			return c.battleCity(m, ci, owner, attMods, hero, outbound)
 		}
 		return c.sendBack(m, outbound)
@@ -854,15 +911,29 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 	if err != nil {
 		return err
 	}
+	defArmies := map[int]combatArmy{0: {Owner: pid(c.pl.ID), Race: c.pl.Race}}
 	for i, s := range support {
 		o, err := c.other(s.PlayerID)
 		if err != nil {
 			return err
 		}
 		def = append(def, c.stacks(s.Units, o.Mods, wall, i+1)...)
+		defArmies[i+1] = combatArmy{Order: s.ID, Owner: pid(s.PlayerID), Race: o.Race, Reinforcement: true}
 	}
 	att := c.stacks(m.Units, attMods, 0, 0)
-	res := rules.Resolve(att, def, c.battleOpts(m))
+	in := combatInput{Attacker: att, Defender: def, AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: owner.Race}}, DefArmies: defArmies}
+	if cr := c.p.Params.Combat; cr != nil {
+		t, err := c.tile(ci.X, ci.Y, false)
+		if err != nil {
+			return err
+		}
+		in.Terrain = t.Terrain
+		in.FortKills, in.FortBonus = fortRow(cr, ci.Buildings[cr.FortBuilding])
+	}
+	res, engine, err := c.resolveBattle(m, in)
+	if err != nil {
+		return err
+	}
 	// apply losses
 	ci.Units = rules.GroupCounts(res.DefenderFinal, 0)
 	recipients := map[int64]string{m.PlayerID: "attacker", c.pl.ID: "defender"}
@@ -878,16 +949,35 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 		}
 	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
-	loot := pack.Amounts{}
+	loot, burned := pack.Amounts{}, pack.Amounts{}
 	if res.AttackerWon {
+		// Expose escrowed resources to the same raid as city stock.
+		if err := c.releaseRaidEscrow(ci); err != nil {
+			return err
+		}
 		capacity := c.carryOf(m.Units, attMods)
 		lootPct := attMods.Apply(float64(c.p.Params.LootPct), "loot")
-		loot = rules.Loot(rules.Whole(ci.Res), c.rates(ci).Protected, func(r string) bool {
+		stock, protected := rules.Whole(ci.Res), c.rates(ci).Protected
+		loot = rules.Loot(stock, protected, func(r string) bool {
 			x := c.p.Resource(r)
 			return x != nil && x.Lootable
 		}, math.Min(100, lootPct), capacity)
+		ref := fmt.Sprintf("mission:%d", m.ID)
 		if len(loot) > 0 {
-			if err := c.spend(ci, loot, "plundered", fmt.Sprintf("mission:%d", m.ID)); err != nil {
+			if err := c.spend(ci, loot, "plundered", ref); err != nil {
+				return err
+			}
+		}
+		// ML-M08 (S-35): part of the plunder burns at the defender. ML-M08b: it goes to the
+		// DEFENDER's clan warehouse when there is one, otherwise it leaves the economy.
+		// The attacker's clan is never credited.
+		burned = rules.BurnWithin(loot, float64(c.p.Params.BurnPct), stock, protected)
+		if len(burned) > 0 {
+			if err := c.spend(ci, burned, "burned", ref); err != nil {
+				return err
+			}
+			// Lock order: the clan_stock row is taken last, after players, cities, missions, heroes, tiles.
+			if err := c.creditClanWarehouse(burned, "plunder_burn", ref); err != nil {
 				return err
 			}
 		}
@@ -900,7 +990,7 @@ func (c *pctx) battleCity(m *Mission, ci *City, owner *otherPlayer, attMods *rul
 	}
 	attXP := c.xp(res.DefenderScoreLost, attMods)
 	data := map[string]any{"mission": m.ID, "attacker": owner.Name, "defender": c.pl.Name,
-		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "loot": loot,
+		"target": map[string]any{"x": ci.X, "y": ci.Y, "city": ci.Name}, "battle": res, "engine": engine, "loot": loot, "burned": burned,
 		"attackerHero": heroBrief(hero), "defenderHero": heroBrief(dHero), "wall": wall}
 	if hero != nil {
 		addResult(m, "heroXp", attXP)
@@ -937,9 +1027,13 @@ func (c *pctx) battleNeutral(m *Mission, t *tileInfo, attMods *rules.Mods, hero 
 	lvl := n.Levels[min(*t.NeutralLevel, len(n.Levels))-1]
 	def := c.stacks(lvl.Guards, rules.NewMods(), 0, 0)
 	att := c.stacks(m.Units, attMods, 0, 0)
-	res := rules.Resolve(att, def, c.battleOpts(m))
+	res, engine, err := c.resolveBattle(m, combatInput{Terrain: t.Terrain, Attacker: att, Defender: def,
+		AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: c.pl.Race}}, DefArmies: map[int]combatArmy{0: {Owner: "neutral"}}})
+	if err != nil {
+		return err
+	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
-	data := map[string]any{"mission": m.ID, "attacker": c.pl.Name, "neutral": map[string]any{"id": n.ID, "level": lvl.Level},
+	data := map[string]any{"mission": m.ID, "engine": engine, "attacker": c.pl.Name, "neutral": map[string]any{"id": n.ID, "level": lvl.Level},
 		"target": map[string]any{"x": t.X, "y": t.Y}, "battle": res, "attackerHero": heroBrief(hero)}
 	if res.AttackerWon {
 		until := c.now.Add(time.Duration(float64(n.RespawnSeconds)/c.worldSpeed()) * time.Second)
@@ -993,12 +1087,23 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 		addResult(m, "outcome", "target_became_friendly")
 		return c.sendBack(m, outbound)
 	}
+	var est *estateRow
+	if c.usesEstates() {
+		if est, err = c.estateAt(t.X, t.Y, true); err != nil {
+			return err
+		}
+		if est == nil { // the estate ended or its time has passed: the owner expiry event cleans up
+			addResult(m, "outcome", "not_an_estate")
+			return c.sendBack(m, outbound)
+		}
+	}
 	c.factionMods(attMods, owner.Race, defOwner.Race)
 	support, err := c.stationedAtTile(t.X, t.Y, true)
 	if err != nil {
 		return err
 	}
 	var def []rules.Stack
+	defArmies := map[int]combatArmy{}
 	recipients := map[int64]string{m.PlayerID: "attacker", defOwner.ID: "defender"}
 	for i, s := range support {
 		o, err := c.other(s.PlayerID)
@@ -1006,17 +1111,26 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 			return err
 		}
 		def = append(def, c.stacks(s.Units, o.Mods, 0, i)...)
+		defArmies[i] = combatArmy{Order: s.ID, Owner: pid(s.PlayerID), Race: o.Race, Reinforcement: s.PlayerID != defOwner.ID}
 		if s.PlayerID != defOwner.ID {
 			recipients[s.PlayerID] = "support"
 		}
 	}
-	res := rules.Resolve(c.stacks(m.Units, attMods, 0, 0), def, c.battleOpts(m))
+	res, engine, err := c.resolveBattle(m, combatInput{Terrain: t.Terrain, Attacker: c.stacks(m.Units, attMods, 0, 0), Defender: def,
+		AttArmies: map[int]combatArmy{0: {Owner: pid(m.PlayerID), Race: owner.Race}}, DefArmies: defArmies})
+	if err != nil {
+		return err
+	}
 	m.Units = rules.GroupCounts(res.AttackerFinal, 0)
 	for i, s := range support {
 		s.Units = rules.GroupCounts(res.DefenderFinal, i)
 		if amountsAlive(s.Units) == 0 || res.AttackerWon {
-			// defeated garrisons that survive retreat home
-			if err := c.sendBack(s, s.ArriveAt.Sub(s.DepartAt)); err != nil {
+			// defeated garrisons that survive retreat home; from an estate they escape (P-046)
+			if est != nil {
+				if err := c.escapeHome(s, t.X, t.Y, "defeated"); err != nil {
+					return err
+				}
+			} else if err := c.sendBack(s, s.ArriveAt.Sub(s.DepartAt)); err != nil {
 				return err
 			}
 		} else if err := c.saveMission(s); err != nil {
@@ -1031,14 +1145,28 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 			if err != nil {
 				return err
 			}
-			if n < c.territoryCap() {
+			defended := false
+			if est != nil {
+				if defended, err = c.estateDefended(est.ID); err != nil {
+					return err
+				}
+			}
+			switch {
+			case defended:
+				addResult(m, "captureFailed", "defensive_buildings")
+			case n >= c.territoryCap():
+				addResult(m, "captureFailed", "territory_limit")
+			default:
 				if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET owner_player_id=$4, owner_since=$5 WHERE world_id=$1 AND x=$2 AND y=$3`,
 					c.pl.WorldID, t.X, t.Y, m.PlayerID, c.now); err != nil {
 					return err
 				}
+				if est != nil {
+					if err := c.captureEstate(est, m.PlayerID); err != nil {
+						return err
+					}
+				}
 				captured = true
-			} else {
-				addResult(m, "captureFailed", "territory_limit")
 			}
 		}
 	}
@@ -1046,7 +1174,7 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 		addResult(m, "heroXp", c.xp(res.DefenderScoreLost, attMods))
 		addResult(m, "heroWounded", !res.AttackerWon)
 	}
-	data := map[string]any{"mission": m.ID, "attacker": owner.Name, "defender": defOwner.Name, "target": map[string]any{"x": t.X, "y": t.Y, "territory": true},
+	data := map[string]any{"mission": m.ID, "engine": engine, "attacker": owner.Name, "defender": defOwner.Name, "target": map[string]any{"x": t.X, "y": t.Y, "territory": true},
 		"battle": res, "captured": captured, "attackerHero": heroBrief(hero)}
 	rid, err := c.report("battle", data, recipients)
 	if err != nil {
@@ -1063,6 +1191,17 @@ func (c *pctx) battleTerritory(m *Mission, t *tileInfo, owner *otherPlayer, attM
 }
 
 func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
+	var est *estateRow
+	if c.usesEstates() {
+		var err error
+		if est, err = c.estateAt(t.X, t.Y, true); err != nil {
+			return err
+		}
+		if est == nil { // the estate ended or never stood here
+			addResult(m, "outcome", "not_an_estate")
+			return c.sendBack(m, outbound)
+		}
+	}
 	if t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != m.PlayerID) || (t.Neutral != nil && !c.p.Neutral(*t.Neutral).Capturable) {
 		addResult(m, "outcome", "tile_unavailable")
 		return c.sendBack(m, outbound)
@@ -1080,6 +1219,11 @@ func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
 			c.pl.WorldID, t.X, t.Y, m.PlayerID, c.now); err != nil {
 			return err
 		}
+		if est != nil {
+			if err := c.openTenure(est, m.PlayerID); err != nil {
+				return err
+			}
+		}
 		c.stat("territories_taken", 1)
 		_ = notify(c.ctx, c.tx, m.PlayerID, "territory_taken", map[string]any{"x": t.X, "y": t.Y})
 	}
@@ -1089,6 +1233,12 @@ func (c *pctx) occupy(m *Mission, t *tileInfo, outbound time.Duration) error {
 }
 
 func (c *pctx) settle(m *Mission, t *tileInfo, outbound time.Duration) error {
+	if est, err := c.estateAt(t.X, t.Y, false); err != nil {
+		return err
+	} else if est != nil {
+		addResult(m, "outcome", "settle_failed")
+		return c.sendBack(m, outbound)
+	}
 	su := c.p.Params.SettlerUnit
 	if t.neutralActive(c.now) || (t.Owner != nil && *t.Owner != m.PlayerID) || len(c.cities) >= c.cityCap() || m.Units[su] < 1 {
 		addResult(m, "outcome", "settle_failed")
@@ -1109,12 +1259,20 @@ func (c *pctx) settle(m *Mission, t *tileInfo, outbound time.Duration) error {
 		name = name[:24]
 	}
 	ci := &City{PlayerID: c.pl.ID, Name: name, X: t.X, Y: t.Y, Res: res, Pop: c.p.Start.Population / 2, UpdatedAt: c.now,
-		Buildings: buildings, Units: map[string]int64{}, Carry: map[string]float64{}}
+		Buildings: buildings, Units: map[string]int64{}, Carry: map[string]float64{}, GateState: "closed"}
 	for u, n := range m.Units {
 		ci.Units[u] = n
 	}
-	err := c.tx.QueryRow(c.ctx, `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at, buildings, units)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id, created_at`, c.pl.WorldID, c.pl.ID, ci.Name, ci.X, ci.Y, ci.Res, ci.Pop, c.now, ci.Buildings, ci.Units).
+	ci.FieldLevel, ci.FieldCells = 5, 43 // a pack without cell rules keeps the column defaults
+	if l := c.p.Params.CityLayout; l != nil {
+		var seed int64
+		if err := c.tx.QueryRow(c.ctx, `SELECT seed FROM worlds WHERE id=$1`, c.pl.WorldID).Scan(&seed); err != nil {
+			return err
+		}
+		ci.FieldLevel, ci.FieldCells = rules.FieldAt(l, seed, ci.X, ci.Y)
+	}
+	err := c.tx.QueryRow(c.ctx, `INSERT INTO cities(world_id, player_id, name, x, y, resources, population, econ_updated_at, buildings, units, field_level, field_cells)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, created_at`, c.pl.WorldID, c.pl.ID, ci.Name, ci.X, ci.Y, ci.Res, ci.Pop, c.now, ci.Buildings, ci.Units, ci.FieldLevel, ci.FieldCells).
 		Scan(&ci.ID, &ci.CreatedAt)
 	if err != nil {
 		if isUnique(err) {
@@ -1159,7 +1317,16 @@ func (c *pctx) missionReturn(id int64) error {
 	}
 	ci := c.city(m.FromCityID)
 	if ci == nil {
-		return fmt.Errorf("mission %d returns to foreign city", m.ID)
+		gone, err := c.cityDeleted(m.FromCityID)
+		if err != nil {
+			return err
+		}
+		if !gone {
+			return fmt.Errorf("mission %d returns to foreign city", m.ID)
+		}
+		if ci = c.capital(); ci == nil { // the home city was deleted: the capital takes the army
+			return fmt.Errorf("mission %d returns to deleted city and the player has no capital", m.ID)
+		}
 	}
 	for u, n := range m.Units {
 		ci.Units[u] += n
@@ -1214,6 +1381,39 @@ func (c *pctx) missionReturn(id int64) error {
 	return notify(c.ctx, c.tx, c.pl.ID, "mission_returned", map[string]any{"missionId": m.ID, "kind": m.Kind, "units": m.Units, "cargo": m.Cargo})
 }
 
+// scaledSeconds converts a pack timer in seconds to a duration under world speed.
+// Zero stays zero; a positive timer never drops below one second.
+func (c *pctx) scaledSeconds(sec int) time.Duration {
+	if sec <= 0 {
+		return 0
+	}
+	return time.Duration(max(1, int64(math.Ceil(float64(sec)/c.worldSpeed())))) * time.Second
+}
+
+// recallLocked reports whether m is a kind that obeys the recall lock:
+// an attack, or a relocation to an own city. Assistance to others stays recallable.
+func (c *pctx) recallLocked(m *Mission) bool {
+	return m.Kind == "attack" || (m.Kind == "reinforce" && m.TargetCityID != nil && c.city(*m.TargetCityID) != nil)
+}
+
+// checkRest refuses new missions while units that moved to ci still rest.
+// shortcut: rest covers the whole city, not only the moved units; refine with per-group rest data.
+func (c *pctx) checkRest(ci *City) error {
+	if c.p.Params.RestSeconds <= 0 {
+		return nil
+	}
+	var resting bool
+	err := c.tx.QueryRow(c.ctx, `SELECT EXISTS(SELECT 1 FROM missions WHERE player_id=$1 AND target_city_id=$2 AND kind='reinforce'
+		AND status='done' AND (result->>'restUntil')::timestamptz > $3)`, c.pl.ID, ci.ID, c.now).Scan(&resting)
+	if err != nil {
+		return err
+	}
+	if resting {
+		return rule("resting", "units are resting after the move")
+	}
+	return nil
+}
+
 // Recall orders an outbound or stationed mission home.
 func (c *pctx) Recall(id int64) (*Mission, error) {
 	m, err := c.lockMission(id)
@@ -1223,6 +1423,9 @@ func (c *pctx) Recall(id int64) (*Mission, error) {
 	if m.PlayerID != c.pl.ID {
 		return nil, notFound("mission")
 	}
+	if esc, _ := m.Options["escape"].(bool); esc && m.Status == "outbound" {
+		return nil, rule("not_recallable", "an escape mission cannot be recalled") // P-019
+	}
 	switch m.Status {
 	case "outbound":
 		// A mission that has reached its due time is resolved by its arrival
@@ -1230,6 +1433,10 @@ func (c *pctx) Recall(id int64) (*Mission, error) {
 		// recalled, otherwise an attack could be cancelled after arriving (R-MSN-12).
 		if !c.now.Before(m.ArriveAt) {
 			return nil, conflict("already_arrived", "the mission has already reached its target")
+		}
+		// R-MSN-12: the last RecallLockSeconds block recall of an attack or an own relocation.
+		if lock := c.scaledSeconds(c.p.Params.RecallLockSeconds); lock > 0 && !c.now.Before(m.ArriveAt.Add(-lock)) && c.recallLocked(m) {
+			return nil, conflict("recall_locked", "the mission can no longer be recalled")
 		}
 		// the pending arrival event becomes a no-op because status changes
 		addResult(m, "outcome", "recalled")
@@ -1250,7 +1457,7 @@ type MissionView struct {
 // Missions lists own missions plus foreign missions targeting own cities.
 func (c *pctx) Missions() ([]MissionView, error) {
 	rows, err := c.tx.Query(c.ctx, `SELECT `+prefixed("m", missionCols)+`, p.name FROM missions m JOIN players p ON p.id=m.player_id
-		WHERE m.status <> 'done' AND (m.player_id=$1 OR m.target_city_id IN (SELECT id FROM cities WHERE player_id=$1))
+		WHERE m.status <> 'done' AND (m.player_id=$1 OR m.target_city_id IN (SELECT id FROM cities WHERE player_id=$1 AND deleted_at IS NULL))
 		ORDER BY m.arrive_at, m.id LIMIT 500`, c.pl.ID)
 	if err != nil {
 		return nil, err

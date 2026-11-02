@@ -271,12 +271,55 @@ func (c *pctx) CancelOrder(id int64) (*Order, error) {
 	if _, err := c.tx.Exec(c.ctx, `UPDATE market_orders SET status='cancelled', closed_at=$2 WHERE id=$1`, o.ID, c.now); err != nil {
 		return nil, err
 	}
-	ci := c.city(o.CityID)
-	if _, err := c.grant(ci, pack.Amounts{o.SellRes: o.SellAmount}, "market_cancel", fmt.Sprintf("order:%d", o.ID)); err != nil {
-		return nil, err
+	if ci := c.city(o.CityID); ci != nil { // the escrow of a deleted city is lost with the city (P-017)
+		if _, err := c.grant(ci, pack.Amounts{o.SellRes: o.SellAmount}, "market_cancel", fmt.Sprintf("order:%d", o.ID)); err != nil {
+			return nil, err
+		}
 	}
 	o.Status = "cancelled"
 	return o, nil
+}
+
+// releaseRaidEscrow returns open market orders to the raided city.
+// The resource ledger records every returned amount.
+// The surrounding defender transaction holds the player lock.
+func (c *pctx) releaseRaidEscrow(ci *City) error {
+	rows, err := c.tx.Query(c.ctx, `SELECT id, sell_res, sell_amount
+		FROM market_orders
+		WHERE city_id=$1 AND player_id=$2 AND world_id=$3 AND status='open'
+		ORDER BY id FOR UPDATE`, ci.ID, c.pl.ID, c.pl.WorldID)
+	if err != nil {
+		return err
+	}
+	type escrow struct {
+		id       int64
+		resource string
+		amount   int64
+	}
+	var orders []escrow
+	for rows.Next() {
+		var o escrow
+		if err := rows.Scan(&o.id, &o.resource, &o.amount); err != nil {
+			rows.Close()
+			return err
+		}
+		orders = append(orders, o)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, o := range orders {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE market_orders
+			SET status='cancelled', closed_at=$2 WHERE id=$1`, o.id, c.now); err != nil {
+			return err
+		}
+		if _, err := c.grant(ci, pack.Amounts{o.resource: o.amount}, "market_raid_release", fmt.Sprintf("order:%d", o.id)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Exchange trades with the NPC merchant at reference rates minus a fee (a resource sink).
@@ -345,6 +388,8 @@ type Territory struct {
 	Pending  pack.Amounts     `json:"pending"`
 	Since    *time.Time       `json:"since"`
 	Garrison map[string]int64 `json:"garrison"`
+	// Estate describes the cells of an outer estate (ML-M02 slice 11). Nil for a plain territory.
+	Estate *EstateView `json:"estate,omitempty"`
 }
 
 // territoryYield: yield = floor(min(elapsed, capHours) × yieldPerHour × worldSpeed) of the terrain resource.
@@ -382,6 +427,14 @@ func (c *pctx) Territories() ([]Territory, error) {
 	}
 	rows.Close()
 	for i := range out {
+		if pend, res, ok, err := c.estatePending(out[i].X, out[i].Y); err != nil {
+			return nil, err
+		} else if ok { // an outer estate produces from its own stock, not from the terrain
+			out[i].Pending, out[i].Resource = pend, res
+		}
+		if out[i].Estate, err = c.estateView(out[i].X, out[i].Y); err != nil {
+			return nil, err
+		}
 		st, err := c.stationedAtTile(out[i].X, out[i].Y, false)
 		if err != nil {
 			return nil, err
@@ -408,6 +461,11 @@ func (c *pctx) Collect(ci *City, x, y int) (pack.Amounts, error) {
 	if t.Owner == nil || *t.Owner != c.pl.ID {
 		return nil, rule("not_owner", "you do not own this territory")
 	}
+	if isEstate, err := c.isEstateTile(x, y); err != nil {
+		return nil, err
+	} else if isEstate {
+		return c.collectEstate(ci, x, y)
+	}
 	y0 := c.territoryYield(t.Terrain, t.YieldAt)
 	if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET yield_collected_at=$4 WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, x, y, c.now); err != nil {
 		return nil, err
@@ -425,18 +483,47 @@ func (c *pctx) Abandon(x, y int) error {
 	if t.Owner == nil || *t.Owner != c.pl.ID {
 		return rule("not_owner", "you do not own this territory")
 	}
+	isEstate, err := c.isEstateTile(x, y)
+	if err != nil {
+		return err
+	}
+	if isEstate { // missions of the owner that are still on their way block the abandon (P-054)
+		var n int
+		if err := c.tx.QueryRow(c.ctx, `SELECT count(*) FROM missions WHERE player_id=$1 AND status='outbound' AND target_x=$2 AND target_y=$3 AND world_id=$4`,
+			c.pl.ID, x, y, c.pl.WorldID).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return rule("estate_has_missions", "your missions are still on their way to this estate")
+		}
+	}
 	if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET owner_player_id=NULL, owner_since=NULL, yield_collected_at=NULL WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, x, y); err != nil {
 		return err
+	}
+	closed, _, err := c.closeTenureAt(x, y, "abandoned")
+	if err != nil {
+		return err
+	}
+	if closed != 0 { // the queued orders of the period end with it, with the standard refund (P-082)
+		if err := c.cancelEstateJobsOfTenure(closed); err != nil {
+			return err
+		}
 	}
 	st, err := c.stationedAtTile(x, y, true)
 	if err != nil {
 		return err
 	}
 	for _, m := range st {
-		if m.PlayerID == c.pl.ID {
-			if err := c.sendBack(m, m.ArriveAt.Sub(m.DepartAt)); err != nil {
-				return err
-			}
+		if m.PlayerID != c.pl.ID {
+			continue
+		}
+		if isEstate { // the garrison escapes and cannot be recalled (P-046)
+			err = c.escapeHome(m, x, y, "abandoned")
+		} else {
+			err = c.sendBack(m, m.ArriveAt.Sub(m.DepartAt))
+		}
+		if err != nil {
+			return err
 		}
 	}
 	return nil
@@ -457,6 +544,7 @@ type MapTile struct {
 	CityID       *int64  `json:"cityId,omitempty"`
 	CityName     *string `json:"cityName,omitempty"`
 	Race         *string `json:"race,omitempty"`
+	CityLevel    *int    `json:"cityLevel,omitempty"` // level of the central building (the "[5]" of the kingdom map)
 }
 
 // MaxViewport bounds map queries.
@@ -469,15 +557,20 @@ func (s *Service) Map(ctx contextT, q querier, worldID int64, x, y, w, h int, no
 	if w < 1 || h < 1 || w > MaxViewport || h > MaxViewport {
 		return nil, invalid("viewport must be between 1x1 and %dx%d", MaxViewport, MaxViewport)
 	}
+	levelBuilding := ""
+	if p, err := s.Pack(ctx, q, worldID); err == nil && p.Params.CityLayout != nil {
+		levelBuilding = p.Params.CityLayout.LevelBuilding
+	}
 	rows, err := q.Query(ctx, `SELECT t.x, t.y, t.terrain, t.neutral_id, t.neutral_level, t.cleared_until,
-			COALESCE(cp.id, op.id), COALESCE(cp.name, op.name), a.tag, t.city_id, c.name, COALESCE(cp.race_id, op.race_id)
+			COALESCE(cp.id, op.id), COALESCE(cp.name, op.name), a.tag, t.city_id, c.name, COALESCE(cp.race_id, op.race_id),
+			CASE WHEN $6 = '' THEN NULL ELSE (c.buildings->>$6)::int END
 		FROM tiles t
 		LEFT JOIN cities c ON c.id = t.city_id
 		LEFT JOIN players cp ON cp.id = c.player_id
 		LEFT JOIN players op ON op.id = t.owner_player_id
 		LEFT JOIN alliances a ON a.id = COALESCE(cp.alliance_id, op.alliance_id)
 		WHERE t.world_id=$1 AND t.x >= $2 AND t.x < $2+$4 AND t.y >= $3 AND t.y < $3+$5
-		ORDER BY t.y, t.x`, worldID, x, y, w, h)
+		ORDER BY t.y, t.x`, worldID, x, y, w, h, levelBuilding)
 	if err != nil {
 		return nil, err
 	}
@@ -486,7 +579,7 @@ func (s *Service) Map(ctx contextT, q querier, worldID int64, x, y, w, h int, no
 	for rows.Next() {
 		var t MapTile
 		var cleared *time.Time
-		if err := rows.Scan(&t.X, &t.Y, &t.Terrain, &t.Neutral, &t.NeutralLevel, &cleared, &t.OwnerID, &t.Owner, &t.Alliance, &t.CityID, &t.CityName, &t.Race); err != nil {
+		if err := rows.Scan(&t.X, &t.Y, &t.Terrain, &t.Neutral, &t.NeutralLevel, &cleared, &t.OwnerID, &t.Owner, &t.Alliance, &t.CityID, &t.CityName, &t.Race, &t.CityLevel); err != nil {
 			return nil, err
 		}
 		t.Cleared = cleared != nil && cleared.After(now)
@@ -506,7 +599,7 @@ type RankRow struct {
 }
 
 func (s *Service) Rankings(ctx contextT, q querier, worldID int64, limit, offset int) ([]RankRow, error) {
-	rows, err := q.Query(ctx, `SELECT p.id, p.name, p.race_id, p.score, a.tag, (SELECT count(*) FROM cities c WHERE c.player_id=p.id)
+	rows, err := q.Query(ctx, `SELECT p.id, p.name, p.race_id, p.score, a.tag, (SELECT count(*) FROM cities c WHERE c.player_id=p.id AND c.deleted_at IS NULL)
 		FROM players p LEFT JOIN alliances a ON a.id=p.alliance_id WHERE p.world_id=$1 ORDER BY p.score DESC, p.id LIMIT $2 OFFSET $3`, worldID, limit, offset)
 	if err != nil {
 		return nil, err

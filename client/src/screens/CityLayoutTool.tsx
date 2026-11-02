@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cellHexGeometry, cellScreenPosition, cellSlots } from "../game/cell-plan";
-import { cellKey, DEFAULT_LAYOUT, layoutFor, placeOf, type TerrainLayout } from "../game/city-layout";
+import { cellKey, DEFAULT_LAYOUT, insidePolygon, layoutFor, placeOf, type TerrainLayout } from "../game/city-layout";
+import { villageCellPosition } from "../game/village-layout";
 
 const TERRAINS = ["steppe", "forest", "mountains", "desert", "underground"];
 const BOARDS: { key: "city" | number; count: number }[] = [{ key: "city", count: 51 }, { key: 0, count: 8 }, { key: 1, count: 8 }, { key: 2, count: 8 }, { key: 3, count: 8 }];
@@ -16,6 +17,9 @@ export function CityLayoutTool() {
   const [all, setAll] = useState<All>(load);
   const [numbers, setNumbers] = useState(true);
   const [text, setText] = useState("");
+  const [mode, setMode] = useState<"cells" | "zones">("cells");
+  const [zone, setZone] = useState("city");
+  const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const layout = layoutFor(terrain, all);
   const geo = useMemo(cellHexGeometry, []);
@@ -30,6 +34,36 @@ export function CityLayoutTool() {
     else { villages[board] = { ...placeOf(layout, board), ...patch }; save({ ...layout, villages }); }
   };
 
+  const zones = layout.zones ?? {};
+  const setZonePoly = (key: string, poly: [number, number][]) => save({ ...layout, zones: { ...zones, [key]: poly } });
+  const pct = (e: { clientX: number; clientY: number }): [number, number] => {
+    const w = stage.current!.getBoundingClientRect();
+    return [round(((e.clientX - w.left) / w.width) * 100), round(((e.clientY - w.top) / w.height) * 100)];
+  };
+  useEffect(() => {
+    const c = canvas.current, st = stage.current;
+    if (!c || !st) return;
+    c.width = st.clientWidth; c.height = st.clientHeight;
+    const g = c.getContext("2d")!;
+    g.clearRect(0, 0, c.width, c.height);
+    for (const [key, poly] of Object.entries(zones)) {
+      if (poly.length < 2) continue;
+      g.beginPath();
+      poly.forEach(([x, y], i) => (i ? g.lineTo((x / 100) * c.width, (y / 100) * c.height) : g.moveTo((x / 100) * c.width, (y / 100) * c.height)));
+      g.closePath();
+      g.fillStyle = key === zone ? "#00ff8833" : "#00aaff22";
+      g.fill();
+      g.strokeStyle = key === zone ? "#00ff88" : "#00aaff";
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  });
+  const outside = (key: "city" | number, x: number, y: number): boolean => {
+    const poly = zones[key === "city" ? "city" : `v${key}`];
+    return !!poly && poly.length > 2 && !insidePolygon(x, y, poly);
+  };
+
+  const stageRatio = (stage.current?.clientWidth ?? 1) / (stage.current?.clientHeight ?? 1);
   const drag = (e: React.PointerEvent, board: "city" | number, index: number, base: { x: number; y: number }) => {
     e.preventDefault();
     const w = stage.current!.getBoundingClientRect();
@@ -61,16 +95,25 @@ export function CityLayoutTool() {
             <input type="number" step={0.05} style={{ width: 60 }} value={placeOf(layout, key).scale} onChange={(e) => setPlace(key, { scale: Number(e.target.value) || 1 })} />
           </label>
         ))}
+        <select value={mode} onChange={(e) => setMode(e.target.value as "cells" | "zones")}><option value="cells">режим: клетки</option><option value="zones">режим: зоны</option></select>
+        {mode === "zones" && <select value={zone} onChange={(e) => setZone(e.target.value)}>{["city", "v0", "v1", "v2", "v3"].map((z) => <option key={z}>{z}</option>)}</select>}
         <button onClick={() => save({ ...DEFAULT_LAYOUT })}>сбросить</button>
-        <span style={{ opacity: 0.7 }}>тащить: клетка · Shift+тащить: вся плита</span>
+        <span style={{ opacity: 0.7 }}>клетки: тащить · Shift+тащить — вся плита. Зоны: клик — добавить точку, красные клетки вне зоны</span>
       </div>
-      <div ref={stage} style={{ position: "relative", width: "min(100%, 1700px)", containerType: "inline-size", userSelect: "none" }}>
+      <div ref={stage} style={{ position: "relative", width: "min(100%, 1700px)", containerType: "inline-size", userSelect: "none" }}
+        onClick={(e) => { if (mode === "zones" && e.target === e.currentTarget || (mode === "zones" && (e.target as HTMLElement).tagName === "CANVAS")) setZonePoly(zone, [...(zones[zone] ?? []), pct(e)]); }}>
         <img src={`/packs/mylands/assets/terrain/city-backgrounds/${terrain}.webp`} alt="" draggable={false} style={{ width: "100%", display: "block" }} />
+        <canvas ref={canvas} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: mode === "zones" ? "auto" : "none" }} />
+        {mode === "zones" && (zones[zone] ?? []).map(([x, y], i) => (
+          <div key={i} title="тащить, двойной клик — удалить" style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: 14, height: 14, margin: -7, borderRadius: 7, background: "#00ff88", border: "2px solid #000", cursor: "move" }}
+            onDoubleClick={() => setZonePoly(zone, (zones[zone] ?? []).filter((_, j) => j !== i))}
+            onPointerDown={(e) => { e.stopPropagation(); const move = (m: PointerEvent) => setZonePoly(zone, (zones[zone] ?? []).map((q, j) => (j === i ? pct(m) : q))); const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }} />
+        ))}
         {BOARDS.map(({ key, count }) => {
           const p = placeOf(layout, key);
           const k = HEX_RADIUS_CQW * p.scale;
           return cellSlots(count).map((slot, index) => {
-            const base = cellScreenPosition(slot);
+            const base = key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, index);
             const [ox, oy] = layout.cells?.[cellKey(key, index)] ?? [0, 0];
             return (
               <div key={`${key}:${index}`} onPointerDown={(e) => drag(e, key, index, base)}
@@ -78,7 +121,7 @@ export function CityLayoutTool() {
                   position: "absolute", transform: "translate(-50%, -50%)", cursor: "grab", display: "grid", placeItems: "center",
                   left: `calc(${p.x}% + ${(base.x + ox) * k}cqw)`, top: `calc(${p.y}% + ${(base.y + oy) * k}cqw)`,
                   width: `${geo.width * k}cqw`, height: `${geo.height * k}cqw`, clipPath: geo.clipPath,
-                  background: key === "city" ? "#ffe9a455" : "#a4e9ff55", outline: "1px solid #fff", fontSize: 11, fontWeight: 700, color: "#fff", textShadow: "0 0 3px #000",
+                  background: outside(key, p.x + ((base.x + ox) * k * 1), p.y + ((base.y + oy) * k * stageRatio)) ? "#ff333388" : key === "city" ? "#ffe9a455" : "#a4e9ff55", outline: "1px solid #fff", pointerEvents: mode === "cells" ? "auto" : "none", fontSize: 11, fontWeight: 700, color: "#fff", textShadow: "0 0 3px #000",
                 }}>{numbers ? index + 1 : ""}</div>
             );
           });

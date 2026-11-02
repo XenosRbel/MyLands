@@ -59,7 +59,13 @@ export function CityPixiStand() {
         return { x: (pl.x / 100) * W + p.x * k(board), y: (pl.y / 100) * H + p.y * k(board) };
       };
       const verts = cellHexVertices();
-      const sprite = async (rel: string) => Assets.load<Texture>(`${A}${rel}`).catch(() => Texture.EMPTY);
+      // Textures drawn much smaller than their file shimmer and look jagged without mipmaps.
+      const sprite = async (rel: string) => Assets.load<Texture>(`${A}${rel}`).then((t) => {
+        t.source.autoGenerateMipmaps = true;
+        t.source.style.scaleMode = "linear";
+        t.source.style.mipmapFilter = "linear";
+        return t;
+      }).catch(() => Texture.EMPTY);
       const [wall, citadel, dead, gold, stone, grain, iron] = await Promise.all([
         sprite("terrain/wall_knight.webp"), sprite("buildings/common/city_hall.png"), sprite("terrain/cells_hex/cell_dead.webp"),
         sprite("terrain/cells_hex/cell_deposit_gold.webp"), sprite("terrain/cells_hex/cell_deposit_stone.webp"),

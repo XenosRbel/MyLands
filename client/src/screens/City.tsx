@@ -4,7 +4,8 @@ import type { BuildingView, Job } from "../api/types";
 import { useGame } from "../game/context";
 import { describeModifier, gateArtPath } from "../game/pack";
 import { queueHasStarted, queueProgress } from "../game/queue-time";
-import { Action, CostList, duration, Icon, Modal, Reqs, Timer, fmt } from "../ui/kit";
+import { Action, Icon, Timer, fmt } from "../ui/kit";
+import { BuildingDialog } from "./BuildingDialog";
 import { CityPlan } from "./CityPlan";
 
 const catIcon: Record<string, string> = { core: "castle", economy: "wheat", storage: "bag", military: "sword", science: "book", special: "star" };
@@ -194,91 +195,13 @@ export function CityScreen() {
           </section>
         </div>
       </div>
-      {open && <BuildingModal b={city.buildings.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} />}
+      {open && <BuildingDialog b={city.buildings.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
 export function blockedLabel(b: string, t: (k: any) => string): string {
   return ({ resources: t("cost"), requirements: t("requires"), queue_full: t("queue"), race: t("locked"), specialisation_taken: t("locked") } as Record<string, string>)[b] ?? b;
-}
-
-function BuildingModal({ b: initialBuilding, onClose }: { b: BuildingView; onClose: () => void }) {
-  const { idx, t, city, refresh, toast } = useGame();
-  const [selected, setSelected] = useState(initialBuilding.id);
-  const [activeCategory, setActiveCategory] = useState(() => idx.building(initialBuilding.id)?.category ?? "core");
-  const b = city?.buildings.find((item) => item.id === selected) ?? initialBuilding;
-  const def = idx.building(b.id)!;
-  const categories = Array.from(new Set((city?.buildings ?? []).map((item) => idx.building(item.id)?.category).filter((x): x is string => !!x)));
-  const collection = city?.buildings.filter((item) => idx.building(item.id)?.category === activeCategory) ?? [];
-  return (
-    <Modal title={t("build")} onClose={onClose} wide>
-      <div className="building-catalog">
-        <nav className="building-catalog-tabs" aria-label={t("build")}>
-          {categories.map((cat) => (
-            <button key={cat} className={activeCategory === cat ? "active" : ""}
-              aria-current={activeCategory === cat ? "page" : undefined}
-              onClick={() => {
-                setActiveCategory(cat);
-                const first = city?.buildings.find((item) => idx.building(item.id)?.category === cat);
-                if (first) setSelected(first.id);
-              }}>
-              <Icon name={catIcon[cat] ?? "star"} size={17} />
-              {cat}
-            </button>
-          ))}
-        </nav>
-        <div className="building-catalog-layout">
-          <div className="building-catalog-gallery" role="group" aria-label={t("build")}>
-            {collection.map((item) => (
-              <button type="button" key={item.id}
-                className={"building-catalog-choice" + (b.id === item.id ? " active" : "")}
-                aria-pressed={b.id === item.id} title={idx.name(item.id)}
-                onClick={() => setSelected(item.id)}>
-                {idx.art(item.id) ?
-                  <img src={idx.art(item.id)} alt="" loading="lazy" /> :
-                  <Icon name="castle" size={38} />}
-                <small>{idx.name(item.id)}</small>
-                {item.level > 0 && <span className="building-catalog-level">{item.level}</span>}
-              </button>
-            ))}
-          </div>
-          <section className="building-catalog-detail">
-            <div className="building-catalog-detail-title">
-              <h3>{idx.name(b.id)}</h3>
-              <span className="tag">{t("level")} {b.level}/{b.maxLevel}</span>
-            </div>
-            <div className="building-catalog-detail-art">
-              {idx.art(b.id) ? <img src={idx.art(b.id)} alt="" draggable={false} /> : <Icon name="castle" size={64} />}
-            </div>
-            <p>{idx.desc(b.id)}</p>
-            <ul className="effects">
-              {def.effects.map((effect, i) => <li key={i}>{effectText(effect, idx, b.level || 1)}</li>)}
-            </ul>
-            {b.next ? (
-              <div className="building-catalog-build">
-                <div className="row wrap">
-                  <strong>{t("cost")}</strong>
-                  <CostList cost={b.next.cost} have={city?.resources} />
-                </div>
-                <div className="row"><Icon name="clock" size={15} /> {duration(b.next.seconds)}</div>
-                <Reqs reqs={b.next.unmet} />
-                <Action className="primary" disabled={!!b.next.blocked}
-                  title={b.next.blocked ? blockedLabel(b.next.blocked, t) : undefined}
-                  run={async () => {
-                    await command(`/api/v1/cities/${city!.city.id}/build`, { building: b.id });
-                    toast(`${idx.name(b.id)} → ${b.next!.level}`, "ok");
-                    await refresh();
-                  }}>
-                  {b.level === 0 ? t("build") : t("upgrade")} → {b.next.level}
-                </Action>
-              </div>
-            ) : <p className="muted">{t("maxLevel")}</p>}
-          </section>
-        </div>
-      </div>
-    </Modal>
-  );
 }
 
 export function effectText(e: any, idx: any, level: number): string {

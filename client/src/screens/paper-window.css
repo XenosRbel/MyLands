@@ -23,3 +23,17 @@
 .pw-quest small { color:#6a5d44; }
 .pw-rewards { display:flex; gap:10px; }
 @media (max-width:900px) { .pw-table th:nth-child(n+4), .pw-table td:nth-child(n+4) { display:none; } .pw-bottom { flex-wrap:wrap; } }
+
+/* the building upgrade window */
+.modal.paper.bd { width:min(96vw, 720px); }
+.bd-body { min-height:0; align-items:center; text-align:center; gap:12px; }
+.bd-art img { max-height:200px; }
+.bd-compare { display:grid; grid-template-columns:1fr auto 1fr; gap:16px; width:100%; text-align:left; align-items:center; }
+.bd-compare h4, .bd-need h4 { margin:0 0 8px; font-weight:400; }
+.bd-compare p { margin:6px 0; }
+.bd-compare small { margin-left:4px; color:#2a8a14; }
+.bd-compare .res, .bd-need .res { color:#2a8a14; font-weight:700; }
+.bd-compare .res.short, .bd-need .res.short { color:#c4150f; }
+.bd-arrow { font-size:2.4rem; color:#c9a24a; }
+.bd-error { color:#c4150f; font-weight:700; }
+.bd-buttons { display:flex; gap:12px; justify-content:center; padding-top:8px; }

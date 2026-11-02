@@ -1,7 +1,7 @@
 {
  "formatVersion": 1,
  "id": "mylands",
- "version": "0.2.2",
+ "version": "0.2.3",
  "meta": {
   "title": {
    "ru": "My Lands"
@@ -289,6 +289,11 @@
    }
   },
   "art": {
+   "mountains": "terrain/mountains.webp",
+   "desert": "terrain/desert.webp",
+   "forest": "terrain/forest.webp",
+   "steppe": "terrain/steppe.webp",
+   "underground": "terrain/underground.webp",
    "cell_terrain_mountains": "terrain/cells_hex/cell_terrain_mountains.webp",
    "cell_terrain_desert": "terrain/cells_hex/cell_terrain_desert.webp",
    "cell_terrain_forest": "terrain/cells_hex/cell_terrain_forest.webp",
@@ -302,7 +307,13 @@
    "cell_deposit_gold": "terrain/cells_hex/cell_deposit_gold.webp"
   },
   "icons": {
-   "pearl": "resources/amber.webp"
+   "gold": "resources/gold.webp",
+   "wood": "resources/wood.webp",
+   "stone": "resources/stone.webp",
+   "iron": "resources/iron.webp",
+   "grain": "resources/grain.webp",
+   "pearl": "resources/amber.webp",
+   "science": "resources/science.webp"
   },
   "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md"
  },

@@ -276,6 +276,28 @@ def race_art(building_ids, unit_ids):
     return out
 
 
+# Terrain textures and resource icons of My Lands. They are the original project art of the Ashen Crowns pack (same
+# owner, docs/art/ASSET_PROVENANCE.md), copied under the My Lands ids: steppe = plains, desert = hills, underground = ashland.
+TERRAIN_ART = ["mountains", "desert", "forest", "steppe", "underground"]
+RESOURCE_ICONS = {"gold": "gold", "wood": "wood", "stone": "stone", "iron": "iron", "grain": "grain", "pearl": "amber", "science": "science"}
+
+
+def terrain_art():
+    out = {t: f"terrain/{t}.webp" for t in TERRAIN_ART}
+    missing = [p for p in out.values() if not (OUT.parent / "assets" / p).is_file()]
+    if missing:
+        raise FileNotFoundError(f"missing terrain art: {', '.join(missing)}")
+    return out
+
+
+def resource_icons():
+    out = {r: f"resources/{f}.webp" for r, f in RESOURCE_ICONS.items()}
+    missing = [p for p in out.values() if not (OUT.parent / "assets" / p).is_file()]
+    if missing:
+        raise FileNotFoundError(f"missing resource icons: {', '.join(missing)}")
+    return out
+
+
 def cell_art():
     """Terrain and cell-state layers used by the painted city/village cell board."""
     assets = OUT.parent / "assets"
@@ -661,7 +683,7 @@ def build():
     return {
         "formatVersion": 1,
         "id": "mylands",
-        "version": "0.2.2",
+        "version": "0.2.3",
         "meta": {
             "title": {"ru": "My Lands"},
             "description": {"ru": "Игровые данные My Lands, перенесённые из таблиц энциклопедии ru.mlgame.org/wiki-ru. Пак содержит только данные."},
@@ -674,8 +696,8 @@ def build():
             "palette": {"bg": "#14110f", "surface": "#221d19", "text": "#f1e8d8", "muted": "#9a8f80",
                         "accent": "#d9a441", "danger": "#c0392b", "ok": "#4f9d5d"},
             "raceArt": race_art({b["id"] for b in buildings}, {u["id"] for u in units}),
-            "art": cell_art(),
-            "icons": {"pearl": "resources/amber.webp"},
+            "art": {**terrain_art(), **cell_art()},
+            "icons": resource_icons(),
             "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 657, "mapHeight": 154,

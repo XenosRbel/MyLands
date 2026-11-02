@@ -563,3 +563,28 @@ func TestMyLandsVillages(t *testing.T) {
 		t.Fatalf("the science stub must stay empty until ML-D05: %q", v.RequiresTech)
 	}
 }
+
+// Every terrain has a texture and every base resource an icon, and the files exist (the map and the HUD show them).
+func TestMyLandsTerrainAndResourceArt(t *testing.T) {
+	l := loadMyLands(t)
+	for _, ter := range l.Terrains {
+		path := l.Theme.Art[ter.ID]
+		if path == "" {
+			t.Errorf("terrain %s has no art", ter.ID)
+			continue
+		}
+		if _, err := os.Stat(myLandsPackDir + "/assets/" + path); err != nil {
+			t.Errorf("terrain %s art: %v", ter.ID, err)
+		}
+	}
+	for _, id := range []string{"gold", "wood", "stone", "iron", "grain", "pearl", "science"} {
+		path := l.Theme.Icons[id]
+		if path == "" {
+			t.Errorf("resource %s has no icon", id)
+			continue
+		}
+		if _, err := os.Stat(myLandsPackDir + "/assets/" + path); err != nil {
+			t.Errorf("resource %s icon: %v", id, err)
+		}
+	}
+}

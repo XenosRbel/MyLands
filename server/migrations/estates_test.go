@@ -110,3 +110,36 @@ func TestVillageConstraints(t *testing.T) {
 	mustExec(t, db, `UPDATE jobs SET status='cancelled' WHERE village=0`)
 	mustExec(t, db, job, s.world, s.player, city, "build", 0, 3, nil, false) // a cancelled job frees the cell
 }
+
+// 0022 (ML-M02 slice 11): estate build orders belong to a tenure and hold one cell each.
+func TestEstateJobConstraints(t *testing.T) {
+	db := testutil.DB(t, "migrations")
+	s := seedPlayer(t, db, "ej1")
+	city := newCity(t, db, s, 3, `{}`)
+	mustExec(t, db, `INSERT INTO tiles(world_id,x,y,terrain) VALUES ($1,8,8,'plains')`, s.world)
+	est := mustID(t, db, `INSERT INTO estates(world_id,x,y,kind,spawned_at,expires_at,stock_updated_at)
+		VALUES ($1,8,8,'pit',now(),now() + interval '30 days',now()) RETURNING id`, s.world)
+	ten := mustID(t, db, `INSERT INTO estate_tenures(estate_id,player_id,started_at) VALUES ($1,$2,now()) RETURNING id`, est, s.player)
+
+	job := `INSERT INTO jobs(world_id,player_id,city_id,kind,item_id,level,cost,starts_at,finishes_at,estate_tenure_id,estate_cell,cell_index,village,village_cell,repair)
+		VALUES ($1,$2,$3,$4,'lumber',1,'{}',now(),now()+interval '1 hour',$5,$6,$7,$8,$9,$10)`
+	args := func(kind string, tenure, cell, cityCell, village, villageCell any, repair bool) []any {
+		return []any{s.world, s.player, city, kind, tenure, cell, cityCell, village, villageCell, repair}
+	}
+	mustExec(t, db, job, args("build", ten, 2, nil, nil, nil, false)...)
+	wantCode(t, "23505", db, job, args("build", ten, 2, nil, nil, nil, false)...)   // the cell is reserved
+	mustExec(t, db, job, args("build", ten, 3, nil, nil, nil, false)...)            // another cell is free
+	wantCode(t, "23514", db, job, args("build", ten, nil, nil, nil, nil, false)...) // a tenure needs a cell
+	wantCode(t, "23514", db, job, args("build", nil, 4, nil, nil, nil, false)...)   // a cell needs a tenure
+	wantCode(t, "23514", db, job, args("research", ten, 5, nil, nil, nil, false)...)
+	wantCode(t, "23514", db, job, args("build", ten, 5, 1, nil, nil, false)...)  // no city cell
+	wantCode(t, "23514", db, job, args("build", ten, 5, nil, 0, 0, false)...)    // no village
+	wantCode(t, "23514", db, job, args("build", ten, 5, nil, nil, nil, true)...) // no repair
+	wantCode(t, "23503", db, job, args("build", 0, 5, nil, nil, nil, false)...)  // no such tenure
+
+	mustExec(t, db, `UPDATE jobs SET status='cancelled' WHERE estate_cell=2`)
+	mustExec(t, db, job, args("build", ten, 2, nil, nil, nil, false)...) // a cancelled order frees the cell
+	mustExec(t, db, `UPDATE estate_tenures SET ended_at=now(), end_reason='abandoned' WHERE id=$1`, ten)
+	ten2 := mustID(t, db, `INSERT INTO estate_tenures(estate_id,player_id,started_at) VALUES ($1,$2,now()) RETURNING id`, est, s.player)
+	mustExec(t, db, job, args("build", ten2, 2, nil, nil, nil, false)...) // the next tenure never meets the old reservation
+}

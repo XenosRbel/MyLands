@@ -1,5 +1,4 @@
-/* HUD of the city window (T-040). Plain CSS: dark wood and gold, no SVG. Art files replace the gradients later. */
-.hud { display:none; }
+/* City window HUD pieces (T-040): resources, army row, advisor and tools. The frame itself is hud-frame.css. */
 @media (min-width:901px) {
   .shell.hud-mode { display:block; min-height:100vh; }
   .shell.hud-mode > .topbar, .shell.hud-mode > .sidenav, .shell.hud-mode > .city-game-rail, .shell.hud-mode > .global-game-rail,
@@ -11,8 +10,6 @@
   .shell.hud-mode .city-game-layout, .shell.hud-mode .city-game-stage { height:100%; display:block; padding:0; margin:0; }
   .shell.hud-mode .city-game-stage .city-scene { aspect-ratio:auto; width:100%; height:100%; border:0; margin:0; box-shadow:none; }
   .shell.hud-mode .tutorial-bar { position:fixed; top:64px; left:8px; z-index:31; }
-  .hud { display:block; position:fixed; inset:0; z-index:30; pointer-events:none; font-family:var(--font-display); color:#f3e3b8; }
-  .hud button, .hud select, .hud-top, .hud-bottom, .hud-city-plate { pointer-events:auto; }
 }
 .hud-top {
   position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:14px; padding:0 18px;
@@ -36,14 +33,7 @@
   border:3px solid #c39b55; background:radial-gradient(circle at 35% 30%,#7b5a38,#3b2714 70%); box-shadow:0 2px 6px #000b, inset 0 1px #e8c98a66;
 }
 .hud-round:hover, .hud-action:hover, .hud-advisor:hover { filter:brightness(1.18); }
-.hud-round:focus-visible, .hud-action:focus-visible, .hud-slot:focus-visible, .hud-hero:focus-visible, .hud-advisor:focus-visible { outline:3px solid #fff2b0; outline-offset:2px; }
-.hud-city-plate {
-  position:absolute; top:62px; left:50%; transform:translateX(-50%); min-width:210px; padding:6px 38px; text-align:center;
-  border:3px solid #a8844a; border-radius:0 0 28px 28px; background:linear-gradient(#2c1d12,#4a3322); box-shadow:0 3px 10px #000a;
-}
-.hud-city-plate strong { display:block; font-size:.98rem; }
-.hud-city-plate small { color:#d5c18f; }
-.hud-city-plate select { display:block; margin:4px auto 0; max-width:170px; font-size:.75rem; }
+.hud-round:focus-visible, .hud-action:focus-visible, .hud-slot:focus-visible, .hud-advisor:focus-visible { outline:3px solid #fff2b0; outline-offset:2px; }
 .hud-advisor {
   position:absolute; right:12px; top:50%; transform:translateY(-50%); width:70px; height:96px; cursor:pointer; padding:0;
   border:3px solid #c39b55; border-radius:14px 4px 4px 14px; background:linear-gradient(160deg,#6b4c2e,#2f1f12); display:grid; place-items:center; pointer-events:auto;
@@ -52,10 +42,6 @@
 .hud-badge {
   position:absolute; right:-6px; bottom:-6px; min-width:22px; height:22px; border-radius:11px; padding:0 5px; display:grid; place-items:center;
   font-size:.75rem; font-weight:700; color:#2a1b10; background:#f1d27a; border:2px solid #7a5a2c;
-}
-.hud-bottom {
-  position:absolute; left:0; right:0; bottom:0; height:118px; display:flex; align-items:flex-end; justify-content:center; gap:22px; padding:0 18px 8px;
-  background:linear-gradient(0deg,#2a1b10,#3d2a1a 70%,transparent); border-top:3px solid #8e6f3d; box-shadow:0 -4px 14px #000a;
 }
 .hud-actions { position:relative; width:250px; height:104px; flex:none; }
 .hud-action {
@@ -73,11 +59,6 @@
 .hud-slot.inactive img { filter:grayscale(1) brightness(.65); }
 .hud-slot span { position:absolute; right:3px; bottom:2px; font-size:.78rem; color:#f1d27a; text-shadow:0 1px 2px #000; }
 .hud-slot.empty { cursor:default; opacity:.55; }
-.hud-hero {
-  width:104px; height:104px; flex:none; border:4px solid #c39b55; border-radius:8px; cursor:pointer; padding:0; display:grid; place-items:center; align-content:center;
-  background:linear-gradient(#3f5a36,#1f2d1a); color:inherit;
-}
-.hud-hero small { font-size:.68rem; color:#d9e6b8; padding:0 4px; text-align:center; }
 .hud-queues h3 { margin:12px 0 4px; font-size:1rem; }
 @media (prefers-reduced-motion:reduce) { .hud * { transition:none !important; } }
 

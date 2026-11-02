@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame, type Screen } from "../game/context";
-import { ARMY_SLOTS, armySlots, categoryMatchups, hudResources, myLandsHudRoster, resourceGlyph, type MyLandsHudUnit } from "../game/hud-model";
+import { ARMY_SLOTS, armySlots, categoryMatchups, hudResources, myLandsHudRoster, populationStats, resourceGlyph, type MyLandsHudUnit } from "../game/hud-model";
 import { setCityViewPref, useCityViewPrefs } from "../game/hud-prefs";
 import { Icon, fmt } from "../ui/kit";
 import { DockItem, HudFrame, kicon, type HudFrameApi } from "./HudFrame";
@@ -23,6 +23,7 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
     : myLandsRoster.map((unit) => ({ id: unit.id, rosterDef: unit }));
   const slots = armySlots(armyRoster, (id) => city.city.units[id] ?? 0);
 
+  const pop = populationStats(city.city.population, city.rates);
   const topCenter = (
     <>
       <div className="hud-resources" role="group" aria-label="Resources">
@@ -40,8 +41,17 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
             );
           })}
         </div>
-      <div className="hud-people" title={t("population")}>
-        <Icon name="people" size={24} /><b>{fmt(city.city.population)}</b><small>/{fmt(city.rates.housing)}</small>
+      <div className="hud-pop" role="group" aria-label={t("population")}>
+        {([
+          ["total", "sci-people", pop.total, t("population"), `${t("housing")}: ${fmt(pop.housing)}`],
+          ["idle", "sci-house", pop.idle, t("idle"), `${t("popIdleHint")}: ${fmt(pop.idle)}`],
+          ["busy", "sci-shovel", pop.employed, t("popBusy"), `${t("popFreeJobs")}: ${fmt(pop.freeJobs)}`],
+        ] as const).map(([k, icon, n, title, hint]) => (
+          <span key={k} className={"hud-pop-item " + k} tabIndex={0} aria-label={`${title}: ${fmt(n)}. ${hint}`}>
+            <img src={`/ui/kingdom/${icon}.webp`} alt="" draggable={false} /><b>{fmt(n)}</b>
+            <span className="hud-pop-tip" role="tooltip"><strong>{title}</strong><span>{hint}</span></span>
+          </span>
+        ))}
       </div>
     </>
   );

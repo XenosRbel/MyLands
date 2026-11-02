@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryMatchups, hudResources, myLandsHudRoster, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
+import { categoryMatchups, hudResources, myLandsHudRoster, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible, populationStats } from "./hud-model";
 import type { PackUnitDef } from "./pack";
 
 describe("HUD model", () => {
@@ -78,5 +78,13 @@ describe("HUD model", () => {
       { id: "gold", kind: "basic" }, { id: "people_free", kind: "basic" }, { id: "pearl", kind: "premium" }, { id: "gem", kind: "crystal" }, { id: "wood", kind: "basic" },
     ];
     expect(hudResources(list).map((r) => r.id)).toEqual(["gold", "wood"]);
+  });
+});
+
+describe("populationStats", () => {
+  it("splits the inhabitants and counts the free jobs", () => {
+    expect(populationStats(609, { housing: 700, workersNeeded: 114, idle: 495 })).toEqual({ total: 609, idle: 495, employed: 114, housing: 700, freeJobs: 0 });
+    expect(populationStats(10, { housing: 20, workersNeeded: 30, idle: 0 }).freeJobs).toBe(20);
+    expect(populationStats(10, { housing: 20, workersNeeded: 0, idle: 99 }).idle).toBe(10);
   });
 });

@@ -95,3 +95,10 @@ export function unitMatchups(units: MatchupUnit[], unit: MatchupUnit): { strongV
 export function hudResources<T extends { id: string; kind: string }>(resources: T[]): T[] {
   return resources.filter((r) => r.kind !== "premium" && r.kind !== "crystal" && !r.id.startsWith("people_"));
 }
+
+/** The three counters of the top bar: all inhabitants, the idle ones and the employed ones (GAME_RULES §3). */
+export function populationStats(population: number, rates: { housing: number; workersNeeded: number; idle: number }) {
+  const idle = Math.min(Math.max(0, rates.idle), population);
+  const employed = population - idle;
+  return { total: population, idle, employed, housing: rates.housing, freeJobs: Math.max(0, rates.workersNeeded - employed) };
+}

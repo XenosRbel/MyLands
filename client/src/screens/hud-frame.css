@@ -71,3 +71,14 @@
 .hf-mini-btn:disabled { opacity:.5; cursor:default; }
 .hf-mini-btn .hf-icon { width:60%; height:60%; }
 .hf-tools { position:absolute; left:calc(1210 * var(--u)); top:calc(74 * var(--u)); display:flex; gap:var(--sp-2); }
+
+/* population counters of the top bar: all, idle, employed; a tooltip card under each */
+.hud-pop { display:flex; align-items:center; gap:calc(34 * var(--u)); }
+.hud-pop-item { position:relative; display:inline-flex; align-items:center; gap:8px; font-size:1.05rem; outline:none; }
+.hud-pop-item img { width:34px; height:34px; object-fit:contain; filter:drop-shadow(0 1px 1px #000a) sepia(.4) saturate(2.2) hue-rotate(60deg); }
+.hud-pop-item b { color:#5fd13a; text-decoration:underline; text-underline-offset:3px; font-weight:700; }
+.hud-pop-item.idle b { color:#fff; }
+.hud-pop-tip { position:absolute; top:calc(100% + 18px); left:0; z-index:9; display:none; min-width:240px; padding:12px 16px; gap:14px; flex-direction:column; text-align:left;
+  background:#0e2412e8; border:2px solid #fff; border-radius:14px; color:#fff; font-size:1.05rem; white-space:nowrap; }
+.hud-pop-tip strong { font-weight:400; }
+.hud-pop-item:hover .hud-pop-tip, .hud-pop-item:focus-visible .hud-pop-tip { display:flex; }

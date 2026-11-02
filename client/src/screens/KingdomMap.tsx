@@ -12,6 +12,7 @@ import { MissionDialog } from "./Map";
 import { MissionsScreen } from "./Missions";
 import { ResearchScreen } from "./Research";
 import { Compose, MailScreen, RankingsTable } from "./Social";
+import "./hud-tokens.css";
 import "./kingdom-map.css";
 
 const NUMBERS_KEY = "rf.mapNumbers";
@@ -165,7 +166,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
                   <span className="km-city">
                     <img src={cityArt(tile)} alt="" draggable={false} />
                     <em>{tile.cityName}{tile.cityLevel ? ` [${tile.cityLevel}]` : ""}</em>
-                    <small>{tile.owner}</small>
+                    {tile.owner && tile.owner !== tile.cityName ? <small>{tile.owner}</small> : null}
                   </span>
                 ) : tile.neutral ? (
                   <span className={"km-neutral" + (tile.cleared ? " cleared" : "")}>{idx.art(tile.neutral) ? <img src={idx.art(tile.neutral)} alt="" draggable={false} /> : <b>{tile.neutralLevel}</b>}</span>
@@ -188,6 +189,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
         </div>
         <WorldMiniMap cols={grid.cols} rows={grid.rows} kx={k.kx} ky={k.ky} onPick={jump} />
         <div className="km-nav">
+          <span className="km-nav-title">{t("kmKingdom")}</span>
           <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
           <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
           <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>

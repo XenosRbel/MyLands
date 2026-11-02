@@ -22,15 +22,16 @@ export const DEFAULT_LAYOUT: TerrainLayout = {
 export const SPRITE_SCALE = { building: 0.8, hall: 0.8, hallDy: 0 };
 
 /**
- * Offset of a sprite from the middle of its cell in hex radii. The seven buildings measured in ?tool=city-pixi lie within
- * 0.1 of one point in x (0.14..0.29) and 0.1 in y (0.34..0.43), so one mean serves all of them and the resource sprites.
- * A single building can still get its own value in SPRITE_OFFSETS.
+ * Offset of a sprite from the middle of its cell in hex radii. The Pixi board centres a building by the box of its
+ * visible pixels, so the default is zero; a single building can get its own value in SPRITE_OFFSETS (drag it in ?tool=city-pixi).
  */
+export const DEFAULT_SPRITE_OFFSET: [number, number] = [0, 0];
+/** What the DOM board needs on top, because it stands a building on its bottom edge: the mean of the seven values measured for that anchor. */
 export const MEASURED_OFFSETS: Record<string, [number, number]> = {
   market: [0.19, 0.39], watch_tower: [0.18, 0.39], scavenger_camp: [0.14, 0.4], mine: [0.14, 0.43], warehouse: [0.16, 0.4], windmill: [0.26, 0.34], magic_tower: [0.29, 0.4],
 };
 const mean = (i: 0 | 1) => Math.round((Object.values(MEASURED_OFFSETS).reduce((s, o) => s + o[i], 0) / Object.keys(MEASURED_OFFSETS).length) * 100) / 100;
-export const DEFAULT_SPRITE_OFFSET: [number, number] = [mean(0), mean(1)];
+export const DOM_BOTTOM_OFFSET: [number, number] = [mean(0), mean(1)];
 /** A resource sprite is centred on its cell; drag it in ?tool=city-pixi to move one kind ("deposit:gold") or all of them ("deposit"). */
 export const depositOffset = (kind: string, table: Record<string, [number, number]> = SPRITE_OFFSETS): [number, number] => table[`deposit:${kind}`] ?? table["deposit"] ?? [0, 0];
 export const SPRITE_OFFSETS: Record<string, [number, number]> = {};

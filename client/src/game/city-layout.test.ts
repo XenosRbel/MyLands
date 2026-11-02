@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depositOffset, DEFAULT_SPRITE_OFFSET, MEASURED_OFFSETS, insidePolygon, spriteOffset, cellKey, cellOffset, DEFAULT_LAYOUT, layoutFor, placeOf } from "./city-layout";
+import { depositOffset, DEFAULT_SPRITE_OFFSET, DOM_BOTTOM_OFFSET, MEASURED_OFFSETS, insidePolygon, spriteOffset, cellKey, cellOffset, DEFAULT_LAYOUT, layoutFor, placeOf } from "./city-layout";
 
 describe("city layout", () => {
   it("falls back to the default for an unknown terrain", () => {
@@ -28,13 +28,14 @@ describe("city layout", () => {
 describe("sprite offsets", () => {
   it("defaults to the cell middle and reads the table", () => {
     expect(spriteOffset("market", {})).toEqual(DEFAULT_SPRITE_OFFSET);
+    expect(DEFAULT_SPRITE_OFFSET).toEqual([0, 0]);
     expect(spriteOffset("market", { market: [0.1, -0.2] })).toEqual([0.1, -0.2]);
   });
   it("uses the mean of the measured offsets, close to every single measure", () => {
-    expect(DEFAULT_SPRITE_OFFSET).toEqual([0.19, 0.39]);
+    expect(DOM_BOTTOM_OFFSET).toEqual([0.19, 0.39]);
     for (const [x, y] of Object.values(MEASURED_OFFSETS)) {
-      expect(Math.abs(x - DEFAULT_SPRITE_OFFSET[0])).toBeLessThan(0.11);
-      expect(Math.abs(y - DEFAULT_SPRITE_OFFSET[1])).toBeLessThan(0.06);
+      expect(Math.abs(x - DOM_BOTTOM_OFFSET[0])).toBeLessThan(0.11);
+      expect(Math.abs(y - DOM_BOTTOM_OFFSET[1])).toBeLessThan(0.06);
     }
   });
   it("centres resource sprites unless a kind or all of them are moved", () => {

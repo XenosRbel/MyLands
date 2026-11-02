@@ -8,7 +8,7 @@ import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-pe
 import { useGame } from "../game/context";
 import { tuneFor, WALL_SPRITE, wallPlacement, WALL_TUNE } from "../game/wall-tune";
 import { villageCellPosition } from "../game/village-layout";
-import { cellOffset, depositOffset, groundTexture, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
+import { cellOffset, depositOffset, DOM_BOTTOM_OFFSET, groundTexture, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
 import "./city-plan.css";
@@ -183,7 +183,8 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         };
         const depth = Math.round(OBJECT_LAYER + position.y * 10);
         const on = isPicked(board, c.index);
-        const [sx, sy] = spriteOffset(c.building || c.reserved || "");
+        const [ox0, oy0] = spriteOffset(c.building || c.reserved || "");
+        const [sx, sy] = [ox0 + DOM_BOTTOM_OFFSET[0], oy0 + DOM_BOTTOM_OFFSET[1]];
         const [dx, dy] = depositOffset(c.deposit ?? "");
         const depositStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + dx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + dy) * k}cqw)` };
         const spriteStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + sx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + sy) * k}cqw)` };

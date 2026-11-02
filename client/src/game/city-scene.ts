@@ -72,6 +72,29 @@ const load = (url: string, mip = true) => Assets.load<Texture>(url).then((t) => 
   return t;
 }).catch(() => Texture.EMPTY);
 
+const anchors = new WeakMap<Texture, { x: number; y: number }>();
+/** The centre of the visible pixels of a sprite as a share of its size, so that sprites with different padding stand alike on a cell. */
+function contentAnchor(tex: Texture): { x: number; y: number } {
+  const known = anchors.get(tex);
+  if (known) return known;
+  let a = { x: 0.5, y: 0.5 };
+  try {
+    const src = tex.source.resource as CanvasImageSource & { width: number; height: number };
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    const ctx = c.getContext("2d");
+    if (ctx && c.width && c.height) {
+      ctx.drawImage(src, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0) a = { x: (x0 + x1 + 1) / 2 / c.width, y: (y0 + y1 + 1) / 2 / c.height };
+    }
+  } catch { /* an unreadable texture keeps the middle of the picture */ }
+  anchors.set(tex, a);
+  return a;
+}
+
 function insideHex(poly: number[], x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
@@ -197,7 +220,8 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
         const id = c.buildingId ?? "";
         const o0 = spriteOffset(id, input.offsets);
         const s = new Sprite(tex);
-        s.anchor.set(0.5, 1);
+        const anchor = contentAnchor(tex);
+        s.anchor.set(anchor.x, anchor.y); // the middle of the visible pixels stands on the middle of the cell
         s.position.set(centre.x + o0[0] * k(board), centre.y + o0[1] * k(board));
         s.scale.set((8 * (W / 100) * scale * input.sprite.building) / (tex.width || 1));
         s.zIndex = 100 + centre.y;
@@ -214,7 +238,7 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
           const plate = new Graphics().roundRect(-24, -10, 48, 20, 10).fill({ color: 0x1b140c, alpha: 0.85 }).stroke({ width: 1.2, color: 0xe6c36a });
           const box = new Container();
           box.addChild(plate, text);
-          box.position.set(s.x, s.y - s.height * 0.55);
+          box.position.set(s.x, s.y - s.height * 0.6);
           box.zIndex = 9800 + centre.y;
           world.addChild(box);
           timers.push({ text, until, last: text.text });

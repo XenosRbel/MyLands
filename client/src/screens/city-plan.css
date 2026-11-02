@@ -36,7 +36,12 @@
       }
 
 /* the Pixi board: the canvas fills the box, the list of cells is for the keyboard and screen readers only */
-.city-plan-pixi { overflow: hidden; }
-.city-board-canvas { position: absolute; inset: 0; }
+.city-plan-pixi { overflow: hidden; background: #0d0b09; } /* a plain base: the DOM background never shows before the canvas */
+.city-board-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
+.city-board-canvas.ready { opacity: 1; }
+.city-plan-pixi::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border: 3px solid #e6c36a55; border-top-color: #e6c36a; border-radius: 50%; animation: city-load .9s linear infinite; pointer-events: none; }
+.city-plan-pixi:has(.city-board-canvas.ready)::after { display: none; }
+@keyframes city-load { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .city-board-canvas { transition: none; } .city-plan-pixi::after { animation: none; } }
 .city-board-canvas canvas { display: block; width: 100%; height: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

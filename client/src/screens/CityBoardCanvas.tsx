@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Application } from "pixi.js";
 import { drawCityScene, type CityScene, type SceneDebug, type SceneHandlers, type SceneInput } from "../game/city-scene";
 
@@ -7,6 +7,7 @@ export function CityBoardCanvas({ input, handlers, debug }: { input: SceneInput;
   const host = useRef<HTMLDivElement>(null);
   const app = useRef<Application | null>(null);
   const scene = useRef<CityScene | null>(null);
+  const [ready, setReady] = useState(false);
   const latest = useRef({ input, handlers, debug });
   latest.current = { input, handlers, debug };
   const key = JSON.stringify(input) + JSON.stringify(debug ?? {});
@@ -39,9 +40,10 @@ export function CityBoardCanvas({ input, handlers, debug }: { input: SceneInput;
       if (stale || app.current !== a) { next.destroy(); return; }
       scene.current?.destroy();
       scene.current = next;
+      setReady(true); // the first finished scene fades in over the dark base
     });
     return () => { stale = true; };
   }, [key]);
 
-  return <div ref={host} className="city-board-canvas" />;
+  return <div ref={host} className={"city-board-canvas" + (ready ? " ready" : "")} />;
 }

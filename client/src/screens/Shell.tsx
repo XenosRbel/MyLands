@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, get } from "../api/client";
 import type { HeroesView } from "../api/types";
 import { useGame, type Screen } from "../game/context";
+import { canUseWebGL } from "../game/webgl";
 import { ResearchSprite } from "../game/ResearchSprite";
 import { playGameCue, setGameAudioEnabled } from "../game/audio";
 import { Icon, fmt, Loading, ErrorBox, Timer } from "../ui/kit";
@@ -37,6 +38,8 @@ export function Shell() {
   const [heroClass, setHeroClass] = useState<string | null>(null);
   const [heroLevel, setHeroLevel] = useState<number | null>(null);
   const [clockTime, setClockTime] = useState(() => api.now());
+  // fetch the city canvas (Pixi) while the player is still on another screen, so the city does not wait for it
+  useEffect(() => { if (canUseWebGL()) void import("./CityBoardCanvas"); }, []);
   useEffect(() => {
     const timer = window.setInterval(() => setClockTime(api.now()), 1000);
     return () => window.clearInterval(timer);

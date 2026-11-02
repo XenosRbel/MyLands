@@ -34,4 +34,13 @@ describe("wall tune", () => {
     expect(g.width).toBeGreaterThan(w.width);
     expect(g.height).toBeGreaterThan(w.height);
   });
+  it("draws a side that runs along the line of sight end-on", () => {
+    const steep = { start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, midpoint: { x: 0, y: 0.5 } };
+    const p = wallPlacement(steep, BASE_WALL, { depth: 0.6 });
+    expect(p.kind).toBe("side");
+    expect(p.width).toBeCloseTo(WALL_SPRITE.thickness);
+    expect(p.y).toBeCloseTo(1); // the base stands on the lower corner
+    expect(p.height).toBeCloseTo(1 + WALL_SPRITE.heightWorld * 0.8); // from the wall top at the upper corner
+    expect(wallPlacement(edge, BASE_WALL, { depth: 0.6 }).kind).toBe("front");
+  });
 });

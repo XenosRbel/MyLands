@@ -34,3 +34,9 @@
 @media (max-width: 640px) {
       .city-plan-hint { top: 48px; left: 6px; max-width: 44%; }
       }
+
+/* the Pixi board: the canvas fills the box, the list of cells is for the keyboard and screen readers only */
+.city-plan-pixi { overflow: hidden; }
+.city-board-canvas { position: absolute; inset: 0; }
+.city-board-canvas canvas { display: block; width: 100%; height: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

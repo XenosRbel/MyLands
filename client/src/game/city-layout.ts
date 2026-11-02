@@ -68,3 +68,6 @@ export function insidePolygon(x: number, y: number, poly: [number, number][]): b
   }
   return inside;
 }
+
+/** The ground texture of a terrain: the mountain plateaus of the background are grass, the cliffs are rock. */
+export const groundTexture = (terrain: string | undefined): string => (!terrain || terrain === "mountains" ? "steppe" : terrain);

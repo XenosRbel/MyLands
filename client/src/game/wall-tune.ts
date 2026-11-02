@@ -22,6 +22,13 @@ export const WALL_SPRITE = {
   slopeDeg: 0,
   anchorY: 0.93,
   wall: "/ui/city/wall.webp",
+  /** The wall seen end-on, for sides that run along the line of sight (almost vertical on the screen). */
+  side: "/ui/city/wall_side.webp",
+  sideAnchorY: 0.95,
+  /** Thickness of the wall in hex radii, the width of the end-on piece. */
+  thickness: 0.24,
+  /** A side steeper than this on the screen (|dy| / |dx|) is drawn end-on; a front piece would shear to a sliver. */
+  steep: 1.7,
   gate: { closed: "/ui/city/gate_closed.webp", open: "/ui/city/gate_open.webp" } as Record<string, string>,
   /** Share of the sprite width taken by one end tower (46 / 512 and 78 / 512 in the art script). */
   towerFrac: 46 / 512,
@@ -51,16 +58,21 @@ export function wallPlacement(
 ) {
   const dx = edge.end.x - edge.start.x;
   const dy = edge.end.y - edge.start.y;
-  const edgeOn = Math.abs(dx) < 0.001;
   const frac = opts.gate ? WALL_SPRITE.gateTowerFrac : WALL_SPRITE.towerFrac;
   const slope = opts.slopeDeg ?? WALL_SPRITE.slopeDeg;
   const vertical = Math.sqrt(Math.max(0, 1 - opts.depth * opts.depth));
+  const high = (opts.gate ? WALL_SPRITE.gateHeightWorld : WALL_SPRITE.heightWorld) * vertical * tune.height;
+  if (!opts.gate && Math.abs(dy) > WALL_SPRITE.steep * Math.abs(dx)) {
+    // end-on: a column as wide as the wall is thick, from the wall top at the upper corner to the base at the lower corner
+    return { kind: "side" as const, x: edge.midpoint.x + tune.dx, y: Math.max(edge.start.y, edge.end.y) + tune.dy, width: WALL_SPRITE.thickness * tune.width, height: Math.abs(dy) + high, skewDeg: 0, anchorY: WALL_SPRITE.sideAnchorY };
+  }
   return {
+    kind: "front" as const,
     x: edge.midpoint.x + tune.dx,
     y: edge.midpoint.y + tune.dy,
-    width: (edgeOn ? 0.3 : Math.abs(dx) / (1 - frac)) * tune.width,
-    height: (opts.gate ? WALL_SPRITE.gateHeightWorld : WALL_SPRITE.heightWorld) * vertical * tune.height,
-    edgeOn,
-    skewDeg: edgeOn ? 0 : (Math.atan(dy / dx - Math.tan((slope * Math.PI) / 180)) * 180) / Math.PI + tune.skew,
+    width: (Math.abs(dx) < 0.001 ? 0.3 : Math.abs(dx) / (1 - frac)) * tune.width,
+    height: high,
+    skewDeg: Math.abs(dx) < 0.001 ? 0 : (Math.atan(dy / dx - Math.tan((slope * Math.PI) / 180)) * 180) / Math.PI + tune.skew,
+    anchorY: WALL_SPRITE.anchorY,
   };
 }

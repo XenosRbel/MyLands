@@ -107,9 +107,29 @@ def wall(w=512, h=200, gate=None):
     return out.resize((w, h), Image.LANCZOS)
 
 
+def side(w=64, h=240):
+    """The wall seen end-on, for sides that run along the line of sight: a stone column with two merlons on top."""
+    W, H = w * SS, h * SS
+    rgb = stone(W, H, 21)
+    mask = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(mask)
+    d.rectangle((0, 44 * SS, W, 228 * SS), fill=255)
+    d.rectangle((0, 22 * SS, 20 * SS, 48 * SS), fill=255)
+    d.rectangle((W - 20 * SS, 22 * SS, W, 48 * SS), fill=255)
+    ImageDraw.Draw(rgb).rectangle((0, 44 * SS, W, 49 * SS), fill=(205, 196, 178))  # the lip
+    img = rgb.convert("RGBA")
+    img.putalpha(mask.filter(ImageFilter.GaussianBlur(0.6 * SS)))
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(4 * SS)).point(lambda v: int(v * 0.4)))
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    out.alpha_composite(shadow, (0, 3 * SS))
+    out.alpha_composite(img)
+    return out.resize((w, h), Image.LANCZOS)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, img in [("wall", wall()), ("gate_closed", wall(512, 220, "closed")), ("gate_open", wall(512, 220, "open"))]:
+    for name, img in [("wall", wall()), ("gate_closed", wall(512, 220, "closed")), ("gate_open", wall(512, 220, "open")), ("wall_side", side())]:
         img.save(OUT / f"{name}.webp", "WEBP", quality=94, method=6)
         print("wrote", name, img.size)
 

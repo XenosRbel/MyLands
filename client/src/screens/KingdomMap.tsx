@@ -91,18 +91,24 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
 
   const dock = () => (
     <>
-      <DockItem x={545} b={10} w={915} h={285}>
+      <DockItem x={555} b={14} w={890} h={268}>
         <WorldMiniMap cols={grid.cols} rows={grid.rows} kx={k.kx} ky={k.ky} onPick={jump} />
       </DockItem>
-      <DockItem x={1465} b={20} w={200} h={265}>
+      <DockItem x={1460} b={14} w={205} h={268}>
         <div className="km-nav">
           <span className="km-nav-title">{t("kmKingdom")}</span>
-          <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
-          <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
-          <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>
-          <button type="button" className="hud-round small" title={t("kmCenter")} aria-label={t("kmCenter")} onClick={() => city && jumpToTile(city.city.x, city.city.y)}><Icon name="castle" size={18} /></button>
-          <div className="km-compass" role="group" aria-label="N S E W">
-            {(["N", "W", "E", "S"] as Dir[]).map((d) => <button key={d} type="button" className={"km-dir km-dir-" + d} aria-label={d} onClick={() => move(d)}>{d}</button>)}
+          <div className="km-nav-fields">
+            <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
+            <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
+          </div>
+          <div className="km-nav-buttons">
+            <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>
+            <button type="button" className="hud-round small" title={t("kmCenter")} aria-label={t("kmCenter")} onClick={() => city && jumpToTile(city.city.x, city.city.y)}><Icon name="castle" size={18} /></button>
+          </div>
+          <div className="km-compass-box">
+            <div className="km-compass" role="group" aria-label="N S E W">
+              {(["N", "W", "E", "S"] as Dir[]).map((d) => <button key={d} type="button" className={"km-dir km-dir-" + d} aria-label={d} onClick={() => move(d)}>{d}</button>)}
+            </div>
           </div>
         </div>
       </DockItem>

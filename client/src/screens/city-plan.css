@@ -4,7 +4,7 @@
 .city-plan-cell-layer { display: contents; }
 .city-plan-hint { position: absolute; left: 16px; top: 80px; margin: 0; padding: 5px 8px; border-radius: 5px; background: #17120da8; font-size: 0.8rem; opacity: 0.9; text-shadow: 0 1px 2px #000a; z-index: 1099; }
 .city-plan-citadel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -83%); background: none; border: 0; cursor: pointer; color: inherit; text-align: center; }
-.city-plan-citadel img { width: clamp(90px, calc(11cqw * var(--bs, 1) * var(--hall, 1)), 190px); max-width: 16cqw; display: block; margin: 0 auto; filter: drop-shadow(0 10px 8px #07100bbd); }
+.city-plan-citadel img { width: clamp(90px, calc(11cqw * var(--bs, 1) * var(--hall, 1)), 300px); max-width: 24cqw; display: block; margin: 0 auto; filter: drop-shadow(0 10px 8px #07100bbd); }
 .plan-cell { position: absolute; transform: translate(-50%, -50%) scale(1.015); border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
   background: url("/ui/kingdom/cell-hex.webp") center / 100% 100% no-repeat; color: #fff; z-index: 1; overflow: hidden; }
 .cell-paint { position: absolute; inset: .65px; overflow: hidden; pointer-events: none; }

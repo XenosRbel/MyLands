@@ -23,6 +23,7 @@ export function CityPixiStand() {
   const [terrain, setTerrain] = useState("mountains");
   const [mode, setMode] = useState<"image" | "tiles">("tiles");
   const [sp, setSp] = useState({ ...SPRITE_SCALE });
+  const [showHall, setShowHall] = useState(true);
   const [info, setInfo] = useState("");
   const [stats, setStats] = useState("");
 
@@ -132,6 +133,20 @@ export function CityPixiStand() {
           world.addChild(t);
         }
       }
+      if (showHall) {
+        // the four ground cells of the city hall and the point the sprite is centred on
+        for (const slot of HALL_FOOTPRINT) {
+          const c = px("city", cityCellPosition(slot));
+          const h = new Graphics();
+          h.poly(verts.flatMap((v) => [c.x + v.x * k("city"), c.y + v.y * k("city")])).fill({ color: 0xffd23a, alpha: 0.32 }).stroke({ width: 3, color: 0xffd23a });
+          h.zIndex = 9000;
+          world.addChild(h);
+        }
+        const o = px("city", { x: 0, y: 0 });
+        const dot = new Graphics().circle(o.x, o.y, 5).fill(0xff3b30).stroke({ width: 2, color: 0xffffff });
+        dot.zIndex = 9001;
+        world.addChild(dot);
+      }
       // citadel and wall: depth by the baseline, so a tower in front covers the cell behind it
       const cp = px("city", { x: 0, y: 0 });
       const ct = new Sprite(citadel); ct.anchor.set(0.5, 0.62); ct.position.set(cp.x, cp.y + sp.hallDy * k("city")); ct.scale.set(((11 / 100) * W * 0.7 * sp.hall) / citadel.width); ct.zIndex = 100 + cp.y; world.addChild(ct);
@@ -175,7 +190,7 @@ export function CityPixiStand() {
     const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
     void run();
     return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
-  }, [terrain, mode, sp]);
+  }, [terrain, mode, sp, showHall]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
@@ -190,6 +205,7 @@ export function CityPixiStand() {
             <code>{sp[key]}</code>
           </label>
         ))}
+        <label><input type="checkbox" checked={showHall} onChange={(e) => setShowHall(e.target.checked)} /> ячейки ратуши</label>
         <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
         <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор</span>
       </div>

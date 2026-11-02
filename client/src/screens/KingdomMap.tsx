@@ -15,6 +15,8 @@ import { Compose, MailScreen, RankingsTable } from "./Social";
 import "./kingdom-map.css";
 
 const NUMBERS_KEY = "rf.mapNumbers";
+const kicon = (name: string, size = 30) => <img className="km-icon" src={`/ui/kingdom/icon-${name}.webp`} width={size} height={size} alt="" draggable={false} />;
+const ACTION_ICON: Record<string, string> = { shop: "chest", science: "flask", map: "castle", mail: "mail", missions: "spyglass" };
 function useStoredFlag(key: string, initial: boolean): [boolean, (v: boolean) => void] {
   const [v, setV] = useState(() => { try { const s = localStorage.getItem(key); return s === null ? initial : s === "1"; } catch { return initial; } });
   return [v, (n) => { setV(n); try { localStorage.setItem(key, n ? "1" : "0"); } catch { /* storage unavailable */ } }];
@@ -122,10 +124,10 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
     <div className="km" data-testid="kingdom-map" style={{ ["--s" as string]: scale }}>
       <header className="hud-top km-top">
         <div className="hud-top-left">
-          {[[forumUrl, t("hudForum"), "scroll"], [wikiUrl, t("hudWiki"), "book"]].map(([url, label, icon]) => url
-            ? <a key={label} className="hud-round" href={url} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}><Icon name={icon!} size={26} /></a>
-            : <button key={label} type="button" className="hud-round" disabled title={`${label}: ${t("hudNoLink")}`} aria-label={label}><Icon name={icon!} size={26} /></button>)}
-          <button type="button" className="hud-round" title={t("hudRankings")} aria-label={t("hudRankings")} onClick={() => setModal("rankings")}><Icon name="star" size={26} /></button>
+          {[[forumUrl, t("hudForum"), "quill"], [wikiUrl, t("hudWiki"), "book"]].map(([url, label, icon]) => url
+            ? <a key={label} className="hud-round" href={url} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}>{kicon(icon!)}</a>
+            : <button key={label} type="button" className="hud-round" disabled title={`${label}: ${t("hudNoLink")}`} aria-label={label}>{kicon(icon!)}</button>)}
+          <button type="button" className="hud-round" title={t("hudRankings")} aria-label={t("hudRankings")} onClick={() => setModal("rankings")}>{kicon("trophy")}</button>
           <time className="hud-clock" role="timer" aria-label={t("gameTime")}>{clock}</time>
         </div>
         {city && (
@@ -136,7 +138,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
         )}
         <div className="hud-top-right">
           {amber && city && <div className="hud-medal" title={idx.name(amber.id)}><Icon name={resourceGlyph(amber.id, idx.icon(amber.id))} size={26} /><b>{fmt(city.resources[amber.id] ?? 0)}</b></div>}
-          <button type="button" className={"hud-round" + (numbers ? " on" : "")} aria-pressed={numbers} title={t("kmNumbers")} aria-label={t("kmNumbers")} onClick={() => setNumbers(!numbers)}><b>#</b></button>
+          <button type="button" className={"hud-round" + (numbers ? " on" : "")} aria-pressed={numbers} title={t("kmNumbers")} aria-label={t("kmNumbers")} onClick={() => setNumbers(!numbers)}>{kicon("hash")}</button>
           <button type="button" className="hud-round" title={t("hudSettings")} aria-label={t("hudSettings")} onClick={() => navigate("profile")}><Icon name="gear" size={26} /></button>
           <button type="button" className="hud-round" title={t("hudExit")} aria-label={t("hudExit")} onClick={() => g.leaveWorld()}><Icon name="close" size={26} /></button>
         </div>
@@ -179,7 +181,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
           {HUD_BUTTONS.map((b) => (
             <button key={b.id} type="button" className={"hud-action hud-action-" + b.id} title={labelOf(b.id)} aria-label={labelOf(b.id)}
               onClick={() => (b.action.kind === "modal" ? setModal(b.action.modal) : navigate(b.id === "map" ? "city" : b.action.screen))}>
-              <Icon name={b.icon === "map" ? "castle" : b.icon} size={38} />
+              {kicon(ACTION_ICON[b.id] ?? "castle", 52)}
               {b.id === "mail" && unread > 0 && <span className="hud-badge">{unread}</span>}
             </button>
           ))}

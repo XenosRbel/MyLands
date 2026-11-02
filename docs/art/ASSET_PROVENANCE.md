@@ -153,3 +153,4 @@ Original transparent terrain bases and cell-state overlays. All final files are 
 | `packs/mylands/assets/terrain/cells/cell_deposit_grain.webp` | `9ee6e3723e048b3ef1bf601662537c81bdcb1f0bb1f67694115c722d2975ae8a` |
 | `packs/mylands/assets/terrain/cells/cell_deposit_iron.webp` | `ab66d536d90b5000dd0f01f45f69170d40bbf1be2adb70452adc69accb49add0` |
 | `packs/mylands/assets/terrain/cells/cell_deposit_gold.webp` | `9450437d70edc899693a2823616a9e76e1b3149fe322d744c4fdf78c4831e0c0` |
+| `client/public/ui/kingdom/*.webp` (backdrop, scroll, topbar, gold frame, buttons, plate, medal, compass, nine icons) | Drawn procedurally by `client/scripts/paint_kingdom_hud.py`; no reference image, no other game art; 2000×1080 window kit for T-042 | 2026-11-02 | Pillow, numpy | Original prototype art pending art review; regenerate with the script |

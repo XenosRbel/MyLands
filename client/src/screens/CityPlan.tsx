@@ -4,6 +4,7 @@ import type { BuildingView, CellView, VillageCellView, VillageView } from "../ap
 import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../game/cell-plan";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
+import { tuneFor, wallPlacement } from "../game/wall-tune";
 import { villageCellPosition } from "../game/village-layout";
 import { cellOffset, layoutFor, placeOf, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
@@ -12,10 +13,6 @@ import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
 import "./city-plan.css";
 
 const HEX_RADIUS_CQW = 3.5;
-const WALL_ART_SLOPE = 18;
-// Width of a wall piece or the gate relative to the hex side it stands on; the wall sprites are cropped to their content.
-const WALL_WIDTH = 1.12;
-const GATE_WIDTH = 1.4;
 const OBJECT_LAYER = 200;
 
 type BoardKey = "city" | number;
@@ -73,27 +70,24 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         const isGate = edge.index === gateIndex && !!gateArt;
         const artPath = isGate ? gateArt : defenseArt?.wall;
         if (!artPath) return null;
-        const dx = edge.end.x - edge.start.x;
-        const dy = edge.end.y - edge.start.y;
-        const edgeOn = Math.abs(dx) < 0.001;
-        const width = edgeOn ? 0.3 : Math.abs(dx) * (isGate ? GATE_WIDTH : WALL_WIDTH);
-        const height = edgeOn ? Math.abs(dy) + 0.6 : undefined;
+        const piece = wallPlacement(edge, tuneFor(edge.side, isGate));
+        const tune = tuneFor(edge.side, isGate);
         const k = HEX_RADIUS_CQW * place.city.scale;
         // Shear the baseline while keeping towers upright. Rotating the whole
         // sprite used to turn roofs upside down on the reversed polygon edges.
-        const skew = edgeOn ? 0 : Math.atan(dy / dx - Math.tan(WALL_ART_SLOPE * Math.PI / 180)) * 180 / Math.PI;
         return <img key={`perimeter-${edge.index}`}
-          className={`city-plan-perimeter${edgeOn ? " edge-on" : ""}${isGate ? ` gate ${city.gate?.state ?? "closed"}` : ""}`}
+          className={`city-plan-perimeter${piece.edgeOn ? " edge-on" : ""}${isGate ? ` gate ${city.gate?.state ?? "closed"}` : ""}`}
           data-edge-side={edge.side}
           data-state={isGate ? city.gate?.state ?? "closed" : undefined}
           src={idx.assetUrl(artPath)} alt="" aria-hidden="true" draggable={false}
           style={{
-            left: `calc(${place.city.x}% + ${edge.midpoint.x * k}cqw)`,
-            top: `calc(${place.city.y}% + ${edge.midpoint.y * k}cqw)`,
-            width: `${width * k}cqw`,
-            height: height === undefined ? "auto" : `${height * k}cqw`,
+            left: `calc(${place.city.x}% + ${piece.x * k}cqw)`,
+            top: `calc(${place.city.y}% + ${piece.y * k}cqw)`,
+            width: `${piece.width * k}cqw`,
+            height: piece.edgeOn ? `${(Math.abs(edge.end.y - edge.start.y) + 0.6) * k}cqw` : "auto",
             zIndex: Math.round(OBJECT_LAYER + 2 + edge.midpoint.y * 10),
-            transform: `translate(-50%, ${edgeOn ? "-50%" : "-86%"}) skewY(${skew}deg)`,
+            transformOrigin: "50% 86%",
+            transform: `translate(-50%, ${piece.edgeOn ? "-50%" : "-86%"}) skewY(${piece.skewDeg}deg) scaleY(${tune.height})`,
           }} />;
       })}
       {boards.map(({ key: board, cells: boardCells }) => {

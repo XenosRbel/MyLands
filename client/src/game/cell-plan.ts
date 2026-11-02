@@ -37,14 +37,15 @@ export interface Slot {
   r: number;
 }
 
-const CITY_GROUND_ROTATION = Math.PI / 6;
-const CITY_GROUND_DEPTH = 0.72;
+/** The camera over the ground: the board is turned by `rotationDeg` and foreshortened by `depth`. The Pixi stand can change it live. */
+export const GROUND_VIEW = { rotationDeg: 30, depth: 0.72 };
 
 /** Apply the oblique camera projection to a ground-plane point. */
 export function projectGroundPoint({ x, y }: { x: number; y: number }): { x: number; y: number } {
-  const rotatedX = x * Math.cos(CITY_GROUND_ROTATION) - y * Math.sin(CITY_GROUND_ROTATION);
-  const rotatedY = x * Math.sin(CITY_GROUND_ROTATION) + y * Math.cos(CITY_GROUND_ROTATION);
-  return { x: rotatedX, y: rotatedY * CITY_GROUND_DEPTH };
+  const a = (GROUND_VIEW.rotationDeg * Math.PI) / 180;
+  const rotatedX = x * Math.cos(a) - y * Math.sin(a);
+  const rotatedY = x * Math.sin(a) + y * Math.cos(a);
+  return { x: rotatedX, y: rotatedY * GROUND_VIEW.depth };
 }
 
 /** Project the six vertices of one unit-radius flat-top axial hex. */

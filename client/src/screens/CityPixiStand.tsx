@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Texture } from "pixi.js";
-import { cellHexVertices, cellSlots, cityCellPosition, citySlots, HALL_FOOTPRINT } from "../game/cell-plan";
+import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
+import { cellHexVertices, cellSlots, cityCellPosition, citySlots, GROUND_VIEW, HALL_FOOTPRINT } from "../game/cell-plan";
+import { tuneFor, wallPlacement, WALL_TUNE, type WallTune, type WallTuneTable } from "../game/wall-tune";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
 import { cellOffset, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
@@ -25,6 +26,11 @@ export function CityPixiStand() {
   const [sp, setSp] = useState({ ...SPRITE_SCALE });
   const [showHall, setShowHall] = useState(false);
   const [showCentres, setShowCentres] = useState(false);
+  const [view, setView] = useState({ ...GROUND_VIEW });
+  const [target, setTarget] = useState<"wall" | "gate" | number>("wall");
+  const [wt, setWt] = useState<WallTuneTable>(() => {
+    try { return { ...WALL_TUNE, ...JSON.parse(localStorage.getItem("rf.wallTune") ?? "{}") }; } catch { return { ...WALL_TUNE }; }
+  });
   const [off, setOff] = useState<Record<string, [number, number]>>(() => {
     try { return { ...SPRITE_OFFSETS, ...JSON.parse(localStorage.getItem("rf.spriteOffsets") ?? "{}") }; } catch { return { ...SPRITE_OFFSETS }; }
   });
@@ -32,6 +38,7 @@ export function CityPixiStand() {
   const [stats, setStats] = useState("");
 
   useEffect(() => { try { localStorage.setItem("rf.spriteOffsets", JSON.stringify(off)); } catch { /* storage unavailable */ } }, [off]);
+  useEffect(() => { try { localStorage.setItem("rf.wallTune", JSON.stringify(wt)); } catch { /* storage unavailable */ } }, [wt]);
   useEffect(() => {
     let gone = false;
     const app = new Application();
@@ -52,6 +59,7 @@ export function CityPixiStand() {
       }
       world.addChild(back);
 
+      Object.assign(GROUND_VIEW, view);
       const layout = layoutFor(terrain);
       const k = (board: "city" | number) => ((HEX * placeOf(layout, board).scale) / 100) * W;
       const px = (board: "city" | number, p: { x: number; y: number }) => {
@@ -189,6 +197,9 @@ export function CityPixiStand() {
             const base = key === "city" ? cityCellPosition(slot) : villageCellPosition(key, index);
             const c = px(key, base);
             world.addChild(Object.assign(new Graphics().circle(c.x, c.y, 2.5).fill(0xff3b30), { zIndex: 9000 }));
+            const label = new Text({ text: `${key === "city" ? "" : "v" + (key + 1) + ":"}${index + 1}`, style: { fontSize: 10, fill: 0xffffff, stroke: { color: 0x000000, width: 3 } } });
+            label.anchor.set(0.5, -0.4); label.position.set(c.x, c.y); label.zIndex = 9000;
+            world.addChild(label);
           }
         }
       }
@@ -212,16 +223,18 @@ export function CityPixiStand() {
       const edges = cityPerimeter(22);
       const gate = gateEdgeIndex(edges);
       for (const e of edges) {
-        const m = px("city", e.midpoint);
-        const dx = e.end.x - e.start.x, dy = e.end.y - e.start.y;
-        const edgeOn = Math.abs(dx) < 0.001;
+        const isGate = e.index === gate;
+        const tune = tuneFor(e.side, isGate, wt);
+        const piece = wallPlacement(e, tune);
+        const m = px("city", piece);
         const s = new Sprite(wall);
         s.anchor.set(0.5, 0.86);
         s.position.set(m.x, m.y);
-        const wpx = (edgeOn ? 0.3 : Math.abs(dx) * (e.index === gate ? 1.4 : 1.12)) * k("city");
-        s.scale.set(wpx / wall.width);
-        if (!edgeOn) s.skew.y = Math.atan(dy / dx - Math.tan((18 * Math.PI) / 180));
-        s.zIndex = 100 + m.y; s.tint = e.index === gate ? 0xffe9a0 : 0xffffff;
+        s.scale.set((piece.width * k("city")) / wall.width);
+        s.scale.y *= tune.height;
+        s.skew.y = (piece.skewDeg * Math.PI) / 180;
+        s.zIndex = 100 + m.y;
+        s.tint = isGate ? 0xffe9a0 : (target === e.side || (target === "gate" && isGate)) ? 0xff9a9a : 0xffffff;
         world.addChild(s);
       }
 
@@ -249,7 +262,7 @@ export function CityPixiStand() {
     const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
     void run();
     return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
-  }, [terrain, mode, sp, showHall, showCentres, off]);
+  }, [terrain, mode, sp, showHall, showCentres, off, view, wt, target]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
@@ -264,11 +277,33 @@ export function CityPixiStand() {
             <code>{sp[key]}</code>
           </label>
         ))}
-        <label><input type="checkbox" checked={showCentres} onChange={(e) => setShowCentres(e.target.checked)} /> центры</label>
+        <label><input type="checkbox" checked={showCentres} onChange={(e) => setShowCentres(e.target.checked)} /> дебаг клеток</label>
         <label><input type="checkbox" checked={showHall} onChange={(e) => setShowHall(e.target.checked)} /> ячейки ратуши</label>
         <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
         <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор; здание тащить — сдвиг от центра клетки</span>
         <code style={{ flexBasis: "100%", userSelect: "all", fontSize: 11 }}>SPRITE_OFFSETS = {JSON.stringify(off)}</code>
+      </div>
+  
+      <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, padding: "8px 10px", background: "#000b", borderRadius: 6, fontSize: 12, width: 330 }}>
+        <strong>Наклон поля</strong>
+        {([["rotationDeg", "поворот °", 0, 60, 0.5], ["depth", "сжатие по высоте", 0.4, 1, 0.01]] as const).map(([key, name, min, max, step]) => (
+          <label key={key} style={{ display: "grid", gridTemplateColumns: "110px 1fr 44px", gap: 6, alignItems: "center" }}>{name}
+            <input type="range" min={min} max={max} step={step} value={view[key]} onChange={(e) => setView({ ...view, [key]: Number(e.target.value) })} /><code>{view[key]}</code></label>
+        ))}
+        <strong>Забор</strong>
+        <select value={String(target)} onChange={(e) => setTarget(e.target.value === "wall" || e.target.value === "gate" ? e.target.value : Number(e.target.value))}>
+          <option value="wall">все секции</option><option value="gate">ворота</option>
+          {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>сторона {n} (красным)</option>)}
+        </select>
+        {([["dx", "сдвиг →", -1, 1, 0.01], ["dy", "сдвиг ↓", -1, 1, 0.01], ["skew", "наклон °", -25, 25, 0.5], ["width", "ширина ×", 0.5, 2, 0.01], ["height", "высота ×", 0.4, 2, 0.01]] as const).map(([key, name, min, max, step]) => {
+          const cur = tuneFor(typeof target === "number" ? target : 0, target === "gate", target === "wall" || typeof target === "number" ? wt : wt)[key as keyof WallTune];
+          const shown = target === "wall" ? tuneFor(0, false, { ...wt, sides: {} })[key] : cur;
+          const set = (v: number) => setWt(target === "gate" ? { ...wt, gate: { ...wt.gate, [key]: v } } : target === "wall" ? { ...wt, wall: { ...wt.wall, [key]: v } } : { ...wt, sides: { ...wt.sides, [target]: { ...wt.sides[target], [key]: v } } });
+          return <label key={key} style={{ display: "grid", gridTemplateColumns: "110px 1fr 44px", gap: 6, alignItems: "center" }}>{name}
+            <input type="range" min={min} max={max} step={step} value={shown} onChange={(e) => set(Number(e.target.value))} /><code>{shown}</code></label>;
+        })}
+        <button onClick={() => setWt({ wall: {}, sides: {}, gate: {} })}>сбросить забор</button>
+        <code style={{ fontSize: 10, userSelect: "all", wordBreak: "break-all" }}>WALL_TUNE = {JSON.stringify(wt)}; GROUND_VIEW = {JSON.stringify(view)}</code>
       </div>
     </div>
   );

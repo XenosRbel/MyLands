@@ -19,7 +19,6 @@ const NEIGHBORS: readonly Slot[] = [
   { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 },
 ];
 
-const vertices = cellHexVertices();
 
 /** Number of city cells enclosed by the wall at the current city hall level. */
 export function cityWallCellCount(cellCount: number, cityHallLevel: number | undefined, maxByLevel?: number[]): number {
@@ -34,6 +33,7 @@ export function cityWallCellCount(cellCount: number, cityHallLevel: number | und
 
 /** Exposed sides of the city-cell union. The ground of the city hall closes the inner side. */
 export function cityPerimeter(cellCount: number): CityPerimeterEdge[] {
+  const vertices = cellHexVertices();
   const cells = citySlots(Math.max(0, cellCount));
   if (cells.length === 0) return [];
 

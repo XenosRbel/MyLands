@@ -4,6 +4,7 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -141,16 +142,88 @@ def check_lock(root, wait=True):
         yield
 
 
-def run_checks(root):
+MAKE = ["make", "--no-print-directory"]
+# name, path prefixes that decide whether the area changed, commands. Cheap areas run first.
+# A change outside every prefix (docs, tasks) runs nothing: the full gate stays `make harness-check`.
+AREAS = [
+    ("harness", ("scripts/harness/", "Makefile"), [MAKE + ["harness-test"]]),
+    ("lint", ("server/", "client/"), [MAKE + ["lint"]]),
+    ("packs", ("packs/", "server/"), [MAKE + ["packs"]]),
+    ("client", ("client/",), [MAKE + ["test-client"]]),
+    ("go", ("server/", "packs/", "scripts/gen_"), [MAKE + ["test-go"]]),
+]
+
+
+def area_fingerprints(root):
+    """One hash per area over the content of its tracked and untracked files (ignored files are left out)."""
+    fingerprints = {}
+    for name, prefixes, _ in AREAS:
+        digest = hashlib.sha256()
+        listing = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *prefixes],
+            capture_output=True, timeout=30, check=True,
+        ).stdout
+        for raw in sorted(set(filter(None, listing.split(b"\0")))):
+            digest.update(raw + b"\0")
+            try:
+                digest.update((root / raw.decode()).read_bytes())
+            except OSError:
+                digest.update(b"<missing>")  # deleted but still tracked
+        fingerprints[name] = digest.hexdigest()
+    return fingerprints
+
+
+def load_state(root):
+    try:
+        data = json.loads((root / ".harness" / "state.json").read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(root, state):
+    (root / ".harness").mkdir(exist_ok=True)
+    (root / ".harness" / "state.json").write_text(json.dumps(state))
+
+
+def run_checks(root, full=False):
+    """Run the checks of the areas that changed since their last result.
+
+    A pass or a failure is remembered per area and per file content, so a repeated Stop, or the Stop of the other
+    agent on the same files, costs nothing. full=True ignores the memory.
+    """
     env = os.environ.copy()
     database = compose_database_url(root)
     if database:
         env["RF_TEST_ADMIN_URL"] = database
+    report, code = [], 0
     with check_lock(root):
-        code, output = run_process(["make", "--no-print-directory", "harness-check"], root, env=env)
-    state = root / ".harness"
-    state.mkdir(exist_ok=True)
-    (state / "check.log").write_text(output)
+        # Read the state only after the lock: another agent may have just checked the same files.
+        state, fingerprints = ({} if full else load_state(root)), area_fingerprints(root)
+        for name, _, commands in AREAS:
+            known = state.get(name)
+            if not full and known and known.get("fp") == fingerprints[name]:
+                if known.get("code"):
+                    report.append(f"[{name}] failed earlier on these files (remembered result):\n{known.get('tail', '')}")
+                    code = known["code"]
+                    break
+                report.append(f"[{name}] unchanged since the last pass: skipped")
+                continue
+            tail = ""
+            for command in commands:
+                step, output = run_process(command, root, env=env)
+                tail += output
+                if step:
+                    code = step
+                    break
+            report.append(f"[{name}] {'failed' if code else 'passed'}\n{tail}")
+            state[name] = {"fp": fingerprints[name], "code": code, "tail": tail[-3000:]}
+            save_state(root, state)
+            if code:
+                break
+    output = "\n".join(report)
+    (root / ".harness").mkdir(exist_ok=True)
+    (root / ".harness" / "check.log").write_text(output)
     return code, output
 
 
@@ -209,6 +282,7 @@ def dispatch(root, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["context", "doctor", "check", "hook"])
+    parser.add_argument("--full", action="store_true", help="check: ignore remembered results and run every area")
     args = parser.parse_args()
     try:
         if args.command == "context":
@@ -216,7 +290,7 @@ def main():
         elif args.command == "doctor":
             return doctor(ROOT)
         elif args.command == "check":
-            code, output = run_checks(ROOT)
+            code, output = run_checks(ROOT, full=args.full)
             print(output, end="")
             return code
         else:

@@ -14,7 +14,9 @@ import harness
 from policy import check_tool, edited_paths
 
 
-class RepositoryTest(unittest.TestCase):
+class RepositoryFixture(unittest.TestCase):
+    """A throw-away Git repository with helpers; it has no tests of its own."""
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="agent harness ")
         self.addCleanup(self.temp.cleanup)
@@ -47,6 +49,8 @@ class RepositoryTest(unittest.TestCase):
     def event(self, event, **fields):
         return {"hook_event_name": event, "cwd": str(self.root), **fields}
 
+
+class RepositoryTest(RepositoryFixture):
     def test_context_reports_branch_task_and_dirty_state(self):
         self.write(".harness/current-task", "tasks/T-001.md\n")
         self.write("notes.md", "changed\n")
@@ -225,6 +229,85 @@ class RepositoryTest(unittest.TestCase):
         self.assertNotIn("never-print-this", str(output.call_args_list))
 
 
+class IncrementalCheckTest(RepositoryFixture):
+    """The Stop check runs only the areas whose files changed since their last pass (hooks must stay fast)."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("server/a.go", "package a\n")
+        self.write("client/src/a.ts", "export {};\n")
+        self.write("packs/p/pack.json", "{}\n")
+        self.write("docs/x.md", "text\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "areas")
+
+    def run_checks(self, results=None, **kwargs):
+        calls = []
+
+        def fake(command, root, timeout=None, env=None):
+            calls.append(" ".join(command[-1:]))
+            return (results or {}).get(command[-1], (0, "ok " + command[-1]))
+
+        with patch.object(harness, "run_process", side_effect=fake), patch.object(harness, "compose_database_url", return_value=None):
+            code, output = harness.run_checks(self.root, **kwargs)
+        return code, output, calls
+
+    def test_fingerprint_follows_only_the_files_of_the_area(self):
+        before = harness.area_fingerprints(self.root)
+        self.write("client/src/a.ts", "export const x = 1;\n")
+        after = harness.area_fingerprints(self.root)
+        self.assertNotEqual(before["client"], after["client"])
+        self.assertEqual(before["go"], after["go"])
+        self.assertEqual(before["harness"], after["harness"])
+
+    def test_untracked_and_deleted_files_change_the_fingerprint(self):
+        before = harness.area_fingerprints(self.root)["go"]
+        self.write("server/new.go", "package a\n")
+        added = harness.area_fingerprints(self.root)["go"]
+        (self.root / "server/a.go").unlink()
+        removed = harness.area_fingerprints(self.root)["go"]
+        self.assertEqual(len({before, added, removed}), 3)
+
+    def test_second_run_on_the_same_tree_runs_nothing(self):
+        code, _, first = self.run_checks()
+        self.assertEqual(code, 0)
+        self.assertGreaterEqual(len(first), 4)
+        code, output, second = self.run_checks()
+        self.assertEqual((code, second), (0, []))
+        self.assertIn("unchanged", output)
+
+    def test_a_client_change_does_not_rerun_the_go_tests(self):
+        self.run_checks()
+        self.write("client/src/a.ts", "export const y = 2;\n")
+        _, _, calls = self.run_checks()
+        self.assertIn("test-client", calls)
+        self.assertNotIn("test-go", calls)
+        self.assertNotIn("packs", calls)
+
+    def test_a_docs_change_runs_nothing(self):
+        self.run_checks()
+        self.write("docs/x.md", "changed\n")
+        code, _, calls = self.run_checks()
+        self.assertEqual((code, calls), (0, []))
+
+    def test_a_failure_is_remembered_until_its_area_changes(self):
+        code, output, _ = self.run_checks({"test-go": (1, "go failed")})
+        self.assertEqual(code, 1)
+        self.assertIn("go failed", output)
+        code, output, calls = self.run_checks({"test-go": (1, "go failed")})
+        self.assertEqual((code, calls), (1, []))
+        self.assertIn("go failed", output)
+        self.write("server/a.go", "package a // fix\n")
+        code, _, calls = self.run_checks()
+        self.assertEqual(code, 0)
+        self.assertIn("test-go", calls)
+
+    def test_full_run_ignores_the_memory(self):
+        self.run_checks()
+        _, _, calls = self.run_checks(full=True)
+        self.assertGreaterEqual(len(calls), 4)
+
+
 class ConfigurationTest(unittest.TestCase):
     def test_both_clients_register_all_four_events(self):
         root = Path(__file__).resolve().parents[2]
@@ -245,7 +328,7 @@ class ConfigurationTest(unittest.TestCase):
             shutil.copyfile(root / "scripts/harness" / name, target)
         nested = fixture.root / "nested directory"
         nested.mkdir()
-        fixture.write("Makefile", "harness-check:\n\t@echo fixture-check-failure\n\t@exit 7\n")
+        fixture.write("Makefile", "harness-test:\n\t@echo fixture-check-failure\n\t@exit 7\n")  # the first area the Stop check runs
         for config in [".claude/settings.json", ".codex/hooks.json"]:
             hooks = json.loads((root / config).read_text())["hooks"]
             events = [

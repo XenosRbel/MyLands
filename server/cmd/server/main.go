@@ -100,6 +100,9 @@ func main() {
 		} else if n > 0 {
 			log.Info("estates spawned", "slug", parts[0], "count", n)
 		}
+		if err := g.BackfillEstateStartBuildings(ctx, id); err != nil {
+			log.Warn("estate start buildings skipped", "slug", parts[0], "err", err)
+		}
 		log.Info("world ready", "slug", parts[0], "id", id, "pack", p.ID, "version", p.Version)
 	}
 	// RF_ADMIN_LOGIN promotes an existing login at startup. It is ignored in

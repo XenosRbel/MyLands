@@ -2,6 +2,7 @@ package game
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -66,7 +67,44 @@ func (s *Service) spawnEstates(ctx context.Context, tx pgx.Tx, worldID int64, p 
 	}
 	n, err := tx.CopyFrom(ctx, pgx.Identifier{"estates"},
 		[]string{"world_id", "x", "y", "kind", "level", "hidden", "spawned_at", "expires_at", "resource_id", "stock_updated_at", "tunnel_state"}, pgx.CopyFromRows(out))
-	return int(n), err
+	if err != nil {
+		return 0, err
+	}
+	return int(n), seedEstateStartBuildings(ctx, tx, worldID, p)
+}
+
+// seedEstateStartBuildings gives every live estate its start buildings (PROPOSED P-079). The rows belong to the
+// estate, so they exist before anyone owns it. Start building i takes cell slot i in id order. A row that exists
+// stays as it is, so a repeat changes nothing and never resets an upgrade.
+func seedEstateStartBuildings(ctx context.Context, tx pgx.Tx, worldID int64, p *pack.Loaded) error {
+	for i := range p.Estates {
+		d := &p.Estates[i]
+		ids := make([]string, 0, len(d.StartBuildings))
+		for id := range d.StartBuildings {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		for slot, id := range ids {
+			if _, err := tx.Exec(ctx, `INSERT INTO estate_buildings(estate_id, cell_index, building_id, level)
+				SELECT id, $3, $4, $5 FROM estates WHERE world_id=$1 AND kind=$2 AND status='active'
+				ON CONFLICT DO NOTHING`, worldID, d.ID, slot, id, d.StartBuildings[id]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// BackfillEstateStartBuildings repairs a world whose estates appeared before the start buildings existed.
+// It is idempotent and runs at server start next to BackfillEstates.
+func (s *Service) BackfillEstateStartBuildings(ctx context.Context, worldID int64) error {
+	return s.InTx(ctx, func(tx pgx.Tx) error {
+		p, err := s.Pack(ctx, tx, worldID)
+		if err != nil {
+			return err
+		}
+		return seedEstateStartBuildings(ctx, tx, worldID, p)
+	})
 }
 
 // BackfillEstates spawns the sites of a world that has none yet, for example a world created before

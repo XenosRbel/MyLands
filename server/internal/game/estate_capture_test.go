@@ -98,6 +98,7 @@ func TestEstateCaptureRefusedWithDefensiveBuilding(t *testing.T) {
 	e := newEstateEnv(t)
 	a, b := e.player("own7d"), e.player("att7d")
 	x, y, _ := setupHeldEstate(t, e, a, b)
+	e.exec(`DELETE FROM estate_buildings WHERE estate_id=$1`, e.estateID(x, y)) // the seeded start buildings would collide with the set-up
 	e.exec(`INSERT INTO estate_buildings(estate_id, cell_index, building_id, level) VALUES ($1, 0, 'barracks', 1)`, e.estateID(x, y)) // barracks is defensive in the test pack
 	m := e.sendCapture(b, x, y)
 	e.clk.Set(m.ArriveAt.Add(time.Second))
@@ -119,6 +120,7 @@ func TestEstateCaptureDamagesBuildings(t *testing.T) {
 	a, b := e.player("own7b"), e.player("att7b")
 	x, y, _ := setupHeldEstate(t, e, a, b)
 	id := e.estateID(x, y)
+	e.exec(`DELETE FROM estate_buildings WHERE estate_id=$1`, id) // the seeded start buildings would collide with the set-up
 	e.exec(`INSERT INTO estate_buildings(estate_id, cell_index, building_id, level) VALUES ($1,0,'lumber',3), ($1,1,'farm',1), ($1,2,'hall',1)`, id)
 	m := e.sendCapture(b, x, y)
 	e.clk.Set(m.ArriveAt.Add(time.Second))

@@ -136,6 +136,7 @@ func TestCapitalNeverSpawnsOnEstateTile(t *testing.T) {
 func TestBackfillEstatesIsIdempotent(t *testing.T) {
 	e := newEstateEnv(t)
 	want := e.estateSites(e.world)
+	e.exec(`DELETE FROM estate_buildings WHERE estate_id IN (SELECT id FROM estates WHERE world_id=$1)`, e.world)
 	e.exec(`DELETE FROM estates WHERE world_id=$1`, e.world) // a world created before the estates existed
 	if n, err := e.s.BackfillEstates(ctx, e.world); err != nil || n != len(want) {
 		t.Fatalf("backfill: %d %v, want %d", n, err, len(want))

@@ -551,34 +551,6 @@ def dock_cluster(w=380, h=175):
     save(out, "dock-cluster.webp")
 
 
-def dock_center(w=440, h=64):
-    """The arch above the bar with the round medallion of the battle calculator."""
-    S = 3
-    mask = Image.new("L", (w * S, h * S), 0)
-    d = ImageDraw.Draw(mask)
-    d.pieslice((-60 * S, 18 * S, (w + 60) * S, (h * 2 + 40) * S), 180, 360, fill=255)
-    d.pieslice((-40 * S, 30 * S, (w + 40) * S, (h * 2 + 52) * S), 180, 360, fill=0)
-    d.line((6 * S, (h - 4) * S, (w - 6) * S, (h - 4) * S), fill=255, width=6 * S)
-    d.ellipse(((w / 2 - 34) * S, 2 * S, (w / 2 + 34) * S, 66 * S), fill=255)
-    arch = emboss(mask.resize((w, h), Image.LANCZOS), blur=5)
-    img = arch
-    medal = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    md = ImageDraw.Draw(medal)
-    cx, cy = w / 2, 28
-    md.ellipse((cx - 27, cy - 27, cx + 27, cy + 27), fill=(96, 22, 20, 255), outline=(232, 190, 96, 255), width=3)
-    md.ellipse((cx - 20, cy - 24, cx - 4, cy - 12), fill=(255, 150, 120, 110))
-    for sgn in (1, -1):
-        md.line((cx - 15 * sgn, cy - 12, cx + 15 * sgn, cy + 12), fill=(224, 204, 150, 255), width=4)
-    try:
-        from PIL import ImageFont
-        f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", 22)
-        md.text((cx, cy + 1), "?", fill=(255, 238, 190, 255), font=f, anchor="mm")
-    except OSError:
-        pass
-    img.alpha_composite(medal)
-    save(img, "dock-center.webp")
-
-
 def socket(size=120):
     """The empty round socket beside the hero card: a dark bowl in an iron-gold ring."""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -620,7 +592,6 @@ def main():
     save(carved(190, 156), "dock-side-left.webp")
     save(carved(190, 156, flip=True), "dock-side-right.webp")
     dock_cluster()
-    dock_center()
     socket()
     crest()
     for name, fn in [("chest", icon_chest), ("flask", icon_flask), ("castle", icon_castle), ("mail", icon_mail), ("spyglass", icon_spyglass),

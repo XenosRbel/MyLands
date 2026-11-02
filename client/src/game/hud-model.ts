@@ -23,14 +23,28 @@ export function hudButtonVisible(b: HudButton, enabled: Screen[]): boolean {
   return b.action.kind === "modal" || enabled.includes(b.action.screen);
 }
 
-export const ARMY_SLOTS = 9;
+/** The original shows the hero card and eight unit cards. */
+export const ARMY_SLOTS = 8;
 
-/** The army row: the units with the most troops first, empty slots at the end, always ARMY_SLOTS entries. */
-export function armySlots<T extends { id: string }>(units: T[], count: (id: string) => number): (T | null)[] {
-  const sorted = units.map((u, i) => ({ u, i, n: count(u.id) })).sort((a, b) => b.n - a.n || a.i - b.i);
-  const out: (T | null)[] = sorted.slice(0, ARMY_SLOTS).map((x) => x.u);
-  while (out.length < ARMY_SLOTS) out.push(null);
-  return out;
+/** The army row: up to ARMY_SLOTS units, the ones with the most troops first. No empty placeholders. */
+export function armySlots<T extends { id: string }>(units: T[], count: (id: string) => number): T[] {
+  return units.map((u, i) => ({ u, i, n: count(u.id) })).sort((a, b) => b.n - a.n || a.i - b.i).slice(0, ARMY_SLOTS).map((x) => x.u);
+}
+
+export type CategoryNote = "healer" | "miner" | "mage" | "scavenger";
+/** What a unit category beats and what beats it, in the words of the customer (HUD_CITY_CUSTOMER HC-20..HC-27). */
+export function categoryMatchups(category: string): { strong: string[]; weak: string[]; note?: CategoryNote } {
+  const rules: Record<string, { strong: string[]; weak: string[]; note?: CategoryNote }> = {
+    melee: { strong: ["range"], weak: ["cavalry"] },
+    cavalry: { strong: ["melee"], weak: ["flyer"] },
+    flyer: { strong: ["cavalry"], weak: ["range"] },
+    range: { strong: ["flyer"], weak: ["melee"] },
+    healer: { strong: [], weak: [], note: "healer" },
+    miner: { strong: [], weak: [], note: "miner" },
+    mage: { strong: [], weak: [], note: "mage" },
+    scavenger: { strong: [], weak: [], note: "scavenger" },
+  };
+  return rules[category] ?? { strong: [], weak: [] };
 }
 
 export interface MyLandsHudUnit {

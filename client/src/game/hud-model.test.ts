@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hudResources, myLandsHudRoster, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
+import { categoryMatchups, hudResources, myLandsHudRoster, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
 import type { PackUnitDef } from "./pack";
 
 describe("HUD model", () => {
@@ -18,15 +18,26 @@ describe("HUD model", () => {
     expect(hudButtonVisible(find("science"), ["city"])).toBe(true);
   });
 
-  it("always gives nine army slots, the strongest first, empty ones last", () => {
+  it("gives at most eight army cards, the strongest first, and no empty placeholders", () => {
     const units = ["a", "b", "c"].map((id) => ({ id }));
     const n: Record<string, number> = { a: 0, b: 5, c: 5 };
     const row = armySlots(units, (id) => n[id]);
-    expect(row).toHaveLength(ARMY_SLOTS);
-    expect(row.slice(0, 3).map((x) => x?.id)).toEqual(["b", "c", "a"]); // ties keep the pack order
-    expect(row.slice(3).every((x) => x === null)).toBe(true);
+    expect(row.map((x) => x.id)).toEqual(["b", "c", "a"]); // ties keep the pack order
     const many = Array.from({ length: 20 }, (_, i) => ({ id: "u" + i }));
     expect(armySlots(many, () => 1)).toHaveLength(ARMY_SLOTS);
+    expect(ARMY_SLOTS).toBe(8);
+  });
+
+  it("knows what each unit category beats and what beats it (customer HC-21..HC-27)", () => {
+    expect(categoryMatchups("melee")).toEqual({ strong: ["range"], weak: ["cavalry"] });
+    expect(categoryMatchups("cavalry")).toEqual({ strong: ["melee"], weak: ["flyer"] });
+    expect(categoryMatchups("flyer")).toEqual({ strong: ["cavalry"], weak: ["range"] });
+    expect(categoryMatchups("range")).toEqual({ strong: ["flyer"], weak: ["melee"] });
+    expect(categoryMatchups("healer").note).toBe("healer");
+    expect(categoryMatchups("miner").note).toBe("miner");
+    expect(categoryMatchups("mage").note).toBe("mage");
+    expect(categoryMatchups("scavenger").note).toBe("scavenger");
+    expect(categoryMatchups("unknown")).toEqual({ strong: [], weak: [] });
   });
 
   it("builds a race-specific HUD roster from player unit definitions only", () => {

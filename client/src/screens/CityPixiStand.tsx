@@ -3,7 +3,7 @@ import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture }
 import { cellHexVertices, cellSlots, cityCellPosition, citySlots, HALL_FOOTPRINT } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
-import { cellOffset, layoutFor, placeOf, SPRITE_SCALE } from "../game/city-layout";
+import { cellOffset, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { villageCellPosition } from "../game/village-layout";
 
 // Trial stand (?tool=city-pixi): the same city on a WebGL canvas. The layout code is shared with the DOM board;
@@ -24,9 +24,14 @@ export function CityPixiStand() {
   const [mode, setMode] = useState<"image" | "tiles">("tiles");
   const [sp, setSp] = useState({ ...SPRITE_SCALE });
   const [showHall, setShowHall] = useState(true);
+  const [showCentres, setShowCentres] = useState(true);
+  const [off, setOff] = useState<Record<string, [number, number]>>(() => {
+    try { return { ...SPRITE_OFFSETS, ...JSON.parse(localStorage.getItem("rf.spriteOffsets") ?? "{}") }; } catch { return { ...SPRITE_OFFSETS }; }
+  });
   const [info, setInfo] = useState("");
   const [stats, setStats] = useState("");
 
+  useEffect(() => { try { localStorage.setItem("rf.spriteOffsets", JSON.stringify(off)); } catch { /* storage unavailable */ } }, [off]);
   useEffect(() => {
     let gone = false;
     const app = new Application();
@@ -97,9 +102,37 @@ export function CityPixiStand() {
           world.addChild(g);
           if (key === "city" && DEAD.has(index)) { const s = new Sprite(dead); s.anchor.set(0.5); s.position.set(c.x, c.y); s.width = 2 * verts[0].x * k(key) * 1.0; s.height = s.width * 0.866; s.alpha = 0.6; s.zIndex = 2; world.addChild(s); }
           const dep = key === "city" ? MOCK_DEPOSITS[index] : undefined;
-          if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x, c.y); s.width = 6 * (W / 100) * 0.7 * sp.building; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
+          if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x + spriteOffset("deposit", off)[0] * k(key), c.y + spriteOffset("deposit", off)[1] * k(key)); s.width = 6 * (W / 100) * 0.7 * sp.building; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
           const id = key === "city" ? MOCK_BUILDINGS[index] : undefined;
-          if (id) { const t = await bld(id); const s = new Sprite(t); s.anchor.set(0.5, 1); s.position.set(c.x, c.y + 8); const w = 8 * (W / 100) * 0.7 * sp.building; s.scale.set(w / t.width); s.zIndex = 100 + c.y; world.addChild(s); }
+          if (id) {
+            const t = await bld(id);
+            const s = new Sprite(t);
+            const o0 = spriteOffset(id, off);
+            s.anchor.set(0.5, 1);
+            s.position.set(c.x + o0[0] * k(key), c.y + o0[1] * k(key));
+            s.scale.set((8 * (W / 100) * 0.7 * sp.building) / t.width);
+            s.zIndex = 100 + c.y;
+            s.eventMode = "static"; s.cursor = "move";
+            // drag a building to set its offset from the cell middle; every cell with this building follows
+            s.on("pointerdown", (e) => {
+              e.stopPropagation();
+              const start = world.toLocal(e.global);
+              let cur: [number, number] = o0;
+              const move = (m: { global: { x: number; y: number } }) => {
+                const p = world.toLocal(m.global);
+                cur = [o0[0] + (p.x - start.x) / k(key), o0[1] + (p.y - start.y) / k(key)];
+                s.position.set(c.x + cur[0] * k(key), c.y + cur[1] * k(key));
+              };
+              const up = () => {
+                app.stage.off("globalpointermove", move);
+                setOff((prev) => ({ ...prev, [id]: [Math.round(cur[0] * 100) / 100, Math.round(cur[1] * 100) / 100] }));
+              };
+              app.stage.on("globalpointermove", move);
+              app.stage.once("pointerup", up);
+              app.stage.once("pointerupoutside", up);
+            });
+            world.addChild(s);
+          }
         }
       }
       if (mode === "tiles") {
@@ -131,6 +164,15 @@ export function CityPixiStand() {
           t.poly(verts.flatMap((v) => [c.x + v.x * k("city") * 1.012, c.y + v.y * k("city") * 1.012])).fill({ texture: tile, textureSpace: "local", color: shade(i + 60) });
           t.zIndex = 0;
           world.addChild(t);
+        }
+      }
+      if (showCentres) {
+        for (const { key, count } of boards) {
+          for (const [index, slot] of (key === "city" ? citySlots(count) : cellSlots(count)).entries()) {
+            const base = key === "city" ? cityCellPosition(slot) : villageCellPosition(key, index);
+            const c = px(key, base);
+            world.addChild(Object.assign(new Graphics().circle(c.x, c.y, 2.5).fill(0xff3b30), { zIndex: 9000 }));
+          }
         }
       }
       if (showHall) {
@@ -190,7 +232,7 @@ export function CityPixiStand() {
     const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
     void run();
     return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
-  }, [terrain, mode, sp, showHall]);
+  }, [terrain, mode, sp, showHall, showCentres, off]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
@@ -205,9 +247,11 @@ export function CityPixiStand() {
             <code>{sp[key]}</code>
           </label>
         ))}
+        <label><input type="checkbox" checked={showCentres} onChange={(e) => setShowCentres(e.target.checked)} /> центры</label>
         <label><input type="checkbox" checked={showHall} onChange={(e) => setShowHall(e.target.checked)} /> ячейки ратуши</label>
         <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
-        <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор</span>
+        <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор; здание тащить — сдвиг от центра клетки</span>
+        <code style={{ flexBasis: "100%", userSelect: "all", fontSize: 11 }}>SPRITE_OFFSETS = {JSON.stringify(off)}</code>
       </div>
     </div>
   );

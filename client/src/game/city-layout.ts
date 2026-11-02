@@ -21,6 +21,19 @@ export const DEFAULT_LAYOUT: TerrainLayout = {
 /** Size of the sprites on the board: buildings and the city hall relative to the base size, and the lift of the hall in hex radii. Tune it in ?tool=city-pixi. */
 export const SPRITE_SCALE = { building: 0.85, hall: 1.45, hallDy: 0 };
 
+/**
+ * Offset of a sprite from the middle of its cell in hex radii. The seven buildings measured in ?tool=city-pixi lie within
+ * 0.1 of one point in x (0.14..0.29) and 0.1 in y (0.34..0.43), so one mean serves all of them and the resource sprites.
+ * A single building can still get its own value in SPRITE_OFFSETS.
+ */
+export const MEASURED_OFFSETS: Record<string, [number, number]> = {
+  market: [0.19, 0.39], watch_tower: [0.18, 0.39], scavenger_camp: [0.14, 0.4], mine: [0.14, 0.43], warehouse: [0.16, 0.4], windmill: [0.26, 0.34], magic_tower: [0.29, 0.4],
+};
+const mean = (i: 0 | 1) => Math.round((Object.values(MEASURED_OFFSETS).reduce((s, o) => s + o[i], 0) / Object.keys(MEASURED_OFFSETS).length) * 100) / 100;
+export const DEFAULT_SPRITE_OFFSET: [number, number] = [mean(0), mean(1)];
+export const SPRITE_OFFSETS: Record<string, [number, number]> = {};
+export const spriteOffset = (id: string, table: Record<string, [number, number]> = SPRITE_OFFSETS): [number, number] => table[id] ?? DEFAULT_SPRITE_OFFSET;
+
 /** Layouts made with the tool, by terrain id. Missing terrains use the default. */
 export const CITY_LAYOUT: Record<string, TerrainLayout> = {
   mountains: {

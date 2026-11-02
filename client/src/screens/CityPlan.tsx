@@ -5,7 +5,7 @@ import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../ga
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
 import { villageCellPosition } from "../game/village-layout";
-import { cellOffset, layoutFor, placeOf, SPRITE_SCALE } from "../game/city-layout";
+import { cellOffset, layoutFor, placeOf, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
 import { gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
@@ -117,6 +117,10 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         };
         const depth = Math.round(OBJECT_LAYER + position.y * 10);
         const on = isPicked(board, c.index);
+        const [sx, sy] = spriteOffset(c.building || c.reserved || "");
+        const [dx, dy] = spriteOffset("deposit");
+        const depositStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + dx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + dy) * k}cqw)` };
+        const spriteStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + sx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + sy) * k}cqw)` };
         return (
           <span key={`cell-layer-${board}-${c.index}`} className="city-plan-cell-layer">
           <button type="button"
@@ -144,12 +148,12 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           </button>
           {cellKind === "deposit" && cellArt.surface && !buildingId ? <img className="plan-cell-resource"
             src={cellArt.surface} data-cell={c.index} alt="" aria-hidden="true" draggable={false}
-            style={{ ...positionStyle, zIndex: depth + 1 }} /> : null}
+            style={{ ...depositStyle, zIndex: depth + 1 }} /> : null}
           {buildingArt && c.building && building ? <button type="button" className="plan-cell-building-hit"
-            style={{ ...positionStyle, zIndex: depth + 1 }} title={label(c)} aria-label={label(c)}
+            style={{ ...spriteStyle, zIndex: depth + 1 }} title={label(c)} aria-label={label(c)}
             onClick={() => board === "city" ? onOpen(building) : pick(board, c.index)}><img className="plan-cell-building" src={buildingArt} alt="" draggable={false} /></button>
             : buildingArt ? <img className="plan-cell-building reserved" src={buildingArt} alt="" aria-hidden="true" draggable={false}
-              style={{ ...positionStyle, zIndex: depth + 1 }} /> : null}
+              style={{ ...spriteStyle, zIndex: depth + 1 }} /> : null}
           {prefs.numbers && !c.building ? <span className="plan-cell-no" aria-hidden="true"
             style={{ ...positionStyle, zIndex: depth + 3 }}>{c.index + 1}</span> : null}
           {prefs.levels && c.building && buildingLevel ? <span className="plan-cell-lvl" aria-hidden="true"

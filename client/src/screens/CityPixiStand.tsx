@@ -66,8 +66,8 @@ export function CityPixiStand() {
         t.source.style.mipmapFilter = "linear";
         return t;
       }).catch(() => Texture.EMPTY);
-      const [wall, citadel, dead, gold, stone, grain, iron] = await Promise.all([
-        sprite("terrain/wall_knight.webp"), sprite("buildings/common/city_hall.png"), sprite("terrain/cells_hex/cell_dead.webp"),
+      const [wall, citadel, gold, stone, grain, iron] = await Promise.all([
+        sprite("terrain/wall_knight.webp"), sprite("buildings/common/city_hall.png"),
         sprite("terrain/cells_hex/cell_deposit_gold.webp"), sprite("terrain/cells_hex/cell_deposit_stone.webp"),
         sprite("terrain/cells_hex/cell_deposit_grain.webp"), sprite("terrain/cells_hex/cell_deposit_iron.webp"),
       ]);
@@ -114,7 +114,7 @@ export function CityPixiStand() {
           g.on("pointerout", () => { if (g !== picked) paint(g, mode === "tiles" ? 0.18 : 0.35); if (hover === g) hover = null; });
           g.on("pointertap", () => { if (picked) paint(picked, mode === "tiles" ? 0.18 : 0.35); picked = g; paint(g, 1, 0xffe27a); });
           world.addChild(g);
-          if (key === "city" && DEAD.has(index)) { const s = new Sprite(dead); s.anchor.set(0.5); s.position.set(c.x, c.y); s.width = 2 * verts[0].x * k(key) * 1.0; s.height = s.width * 0.866; s.alpha = 0.6; s.zIndex = 2; world.addChild(s); }
+          if (key === "city" && DEAD.has(index)) { const r = new Graphics().poly(poly).fill({ color: 0xc02626, alpha: 0.5 }); r.zIndex = 2; world.addChild(r); } // needs terraforming: plain red
           const dep = key === "city" ? MOCK_DEPOSITS[index] : undefined;
           if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x + spriteOffset("deposit", off)[0] * k(key), c.y + spriteOffset("deposit", off)[1] * k(key)); s.width = 6 * (W / 100) * 0.7 * sp.building; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
           const id = key === "city" ? MOCK_BUILDINGS[index] : undefined;

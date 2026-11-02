@@ -143,11 +143,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
                 if (b) onOpen(b);
               } else if (free || (board !== "city" && !c.reserved)) pick(board, c.index);
             }}>
-            <span className="cell-paint" aria-hidden="true" style={{ clipPath: hexGeometry.clipPath }}>
-              {cellKind === "dead" && cellArt.surface ? <img className="cell-dead-paint" src={cellArt.surface} alt="" draggable={false} /> : null}
-            </span>
             {c.reserved ? <Icon name="clock" size={16} /> : null}
-            {"kind" in c && c.kind === "dead" && !c.building ? <Icon name="close" size={14} /> : null}
           </button>
           {cellKind === "deposit" && cellArt.surface && !buildingId ? <img className="plan-cell-resource"
             src={cellArt.surface} data-cell={c.index} alt="" aria-hidden="true" draggable={false}

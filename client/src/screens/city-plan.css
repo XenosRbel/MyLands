@@ -9,7 +9,6 @@
   background: url("/ui/kingdom/cell-hex.webp") center / 100% 100% no-repeat; color: #fff; z-index: 1; overflow: hidden; }
 .cell-paint { position: absolute; inset: .65px; overflow: hidden; pointer-events: none; }
 .cell-paint img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
-.cell-paint .cell-terrain, .cell-paint .cell-dead-paint { inset: auto; top: -50%; left: -50%; width: 200%; height: 200%; }
 .cell-paint .cell-terrain { z-index: 0; }
 .cell-paint img + img { z-index: 1; }
 .plan-cell-resource { position: absolute; width: calc(6cqw * var(--bs, 1)); height: calc(5cqw * var(--bs, 1)); object-fit: contain; transform: translate(-50%, -75%); filter: drop-shadow(0 4px 3px #0b120966); pointer-events: none; }
@@ -30,7 +29,8 @@
 .plan-cell-no { position: absolute; transform: translate(-50%, -50%); font-size: 0.68rem; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 1px 1px #000; pointer-events: none; }
 .plan-cell-lvl { position: absolute; transform: translate(40%, 20%); min-width: 18px; padding: 0 4px; border-radius: 9px; font-size: 0.7rem; font-weight: 700; color: #2a1b10; background: #f1d27a; border: 1px solid #7a5a2c; pointer-events: none; }
 .city-plan.no-grid .plan-cell:not(:hover):not(.picked) { background-image: none; }
-.plan-cell.dead .cell-paint { opacity: .55; }
+/* a cell that needs terraforming is plain red */
+.plan-cell.dead { background-color: #d01a1a73; }
 @media (max-width: 640px) {
       .city-plan-hint { top: 48px; left: 6px; max-width: 44%; }
       }

@@ -433,6 +433,48 @@ func TestMyLandsCellKinds(t *testing.T) {
 	}
 }
 
+func TestMyLandsCellArtUsesHexAssets(t *testing.T) {
+	l := loadMyLands(t)
+	for _, key := range []string{
+		"cell_terrain_forest", "cell_terrain_mountains", "cell_terrain_desert", "cell_terrain_steppe", "cell_terrain_underground",
+		"cell_dead", "cell_deposit_gold", "cell_deposit_grain", "cell_deposit_iron", "cell_deposit_stone",
+	} {
+		path := l.Theme.Art[key]
+		if !strings.HasPrefix(path, "terrain/cells_hex/") {
+			t.Errorf("%s art path = %q, want hex asset", key, path)
+			continue
+		}
+		if _, err := os.Stat(myLandsPackDir + "/assets/" + path); err != nil {
+			t.Errorf("%s hex asset %q: %v", key, path, err)
+		}
+	}
+}
+
+func TestMyLandsPlayableCityGateArtUsesRaceSprites(t *testing.T) {
+	l := loadMyLands(t)
+	for race, spriteRace := range map[string]string{"knights": "knight", "elves": "elf", "demons": "demon", "undead": "undead"} {
+		art, ok := l.UI.CityGateArt[race]
+		if !ok {
+			t.Fatalf("missing city gate art for %s", race)
+		}
+		want := map[string]string{
+			"wall":   "terrain/wall_" + spriteRace + ".webp",
+			"closed": "terrain/gate_" + spriteRace + "_closed.webp",
+			"open":   "terrain/gate_" + spriteRace + "_open.webp",
+		}
+		for name, path := range want {
+			got := map[string]string{"wall": art.Wall, "closed": art.Closed, "open": art.Open}[name]
+			if got != path {
+				t.Errorf("%s %s art = %q, want %q", race, name, got, path)
+				continue
+			}
+			if _, err := os.Stat(myLandsPackDir + "/assets/" + got); err != nil {
+				t.Errorf("%s %s art %q: %v", race, name, got, err)
+			}
+		}
+	}
+}
+
 // ML-M01 (P-063): the Terraformer building and its time per level come from the pack.
 func TestMyLandsTerraformer(t *testing.T) {
 	l := loadMyLands(t)
@@ -493,6 +535,11 @@ func TestMyLandsRaceArtPointsAtRealFiles(t *testing.T) {
 		}
 		if art[race]["scavenger_1"]["default"] == "" {
 			t.Fatalf("%s has no scavenger portrait", race)
+		}
+		for _, category := range []string{"melee", "cavalry", "flyer", "range", "healer", "miner", "mage"} {
+			if art[race][category+"_1"]["default"] == "" {
+				t.Errorf("%s has no %s portrait for the HUD roster", race, category)
+			}
 		}
 	}
 	for race, ents := range art {

@@ -67,6 +67,27 @@
     "houses": {
      "t1": "buildings/demon/Houses_t1.webp"
     },
+    "cavalry_1": {
+     "default": "units/demon/cavalry_1.webp"
+    },
+    "flyer_1": {
+     "default": "units/demon/flyer_1.webp"
+    },
+    "healer_1": {
+     "default": "units/demon/healer_1.webp"
+    },
+    "mage_1": {
+     "default": "units/demon/mage_1.webp"
+    },
+    "melee_1": {
+     "default": "units/demon/melee_1.webp"
+    },
+    "miner_1": {
+     "default": "units/demon/miner_1.webp"
+    },
+    "range_1": {
+     "default": "units/demon/range_1.webp"
+    },
     "scavenger_1": {
      "default": "units/demon/scavenger_1.webp"
     }
@@ -133,6 +154,27 @@
     "houses": {
      "t1": "buildings/elf/Houses_t1.webp"
     },
+    "cavalry_1": {
+     "default": "units/elf/cavalry_1.webp"
+    },
+    "flyer_1": {
+     "default": "units/elf/flyer_1.webp"
+    },
+    "healer_1": {
+     "default": "units/elf/healer_1.webp"
+    },
+    "mage_1": {
+     "default": "units/elf/mage_1.webp"
+    },
+    "melee_1": {
+     "default": "units/elf/melee_1.webp"
+    },
+    "miner_1": {
+     "default": "units/elf/miner_1.webp"
+    },
+    "range_1": {
+     "default": "units/elf/range_1.webp"
+    },
     "scavenger_1": {
      "default": "units/elf/scavenger_1.webp"
     }
@@ -155,6 +197,27 @@
     "houses": {
      "t1": "buildings/knight/Houses_t1.webp"
     },
+    "cavalry_1": {
+     "default": "units/knight/cavalry_1.webp"
+    },
+    "flyer_1": {
+     "default": "units/knight/flyer_1.webp"
+    },
+    "healer_1": {
+     "default": "units/knight/healer_1.webp"
+    },
+    "mage_1": {
+     "default": "units/knight/mage_1.webp"
+    },
+    "melee_1": {
+     "default": "units/knight/melee_1.webp"
+    },
+    "miner_1": {
+     "default": "units/knight/miner_1.webp"
+    },
+    "range_1": {
+     "default": "units/knight/range_1.webp"
+    },
     "scavenger_1": {
      "default": "units/knight/scavenger_1.webp"
     }
@@ -176,6 +239,27 @@
     },
     "houses": {
      "t1": "buildings/undead/Houses_t1.webp"
+    },
+    "cavalry_1": {
+     "default": "units/undead/cavalry_1.webp"
+    },
+    "flyer_1": {
+     "default": "units/undead/flyer_1.webp"
+    },
+    "healer_1": {
+     "default": "units/undead/healer_1.webp"
+    },
+    "mage_1": {
+     "default": "units/undead/mage_1.webp"
+    },
+    "melee_1": {
+     "default": "units/undead/melee_1.webp"
+    },
+    "miner_1": {
+     "default": "units/undead/miner_1.webp"
+    },
+    "range_1": {
+     "default": "units/undead/range_1.webp"
     },
     "scavenger_1": {
      "default": "units/undead/scavenger_1.webp"
@@ -205,18 +289,17 @@
    }
   },
   "art": {
-   "cell_terrain_mountains": "terrain/cells/cell_terrain_mountains.webp",
-   "cell_terrain_desert": "terrain/cells/cell_terrain_desert.webp",
-   "cell_terrain_forest": "terrain/cells/cell_terrain_forest.webp",
-   "cell_terrain_steppe": "terrain/cells/cell_terrain_steppe.webp",
-   "cell_terrain_underground": "terrain/cells/cell_terrain_underground.webp",
-   "cell_terrain_default": "terrain/cells/cell_terrain_steppe.webp",
-   "cell_plain": "terrain/cells/cell_plain.webp",
-   "cell_dead": "terrain/cells/cell_dead.webp",
-   "cell_deposit_stone": "terrain/cells/cell_deposit_stone.webp",
-   "cell_deposit_grain": "terrain/cells/cell_deposit_grain.webp",
-   "cell_deposit_iron": "terrain/cells/cell_deposit_iron.webp",
-   "cell_deposit_gold": "terrain/cells/cell_deposit_gold.webp"
+   "cell_terrain_mountains": "terrain/cells_hex/cell_terrain_mountains.webp",
+   "cell_terrain_desert": "terrain/cells_hex/cell_terrain_desert.webp",
+   "cell_terrain_forest": "terrain/cells_hex/cell_terrain_forest.webp",
+   "cell_terrain_steppe": "terrain/cells_hex/cell_terrain_steppe.webp",
+   "cell_terrain_underground": "terrain/cells_hex/cell_terrain_underground.webp",
+   "cell_terrain_default": "terrain/cells_hex/cell_terrain_steppe.webp",
+   "cell_dead": "terrain/cells_hex/cell_dead.webp",
+   "cell_deposit_stone": "terrain/cells_hex/cell_deposit_stone.webp",
+   "cell_deposit_grain": "terrain/cells_hex/cell_deposit_grain.webp",
+   "cell_deposit_iron": "terrain/cells_hex/cell_deposit_iron.webp",
+   "cell_deposit_gold": "terrain/cells_hex/cell_deposit_gold.webp"
   },
   "icons": {
    "pearl": "resources/amber.webp"
@@ -1738,6 +1821,26 @@
     "open": "terrain/gate_knight_open.webp"
    },
    "elves": {
+    "wall": "terrain/wall_elf.webp",
+    "closed": "terrain/gate_elf_closed.webp",
+    "open": "terrain/gate_elf_open.webp"
+   },
+   "demons": {
+    "wall": "terrain/wall_demon.webp",
+    "closed": "terrain/gate_demon_closed.webp",
+    "open": "terrain/gate_demon_open.webp"
+   },
+   "dark_elves": {
+    "wall": "terrain/wall_knight.webp",
+    "closed": "terrain/gate_knight_closed.webp",
+    "open": "terrain/gate_knight_open.webp"
+   },
+   "undead": {
+    "wall": "terrain/wall_undead.webp",
+    "closed": "terrain/gate_undead_closed.webp",
+    "open": "terrain/gate_undead_open.webp"
+   },
+   "chimeras": {
     "wall": "terrain/wall_knight.webp",
     "closed": "terrain/gate_knight_closed.webp",
     "open": "terrain/gate_knight_open.webp"
@@ -1748,26 +1851,6 @@
     "open": "terrain/gate_knight_open.webp"
    },
    "elementals": {
-    "wall": "terrain/wall_knight.webp",
-    "closed": "terrain/gate_knight_closed.webp",
-    "open": "terrain/gate_knight_open.webp"
-   },
-   "demons": {
-    "wall": "terrain/wall_knight.webp",
-    "closed": "terrain/gate_knight_closed.webp",
-    "open": "terrain/gate_knight_open.webp"
-   },
-   "dark_elves": {
-    "wall": "terrain/wall_knight.webp",
-    "closed": "terrain/gate_knight_closed.webp",
-    "open": "terrain/gate_knight_open.webp"
-   },
-   "undead": {
-    "wall": "terrain/wall_knight.webp",
-    "closed": "terrain/gate_knight_closed.webp",
-    "open": "terrain/gate_knight_open.webp"
-   },
-   "chimeras": {
     "wall": "terrain/wall_knight.webp",
     "closed": "terrain/gate_knight_closed.webp",
     "open": "terrain/gate_knight_open.webp"

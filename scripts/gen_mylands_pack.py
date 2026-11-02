@@ -278,17 +278,33 @@ def race_art(building_ids, unit_ids):
 
 def cell_art():
     """Terrain and cell-state layers used by the painted city/village cell board."""
-    cells = OUT.parent / "assets/terrain/cells"
+    assets = OUT.parent / "assets"
     ids = ["mountains", "desert", "forest", "steppe", "underground"]
-    out = {f"cell_terrain_{terrain}": f"terrain/cells/cell_terrain_{terrain}.webp" for terrain in ids}
-    out["cell_terrain_default"] = "terrain/cells/cell_terrain_steppe.webp"
-    out["cell_plain"] = "terrain/cells/cell_plain.webp"
-    out["cell_dead"] = "terrain/cells/cell_dead.webp"
+    out = {
+        f"cell_terrain_{terrain}": f"terrain/cells_hex/cell_terrain_{terrain}.webp"
+        for terrain in ids
+    }
+    out["cell_terrain_default"] = "terrain/cells_hex/cell_terrain_steppe.webp"
+    out["cell_dead"] = "terrain/cells_hex/cell_dead.webp"
     for resource in ("stone", "grain", "iron", "gold"):
-        out[f"cell_deposit_{resource}"] = f"terrain/cells/cell_deposit_{resource}.webp"
-    missing = [path for path in out.values() if not (cells / Path(path).name).is_file()]
+        out[f"cell_deposit_{resource}"] = f"terrain/cells_hex/cell_deposit_{resource}.webp"
+    missing = [path for path in out.values() if not (assets / path).is_file()]
     if missing:
-        raise FileNotFoundError(f"missing T-039 cell art: {', '.join(missing)}")
+        raise FileNotFoundError(f"missing cell art: {', '.join(missing)}")
+    return out
+
+
+def city_gate_art():
+    """Use the matching race's original wall and gate sprites for active races."""
+    out = {}
+    playable_dirs = {"knights": "knight", "elves": "elf", "demons": "demon", "undead": "undead"}
+    for dirname, race in ART_RACE_DIRS.items():
+        sprite_dir = playable_dirs.get(race, "knight")
+        out[race] = {
+            "wall": f"terrain/wall_{sprite_dir}.webp",
+            "closed": f"terrain/gate_{sprite_dir}_closed.webp",
+            "open": f"terrain/gate_{sprite_dir}_open.webp",
+        }
     return out
 
 
@@ -708,10 +724,8 @@ def build():
             for i, n, r, c in ONLY_MAIN_TERRAIN
         ],
         "modes": ["standard"],
-        # The current demo reuses one original wall/gate set for every race.
-        # Race-specific visual variants remain a separate art task.
         "ui": {"screens": ["city", "army", "heroes", "map", "missions", "reports", "market", "alliance", "quests", "mail", "profile", "settings"],
-               "cityGateArt": {race_id: {"wall": "terrain/wall_knight.webp", "closed": "terrain/gate_knight_closed.webp", "open": "terrain/gate_knight_open.webp"} for race_id, *_ in RACES}},
+               "cityGateArt": city_gate_art()},
         "crystals": [{"id": c, "tier": 1} for c in CRYSTAL_A] + [{"id": c, "tier": 2} for c in CRYSTAL_B],
         "buildingTables": tables,
         "paramDefs": [{"id": p, "min": 0.1, "max": 10, "default": 1, "proposed": True} for p in PARAM_DEFS],

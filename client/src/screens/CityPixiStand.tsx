@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { cellHexVertices, cellScreenPosition, cellSlots } from "../game/cell-plan";
-import { cellHexGeometry } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
 import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
@@ -14,6 +13,9 @@ const BG: Record<string, number> = { mountains: 1, desert: 1, forest: 1, steppe:
 const HEX = 3.5; // hex radius in percent of the scene width
 const MOCK_BUILDINGS: Record<number, string> = { 2: "windmill", 5: "warehouse", 9: "market", 12: "mine", 15: "scavenger_camp", 20: "watch_tower", 24: "magic_tower" };
 const MOCK_DEPOSITS: Record<number, string> = { 7: "stone", 16: "gold", 30: "grain", 41: "iron" };
+// The ground tile may differ from the terrain name: the mountain plateaus of the background are grass, the cliffs are rock.
+const GROUND: Record<string, string> = { mountains: "steppe" };
+const shade = (i: number) => 0xffffff - Math.round(((i * 2654435761) % 997) / 997 * 14) * 0x010101;
 const DEAD = new Set([3, 25, 38, 44]);
 
 export function CityPixiStand() {
@@ -58,9 +60,8 @@ export function CityPixiStand() {
       ]);
       const deposit: Record<string, Texture> = { gold, stone, grain, iron };
       void stone;
-      const tile = mode === "tiles" ? await sprite(`terrain/cells_hex/cell_terrain_${terrain}.webp`) : Texture.EMPTY;
+      const tile = mode === "tiles" ? await sprite(`terrain/cells_hex/cell_terrain_${GROUND[terrain] ?? terrain}.webp`) : Texture.EMPTY;
       const rock = mode === "tiles" ? await sprite("terrain/cells_hex/cell_terrain_mountains.webp") : Texture.EMPTY;
-      const geo = cellHexGeometry();
       const bld = async (id: string) => sprite(`buildings/common/${id}.png`);
 
       let hover: Hex | null = null;
@@ -79,13 +80,10 @@ export function CityPixiStand() {
           g.userData = { poly, label: `${key === "city" ? "город" : "посёлок " + (key + 1)} · клетка ${index + 1}` };
           paint(g, mode === "tiles" ? 0.18 : 0.35);
           if (mode === "tiles") {
-            const t = new Sprite(tile);
-            t.anchor.set(0.5);
-            t.position.set(c.x, c.y);
-            t.width = geo.width * k(key) * 1.02; t.height = geo.height * k(key) * 1.02;
-            const h = (index * 2654435761) % 997 / 997; // stable variety without a tile set
-            if (h > 0.5) t.scale.x *= -1;
-            t.tint = 0xffffff - Math.round(h * 18) * 0x010101;
+            // fill the exact hex polygon with the tile, so neighbours meet without gaps; a hair of overscan hides the seam
+            const t = new Graphics();
+            const grow = 1.012;
+            t.poly(verts.flatMap((v) => [c.x + v.x * k(key) * grow, c.y + v.y * k(key) * grow])).fill({ texture: tile, textureSpace: "local", color: shade(index) });
             t.zIndex = 0;
             world.addChild(t);
           }

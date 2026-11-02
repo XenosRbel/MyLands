@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { command } from "../api/client";
 import type { BuildingView, CellView, VillageCellView, VillageView } from "../api/types";
-import { cellArtKeys, cellHexGeometry, cellScreenPosition, cellSlots } from "../game/cell-plan";
+import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../game/cell-plan";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
 import { villageCellPosition } from "../game/village-layout";
@@ -95,11 +95,11 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
       })}
       {boards.map(({ key: board, cells: boardCells }) => {
         const p = at(board);
-        const slots = cellSlots(Math.max(0, ...boardCells.map((cell) => cell.index + 1)));
+        const slots = citySlots(Math.max(0, ...boardCells.map((cell) => cell.index + 1)));
         const k = HEX_RADIUS_CQW * p.scale;
         return boardCells.map((c) => {
         const s = slots[c.index];
-        const base = board === "city" ? cellScreenPosition(s) : villageCellPosition(board, c.index);
+        const base = board === "city" ? cityCellPosition(s) : villageCellPosition(board, c.index);
         const [ox, oy] = cellOffset(place, board, c.index);
         const position = { x: base.x + ox, y: base.y + oy };
         const free = !c.building && !c.reserved && !("kind" in c && c.kind === "dead");

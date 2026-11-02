@@ -23,10 +23,6 @@ export const CITY_LAYOUT: Record<string, TerrainLayout> = {
   mountains: {
     city: { x: 50, y: 50, scale: 0.7 },
     villages: DEFAULT_LAYOUT.villages,
-    cells: {
-      "city:50": [0.31, -0.63], "city:29": [0.35, -0.61], "city:28": [0.77, 0.22], "city:43": [0.15, -0.09], "city:42": [0.26, -0.07],
-      "city:41": [0.5, -0.18], "city:40": [0.85, -0.5], "city:21": [0.24, -0.29], "city:39": [0.09, -0.11], "city:38": [0.02, -0.17], "city:36": [0.02, -0.17],
-    },
   },
 };
 

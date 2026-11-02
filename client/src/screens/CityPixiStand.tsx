@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { cellHexVertices, cellScreenPosition, cellSlots } from "../game/cell-plan";
+import { cellHexVertices, cellSlots, cityCellPosition, citySlots } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
 import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
@@ -71,8 +71,8 @@ export function CityPixiStand() {
 
       const boards: { key: "city" | number; count: number }[] = [{ key: "city", count: 51 }, { key: 0, count: 8 }, { key: 1, count: 8 }, { key: 2, count: 8 }, { key: 3, count: 8 }];
       for (const { key, count } of boards) {
-        for (const [index, slot] of cellSlots(count).entries()) {
-          const base = key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, index);
+        for (const [index, slot] of (key === "city" ? citySlots(count) : cellSlots(count)).entries()) {
+          const base = key === "city" ? cityCellPosition(slot) : villageCellPosition(key, index);
           const [ox, oy] = cellOffset(layout, key, index);
           const c = px(key, { x: base.x + ox, y: base.y + oy });
           const poly = verts.flatMap((v) => [c.x + v.x * k(key), c.y + v.y * k(key)]);
@@ -105,7 +105,7 @@ export function CityPixiStand() {
         const rimLayer = new Container();
         rimLayer.zIndex = -5;
         for (const { key, count } of boards) {
-          const centres = cellSlots(count).map((slot, i) => (key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, i)));
+          const centres = (key === "city" ? citySlots(count) : cellSlots(count)).map((slot, i) => (key === "city" ? cityCellPosition(slot) : villageCellPosition(key, i)));
           for (const e of boundaryEdges(centres, verts)) {
             if (e.normal.y < -0.35) continue;
             const a = px(key, e.a), b = px(key, e.b);

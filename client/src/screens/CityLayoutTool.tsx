@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cellHexGeometry, cellScreenPosition, cellSlots } from "../game/cell-plan";
+import { cellHexGeometry, cellSlots, cityCellPosition, citySlots } from "../game/cell-plan";
 import { cellKey, DEFAULT_LAYOUT, insidePolygon, layoutFor, placeOf, type TerrainLayout } from "../game/city-layout";
 import { villageCellPosition } from "../game/village-layout";
 
@@ -112,8 +112,8 @@ export function CityLayoutTool() {
         {BOARDS.map(({ key, count }) => {
           const p = placeOf(layout, key);
           const k = HEX_RADIUS_CQW * p.scale;
-          return cellSlots(count).map((slot, index) => {
-            const base = key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, index);
+          return (key === "city" ? citySlots(count) : cellSlots(count)).map((slot, index) => {
+            const base = key === "city" ? cityCellPosition(slot) : villageCellPosition(key, index);
             const [ox, oy] = layout.cells?.[cellKey(key, index)] ?? [0, 0];
             return (
               <div key={`${key}:${index}`} onPointerDown={(e) => drag(e, key, index, base)}

@@ -57,7 +57,7 @@ describe("CityPlan resource art", () => {
 
     const markup = renderToStaticMarkup(<CityPlan onOpen={() => undefined} />);
 
-    expect(markup.match(/class="city-plan-perimeter/g)).toHaveLength(5);
+    expect(markup.match(/class="city-plan-perimeter/g)).toHaveLength(cityPerimeter(1).length);
     expect(markup.match(/class="city-plan-perimeter gate closed/g)).toHaveLength(1);
     expect(markup).toContain("/packs/mylands/assets/terrain/gate_knight_closed.webp");
     expect(markup).toContain("/packs/mylands/assets/terrain/wall_knight.webp");

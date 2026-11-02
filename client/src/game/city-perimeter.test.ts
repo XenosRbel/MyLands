@@ -1,21 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "./city-perimeter";
-import { cellHexVertices } from "./cell-plan";
+import { cellHexVertices, citySlots, HALL_FOOTPRINT } from "./cell-plan";
 
 describe("cityPerimeter", () => {
-  it.each([
-    [22, 36], [27, 38], [33, 42], [38, 46], [43, 48], [51, 52],
-  ])("forms only exposed edges for %i server cells", (count, expectedEdges) => {
+  it.each([22, 27, 33, 38, 43, 51])("forms only exposed edges for %i server cells", (count) => {
     const edges = cityPerimeter(count);
-    expect(edges).toHaveLength(expectedEdges);
-    expect(new Set(edges.map((edge) => `${edge.q},${edge.r},${edge.side}`)).size).toBe(expectedEdges);
-    expect(edges.every((edge) => edge.cellIndex >= 0)).toBe(true);
+    const own = new Set([...citySlots(count), ...HALL_FOOTPRINT].map(({ q, r }) => `${q},${r}`));
+    const dirs = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+    // every edge looks at a cell outside the city, and every outside-facing side of a city cell is an edge
+    expect(edges.every((e) => !own.has(`${e.q + dirs[e.side][0]},${e.r + dirs[e.side][1]}`))).toBe(true);
+    const exposed = citySlots(count).reduce((n, c) => n + dirs.filter(([dq, dr]) => !own.has(`${c.q + dq},${c.r + dr}`)).length, 0);
+    expect(edges).toHaveLength(exposed);
+    expect(new Set(edges.map((edge) => `${edge.q},${edge.r},${edge.side}`)).size).toBe(edges.length);
   });
 
-  it("uses the citadel as ground and does not build an inner wall around it", () => {
-    const edges = cityPerimeter(6);
-    expect(edges).toHaveLength(18);
-    expect(edges.some((edge) => edge.q === 0 && edge.r === 0)).toBe(false);
+  it("grows the city round the 2 x 2 city hall and never builds on it", () => {
+    const taken = new Set(HALL_FOOTPRINT.map(({ q, r }) => `${q},${r}`));
+    const cells = citySlots(51);
+    expect(HALL_FOOTPRINT).toHaveLength(4);
+    expect(new Set(cells.map(({ q, r }) => `${q},${r}`)).size).toBe(51);
+    expect(cells.some(({ q, r }) => taken.has(`${q},${r}`))).toBe(false);
+    expect(citySlots(22)).toEqual(cells.slice(0, 22));
+    expect(cityPerimeter(6).some((edge) => taken.has(`${edge.q},${edge.r}`))).toBe(false);
   });
 
   it("keeps perimeter segments on projected hex sides and selects one fixed gate edge", () => {

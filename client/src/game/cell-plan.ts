@@ -94,6 +94,45 @@ export function cellSlots(count: number): Slot[] {
   return out.slice(0, count);
 }
 
+/**
+ * The ground the city hall covers: a 2 x 2 block of cells (two in the upper row, two below), as the sprite does.
+ * The city cells grow round this block; the server only counts them.
+ */
+export const HALL_FOOTPRINT: Slot[] = [{ q: 0, r: 0 }, { q: 1, r: -1 }, { q: 0, r: 1 }, { q: 1, r: 0 }];
+
+const ground = ({ q, r }: Slot) => ({ x: 1.5 * q, y: Math.sqrt(3) * (r + q / 2) });
+const HALL_CENTRE = {
+  x: HALL_FOOTPRINT.reduce((s, c) => s + ground(c).x, 0) / HALL_FOOTPRINT.length,
+  y: HALL_FOOTPRINT.reduce((s, c) => s + ground(c).y, 0) / HALL_FOOTPRINT.length,
+};
+
+/**
+ * City cells in growth order: the nearest free cells to the city hall first, ties by angle. A longer list only
+ * appends, so the indices of the server cells keep their places while the city grows.
+ */
+export function citySlots(count: number): Slot[] {
+  const taken = new Set(HALL_FOOTPRINT.map((c) => `${c.q},${c.r}`));
+  const radius = 9;
+  const all: { slot: Slot; d: number; a: number }[] = [];
+  for (let q = -radius; q <= radius; q++) {
+    for (let r = -radius; r <= radius; r++) {
+      if (Math.abs(q + r) > radius || taken.has(`${q},${r}`)) continue;
+      const g = ground({ q, r });
+      const dx = g.x - HALL_CENTRE.x, dy = g.y - HALL_CENTRE.y;
+      all.push({ slot: { q, r }, d: Math.round(Math.hypot(dx, dy) * 1e4) / 1e4, a: (Math.atan2(dy, dx) + 2 * Math.PI) % (2 * Math.PI) });
+    }
+  }
+  all.sort((x, y) => x.d - y.d || x.a - y.a);
+  return all.slice(0, Math.max(0, count)).map((c) => c.slot);
+}
+
+/** Screen position of a city cell with the middle of the city hall at the origin. */
+export function cityCellPosition(slot: Slot): { x: number; y: number } {
+  const c = projectGroundPoint(HALL_CENTRE);
+  const p = cellScreenPosition(slot);
+  return { x: p.x - c.x, y: p.y - c.y };
+}
+
 /** Whether a building can stand on a cell: the same rule the server applies (cell_unavailable, cell_occupied). */
 export function fitsCell(building: string, cell: CellInfo, depositBuildings: Record<string, string>): boolean {
   if (cell.kind === "dead" || cell.building || cell.reserved) return false;

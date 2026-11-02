@@ -1,4 +1,4 @@
-import { cellHexVertices, cellScreenPosition, cellSlots, type Slot } from "./cell-plan";
+import { cellHexVertices, cityCellPosition, citySlots, HALL_FOOTPRINT, type Slot } from "./cell-plan";
 
 export interface CityPerimeterEdge {
   /** Array position in the perimeter list, useful for substituting the gate art. */
@@ -32,15 +32,15 @@ export function cityWallCellCount(cellCount: number, cityHallLevel: number | und
   return Math.min(total, Math.max(0, Math.floor(levelCapacity)));
 }
 
-/** Exposed sides of the city-cell union. The unbuildable citadel centre closes its inner ring. */
+/** Exposed sides of the city-cell union. The ground of the city hall closes the inner side. */
 export function cityPerimeter(cellCount: number): CityPerimeterEdge[] {
-  const cells = cellSlots(Math.max(0, cellCount));
+  const cells = citySlots(Math.max(0, cellCount));
   if (cells.length === 0) return [];
 
-  const occupied = new Set([...cells, { q: 0, r: 0 }].map(({ q, r }) => `${q},${r}`));
+  const occupied = new Set([...cells, ...HALL_FOOTPRINT].map(({ q, r }) => `${q},${r}`));
   const edges: CityPerimeterEdge[] = [];
   cells.forEach((cell, cellIndex) => {
-    const center = cellScreenPosition(cell);
+    const center = cityCellPosition(cell);
     NEIGHBORS.forEach((neighbor, side) => {
       if (occupied.has(`${cell.q + neighbor.q},${cell.r + neighbor.r}`)) return;
       const a = vertices[side];

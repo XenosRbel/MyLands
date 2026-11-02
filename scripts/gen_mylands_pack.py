@@ -723,7 +723,7 @@ def build():
         "services": services(),
         "estates": estates(),
         "unitDefs": units,
-        "geometry": {"empireWidth": 90, "empireHeight": 30, "kingdomWidth": 9, "kingdomHeight": 9, "proposed": True},
+        "geometry": {"empireWidth": 90, "empireHeight": 30, "kingdomWidth": 9, "kingdomHeight": 7, "proposed": True},
         "strings": strings,
     }
 

@@ -142,11 +142,11 @@
 | `empireWidth` | 90 | Целое не меньше 1 |
 | `empireHeight` | 30 | Целое не меньше 1 |
 | `kingdomWidth` | 9 | Целое не меньше 1 |
-| `kingdomHeight` | 9 | Целое не меньше 1 |
+| `kingdomHeight` | 7 | Целое не меньше 1 (референс заказчика: 9 × 7 = 63 поля) |
 | `proposed` | `true` | Значения предложены автором пака |
 
 1. Королевство имеет адрес `x-y`. Поле имеет адрес `x-y-n`.
-2. Полей в королевстве: `kingdomWidth * kingdomHeight`. Для 9 и 9 это 81.
+2. Полей в королевстве: `kingdomWidth * kingdomHeight`. Для 9 и 7 это 63.
 3. Поле `geometry` отделено от `params.mapWidth` и `params.mapHeight`.
 
 ## 10. Проверка

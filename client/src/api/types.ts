@@ -214,6 +214,7 @@ export interface MapTile {
   cityId?: number;
   cityName?: string;
   race?: string;
+  cityLevel?: number; // level of the central building
 }
 export interface Report {
   id: number;

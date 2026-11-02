@@ -427,7 +427,7 @@ export function MailScreen() {
   );
 }
 
-function Compose({ init, onClose }: { init: { to: string; alliance: boolean }; onClose: () => void }) {
+export function Compose({ init, onClose }: { init: { to: string; alliance: boolean }; onClose: () => void }) {
   const { world, t, toast } = useGame();
   const [to, setTo] = useState(init.to);
   const [subject, setSubject] = useState("");

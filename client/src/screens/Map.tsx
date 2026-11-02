@@ -256,7 +256,7 @@ function TilePanel({ tile, onMission }: { tile: MapTile | null; onMission: (k: s
   );
 }
 
-function MissionDialog({ kind, tile, onClose, onSent }: { kind: string; tile: MapTile; onClose: () => void; onSent: () => void }) {
+export function MissionDialog({ kind, tile, onClose, onSent }: { kind: string; tile: MapTile; onClose: () => void; onSent: () => void }) {
   const { idx, t, city, refresh, toast, world } = useGame();
   const [units, setUnits] = useState<Record<string, number>>({});
   const [cargo, setCargo] = useState<Record<string, number>>({});

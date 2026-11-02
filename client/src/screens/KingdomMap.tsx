@@ -1,0 +1,226 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, get } from "../api/client";
+import type { MapTile } from "../api/types";
+import { useGame, type Screen } from "../game/context";
+import { HUD_BUTTONS, resourceGlyph, type HudModal } from "../game/hud-model";
+import {
+  clampKingdom, fieldActions, fieldNumber, fieldTile, formatCoords, kingdomGeo, kingdomGrid, kingdomOf, moveKingdom,
+  type Dir, type FieldAction, type KingdomGeo,
+} from "../game/kingdom-model";
+import { Icon, Modal, fmt } from "../ui/kit";
+import { MissionDialog } from "./Map";
+import { MissionsScreen } from "./Missions";
+import { ResearchScreen } from "./Research";
+import { Compose, MailScreen, RankingsTable } from "./Social";
+import "./kingdom-map.css";
+
+const NUMBERS_KEY = "rf.mapNumbers";
+const WORLD_CHUNK = 64; // the map API answers at most 64 x 64 tiles
+
+function useStoredFlag(key: string, initial: boolean): [boolean, (v: boolean) => void] {
+  const [v, setV] = useState(() => { try { const s = localStorage.getItem(key); return s === null ? initial : s === "1"; } catch { return initial; } });
+  return [v, (n) => { setV(n); try { localStorage.setItem(key, n ? "1" : "0"); } catch { /* storage unavailable */ } }];
+}
+
+/** Terrain colours and cities of the whole world, drawn small. Two requests: the API limit is 64 tiles per side. */
+function WorldMiniMap({ geo, kx, ky, onPick }: { geo: KingdomGeo; kx: number; ky: number; onPick: (kx: number, ky: number) => void }) {
+  const { idx, world, t, overview } = useGame();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [tiles, setTiles] = useState<MapTile[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const parts: Promise<MapTile[]>[] = [];
+    for (let x = 0; x < geo.w; x += WORLD_CHUNK)
+      for (let y = 0; y < geo.h; y += WORLD_CHUNK)
+        parts.push(get<MapTile[]>(`/api/v1/worlds/${world.id}/map?x=${x}&y=${y}&w=${Math.min(WORLD_CHUNK, geo.w - x)}&h=${Math.min(WORLD_CHUNK, geo.h - y)}`));
+    Promise.all(parts).then((all) => { if (alive) setTiles(all.flat()); }, () => undefined);
+    return () => { alive = false; };
+  }, [world.id, geo.w, geo.h]);
+  const px = Math.max(2, Math.floor(560 / geo.w));
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const tile of tiles) {
+      ctx.fillStyle = idx.terrain(tile.terrain)?.color ?? "#556";
+      ctx.fillRect(tile.x * px, tile.y * px, px, px);
+      if (tile.cityId) {
+        ctx.fillStyle = tile.ownerId === overview?.player.id ? "#fff36b" : "#e24b3b";
+        ctx.fillRect(tile.x * px - 1, tile.y * px - 1, px + 2, px + 2);
+      }
+    }
+  }, [tiles, px, idx, overview?.player.id]);
+  const click = (e: React.MouseEvent) => {
+    const r = canvas.current!.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) / r.width) * geo.w), y = Math.floor(((e.clientY - r.top) / r.height) * geo.h);
+    const k = kingdomOf(x, y, geo);
+    onPick(k.kx, k.ky);
+  };
+  return (
+    <div className="km-mini" role="group" aria-label={t("kmMiniMap")}>
+      <canvas ref={canvas} width={geo.w * px} height={geo.h * px} onClick={click} />
+      <span className="km-mini-view" style={{ left: `${(kx * geo.kw / geo.w) * 100}%`, top: `${(ky * geo.kh / geo.h) * 100}%`, width: `${(geo.kw / geo.w) * 100}%`, height: `${(geo.kh / geo.h) * 100}%` }} />
+    </div>
+  );
+}
+
+export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
+  const g = useGame();
+  const { idx, t, world, city, overview, mapFocus } = g;
+  const geo = useMemo(() => kingdomGeo(idx.pack as never), [idx.pack]);
+  const start = kingdomOf(mapFocus?.x ?? city?.city.x ?? 0, mapFocus?.y ?? city?.city.y ?? 0, geo);
+  const [k, setK] = useState(() => clampKingdom(start.kx, start.ky, geo));
+  const [tiles, setTiles] = useState<MapTile[]>([]);
+  const [numbers, setNumbers] = useStoredFlag(NUMBERS_KEY, true);
+  const [picked, setPicked] = useState<MapTile | null>(null);
+  const [mission, setMission] = useState<FieldAction | null>(null);
+  const [modal, setModal] = useState<HudModal | "letter" | null>(null);
+  const [goX, setGoX] = useState(k.kx + 1);
+  const [goY, setGoY] = useState(k.ky + 1);
+  const grid = kingdomGrid(geo);
+
+  const load = useCallback(() => {
+    get<MapTile[]>(`/api/v1/worlds/${world.id}/map?x=${k.kx * geo.kw}&y=${k.ky * geo.kh}&w=${geo.kw}&h=${geo.kh}`).then(setTiles, () => undefined);
+  }, [world.id, k.kx, k.ky, geo.kw, geo.kh]);
+  useEffect(load, [load]);
+  useEffect(() => { setGoX(k.kx + 1); setGoY(k.ky + 1); }, [k.kx, k.ky]);
+
+  const byXY = useMemo(() => new Map(tiles.map((tile) => [tile.x + "," + tile.y, tile])), [tiles]);
+  const jump = (kx: number, ky: number) => setK(clampKingdom(kx, ky, geo));
+  const toMyCity = () => city && jump(kingdomOf(city.city.x, city.city.y, geo).kx, kingdomOf(city.city.x, city.city.y, geo).ky);
+  const move = (d: Dir) => setK((c) => moveKingdom(c.kx, c.ky, d, geo));
+  const cities = overview?.cities ?? [];
+  const nextCity = () => {
+    if (!city || cities.length < 2) return;
+    const n = cities[(cities.findIndex((c) => c.id === g.cityId) + 1) % cities.length];
+    g.setCityId(n.id);
+    jump(kingdomOf(n.x, n.y, geo).kx, kingdomOf(n.x, n.y, geo).ky);
+  };
+
+  const cityArt = (tile: MapTile) => {
+    const rel = tile.race ? idx.pack.theme.raceArt?.[tile.race]?.city_hall?.t1 : undefined;
+    return rel ? idx.assetUrl(rel) : idx.art("keep");
+  };
+  const act = (a: FieldAction) => {
+    if (!picked) return;
+    if (a === "enter") { navigate("city"); setPicked(null); }
+    else if (a === "watch") { setPicked(null); setModal("missions"); }
+    else if (a === "letter") setModal("letter");
+    else setMission(a);
+  };
+  const amber = idx.pack.resources.find((r) => r.kind === "premium");
+  const clock = new Intl.DateTimeFormat(g.locale === "ru" ? "ru-RU" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(api.now());
+  const unread = overview?.unreadNotifications ?? 0;
+  const labelOf = (id: string) => ({ shop: t("hudShop"), science: t("research"), map: t("city"), mail: t("mail"), missions: t("missions") }[id] ?? id);
+  const forumUrl = import.meta.env.VITE_FORUM_URL as string | undefined;
+  const wikiUrl = import.meta.env.VITE_WIKI_URL as string | undefined;
+  const picks = picked ? idx.terrain(picked.terrain) : undefined;
+  const pickedActions = picked ? fieldActions(picked, !!picks?.passable, picked.ownerId === overview?.player.id) : [];
+
+  return (
+    <div className="km" data-testid="kingdom-map">
+      <header className="hud-top km-top">
+        <div className="hud-top-left">
+          {[[forumUrl, t("hudForum"), "scroll"], [wikiUrl, t("hudWiki"), "book"]].map(([url, label, icon]) => url
+            ? <a key={label} className="hud-round" href={url} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}><Icon name={icon!} size={26} /></a>
+            : <button key={label} type="button" className="hud-round" disabled title={`${label}: ${t("hudNoLink")}`} aria-label={label}><Icon name={icon!} size={26} /></button>)}
+          <button type="button" className="hud-round" title={t("hudRankings")} aria-label={t("hudRankings")} onClick={() => setModal("rankings")}><Icon name="star" size={26} /></button>
+          <time className="hud-clock" role="timer" aria-label={t("gameTime")}>{clock}</time>
+        </div>
+        {city && (
+          <div className="km-plate" title={`${city.city.name} [${formatCoords(city.city.x, city.city.y, geo)}]`}>
+            <strong>{city.city.name}</strong><small>[{formatCoords(city.city.x, city.city.y, geo)}]</small>
+            <button type="button" className="km-next" aria-label={t("kmNext")} title={t("kmNext")} disabled={cities.length < 2} onClick={nextCity}>▶</button>
+          </div>
+        )}
+        <div className="hud-top-right">
+          {amber && city && <div className="hud-medal" title={idx.name(amber.id)}><Icon name={resourceGlyph(amber.id, idx.icon(amber.id))} size={26} /><b>{fmt(city.resources[amber.id] ?? 0)}</b></div>}
+          <button type="button" className={"hud-round" + (numbers ? " on" : "")} aria-pressed={numbers} title={t("kmNumbers")} aria-label={t("kmNumbers")} onClick={() => setNumbers(!numbers)}><b>#</b></button>
+          <button type="button" className="hud-round" title={t("hudSettings")} aria-label={t("hudSettings")} onClick={() => navigate("profile")}><Icon name="gear" size={26} /></button>
+          <button type="button" className="hud-round" title={t("hudExit")} aria-label={t("hudExit")} onClick={() => g.leaveWorld()}><Icon name="close" size={26} /></button>
+        </div>
+      </header>
+
+      <section className="km-scroll" aria-label={`${t("kmKingdom")} ${k.kx + 1}-${k.ky + 1}`}>
+        <div className="km-grid" style={{ ["--kw" as string]: geo.kw, ["--kh" as string]: geo.kh }}>
+          {Array.from({ length: geo.kw * geo.kh }, (_, i) => {
+            const n = i + 1;
+            const xy = fieldTile(k.kx, k.ky, n, geo);
+            const tile = xy ? byXY.get(xy.x + "," + xy.y) : undefined;
+            if (!xy || !tile) return <span key={n} className="km-field void" aria-hidden="true" />;
+            const art = idx.art(tile.neutral ?? tile.terrain) || idx.art(tile.terrain);
+            const own = tile.ownerId === overview?.player.id;
+            const ter = idx.terrain(tile.terrain);
+            return (
+              <button key={n} type="button" className={"km-field" + (own ? " own" : "") + (picked?.x === tile.x && picked.y === tile.y ? " picked" : "")}
+                style={{ background: art ? `center / cover url("${idx.art(tile.terrain)}")` : ter?.color }}
+                title={`${t("kmField")} ${n} · ${xy.x}:${xy.y}`} aria-label={`${t("kmField")} ${n}${tile.cityName ? ": " + tile.cityName : ""}`}
+                data-field={n} onClick={() => setPicked(tile)}>
+                {numbers && <i className="km-no">{n}</i>}
+                {tile.cityId ? (
+                  <span className="km-city">
+                    <img src={cityArt(tile)} alt="" draggable={false} />
+                    <em>{tile.cityName}{tile.cityLevel ? ` [${tile.cityLevel}]` : ""}</em>
+                    <small>{tile.owner}</small>
+                  </span>
+                ) : tile.neutral ? (
+                  <span className={"km-neutral" + (tile.cleared ? " cleared" : "")}>{idx.art(tile.neutral) ? <img src={idx.art(tile.neutral)} alt="" draggable={false} /> : <b>{tile.neutralLevel}</b>}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="km-bottom">
+        <div className="hud-actions km-actions">
+          {HUD_BUTTONS.map((b) => (
+            <button key={b.id} type="button" className={"hud-action hud-action-" + b.id} title={labelOf(b.id)} aria-label={labelOf(b.id)}
+              onClick={() => (b.action.kind === "modal" ? setModal(b.action.modal) : navigate(b.id === "map" ? "city" : b.action.screen))}>
+              <Icon name={b.icon === "map" ? "castle" : b.icon} size={38} />
+              {b.id === "mail" && unread > 0 && <span className="hud-badge">{unread}</span>}
+            </button>
+          ))}
+        </div>
+        <WorldMiniMap geo={geo} kx={k.kx} ky={k.ky} onPick={jump} />
+        <div className="km-nav">
+          <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
+          <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
+          <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>
+          <button type="button" className="hud-round small" title={t("kmCenter")} aria-label={t("kmCenter")} onClick={toMyCity}><Icon name="castle" size={18} /></button>
+          <div className="km-compass" role="group" aria-label="N S E W">
+            {(["N", "W", "E", "S"] as Dir[]).map((d) => <button key={d} type="button" className={"km-dir km-dir-" + d} aria-label={d} onClick={() => move(d)}>{d}</button>)}
+          </div>
+        </div>
+        <button type="button" className="hud-hero" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}>
+          <Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small>
+        </button>
+      </footer>
+
+      {picked && !mission && !modal && (
+        <Modal title={picked.cityName ?? `${t("kmField")} ${fieldNumber(picked.x, picked.y, geo)} · ${formatCoords(picked.x, picked.y, geo)}`} onClose={() => setPicked(null)}>
+          <div className="km-menu">
+            {picked.owner && <p className="muted">{picked.owner}{picked.alliance ? ` [${picked.alliance}]` : ""}{picked.race ? ` · ${idx.name(picked.race)}` : ""}</p>}
+            {pickedActions.length === 0 && <p className="muted">{t("impassable")}</p>}
+            {pickedActions.map((a) => (
+              <button key={a} type="button" className={"btn" + (a === "attack" ? " danger" : " primary")} onClick={() => act(a)}>
+                {{ enter: t("kmEnter"), watch: t("kmWatch"), letter: t("kmLetter") }[a as string] ?? (a === "scout" ? (picked.cityId ? t("kmSpy") : t("kmExplore")) : t(("kind_" + a) as never))}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+      {picked && mission && <MissionDialog kind={mission} tile={picked} onClose={() => setMission(null)} onSent={() => { setMission(null); setPicked(null); load(); }} />}
+      {picked && modal === "letter" && picked.owner && <Compose init={{ to: picked.owner, alliance: false }} onClose={() => { setModal(null); setPicked(null); }} />}
+      {modal && modal !== "letter" && (
+        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide onClose={() => setModal(null)}>
+          {modal === "research" && <ResearchScreen />}
+          {modal === "mail" && <MailScreen />}
+          {modal === "missions" && <MissionsScreen />}
+          {modal === "rankings" && <RankingsTable />}
+        </Modal>
+      )}
+    </div>
+  );
+}

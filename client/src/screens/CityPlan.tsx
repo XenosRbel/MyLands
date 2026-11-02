@@ -4,6 +4,7 @@ import type { BuildingView, CellView, VillageCellView, VillageView } from "../ap
 import { cellArtKeys, cellHexGeometry, cellScreenPosition, cellSlots } from "../game/cell-plan";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
+import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
 import { gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
@@ -12,32 +13,33 @@ import "./city-plan.css";
 const HEX_RADIUS_CQW = 3.5;
 const WALL_ART_SLOPE = 18;
 const OBJECT_LAYER = 200;
-type PickedCell = { cityId: number; board: "city" | number; index: number };
 
-/** Painted cell board shared by the city and its villages. */
+type BoardKey = "city" | number;
+type PickedCell = { cityId: number; board: BoardKey; index: number };
+
+/** The city board and the four village boards stand on one scene, as in the original. */
 export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   const { city, cityId, idx, t, overview } = useGame();
-  const [board, setBoard] = useState<"city" | number>("city");
   const [picked, setPicked] = useState<PickedCell | null>(null);
-  useEffect(() => { setBoard("city"); setPicked(null); }, [cityId]);
+  useEffect(() => { setPicked(null); }, [cityId]);
   if (!city?.plan?.length) return null;
 
   const prefs = useCityViewPrefs();
   const layout = idx.pack.params.cityLayout ?? {};
+  const place = layoutFor(city.terrain);
   const citadel = city.buildings.find((b) => b.id === layout.levelBuilding);
-  const village = typeof board === "number" ? city.villages?.find((item) => item.index === board) : undefined;
-  const boardCells = village ? village.cells : city.plan;
-  const slots = cellSlots(Math.max(0, ...boardCells.map((cell) => cell.index + 1)));
   const hexGeometry = cellHexGeometry();
   const defenseArt = overview ? idx.pack.ui.cityGateArt?.[overview.player.race] : undefined;
-  const walledCellCount = cityWallCellCount(boardCells.length, citadel?.level, layout.maxByLevel);
-  const edges = board === "city" && defenseArt ? cityPerimeter(walledCellCount) : [];
+  const walledCellCount = cityWallCellCount(city.plan.length, citadel?.level, layout.maxByLevel);
+  const edges = defenseArt ? cityPerimeter(walledCellCount) : [];
   const gateIndex = gateEdgeIndex(edges);
-  const gateArt = overview && city.gate
-    ? gateArtPath(idx.pack, overview.player.race, city.gate.state)
-    : null;
-  const selected = picked?.cityId === city.city.id && picked.board === board
-    ? boardCells.find((cell) => cell.index === picked.index) : undefined;
+  const gateArt = overview && city.gate ? gateArtPath(idx.pack, overview.player.race, city.gate.state) : null;
+  const boards: { key: BoardKey; cells: (CellView | VillageCellView)[] }[] = [
+    { key: "city", cells: city.plan },
+    ...(city.villages ?? []).map((v) => ({ key: v.index as BoardKey, cells: v.cells as (CellView | VillageCellView)[] })),
+  ];
+  const isPicked = (board: BoardKey, index: number) => picked?.cityId === city.city.id && picked.board === board && picked.index === index;
+  const selected = picked?.cityId === city.city.id ? boards.find((b) => b.key === picked.board)?.cells.find((cell) => cell.index === picked.index) : undefined;
   const label = (c: CellView | VillageCellView): string => {
     if (c.building) return `${idx.name(c.building)}${"level" in c && c.level ? ` · ${t("level")} ${c.level}` : ""}`;
     if (c.reserved) return `${t("cellReserved")}: ${idx.name(c.reserved)}`;
@@ -50,29 +52,15 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
     const keys = cellArtKeys(city.terrain ?? "", { kind, deposit: c.deposit });
     return { terrain: idx.art(keys.terrain), surface: idx.art(keys.surface) };
   };
-  const pick = (index: number) => setPicked({ cityId: city.city.id, board, index });
+  const pick = (board: BoardKey, index: number) => setPicked({ cityId: city.city.id, board, index });
+  const at = (board: BoardKey) => placeOf(place, board);
 
   return (
-    <div className={`city-plan${prefs.grid ? "" : " no-grid"}${village ? ` village-board village-${village.index}` : ""}`} role="group" aria-label={t("cityPlan")}>
-      <nav className="city-plan-boards" aria-label={t("cityPlan")}>
-        <button type="button" className={board === "city" ? "active" : ""} aria-pressed={board === "city"} onClick={() => { setBoard("city"); setPicked(null); }}>{t("cityBoard")}</button>
-        {(city.villages ?? []).map((v) => (
-          <button type="button" key={v.index} className={board === v.index ? "active" : ""} aria-pressed={board === v.index} onClick={() => { setBoard(v.index); setPicked(null); }}>
-            {t("villageBoard")} {v.index + 1}
-          </button>
-        ))}
-      </nav>
-      <p className="city-plan-hint">{board === "city" ? t("pickCell") : t("pickVillageCell")}</p>
-      {board === "city" && (city.villages ?? []).map((item) => (
-        <button type="button" key={item.index} className={`city-plan-village-site site-${item.index}`}
-          title={`${t("villageBoard")} ${item.index + 1}`} aria-label={`${t("villageBoard")} ${item.index + 1}`}
-          onClick={() => { setBoard(item.index); setPicked(null); }}>
-          <Icon name="castle" size={18} /><span>{t("villageBoard")} {item.index + 1}</span>
-        </button>
-      ))}
+    <div className={`city-plan${prefs.grid ? "" : " no-grid"}`} role="group" aria-label={t("cityPlan")}>
+      <p className="city-plan-hint">{t("pickCell")}</p>
       <div className="city-plan-canvas">
-      {board === "city" && citadel && (
-        <button type="button" className="city-plan-citadel" style={{ zIndex: OBJECT_LAYER + 1 }} title={idx.name(citadel.id)} onClick={() => onOpen(citadel)}>
+      {citadel && (
+        <button type="button" className="city-plan-citadel" style={{ zIndex: OBJECT_LAYER + 1, left: `${place.city.x}%`, top: `${place.city.y}%`, ["--bs" as string]: place.city.scale }} title={idx.name(citadel.id)} onClick={() => onOpen(citadel)}>
           {idx.art(citadel.id, citadel.level) ? <img src={idx.art(citadel.id, citadel.level)} alt="" draggable={false} /> : <Icon name="castle" size={44} />}
           <small>{idx.name(citadel.id)}{prefs.levels ? ` · ${citadel.level}` : ""}</small>
         </button>
@@ -86,6 +74,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         const edgeOn = Math.abs(dx) < 0.001;
         const width = edgeOn ? 0.3 : Math.abs(dx) * 1.2;
         const height = edgeOn ? Math.abs(dy) + 0.6 : width / 2;
+        const k = HEX_RADIUS_CQW * place.city.scale;
         // Shear the baseline while keeping towers upright. Rotating the whole
         // sprite used to turn roofs upside down on the reversed polygon edges.
         const skew = edgeOn ? 0 : Math.atan(dy / dx - Math.tan(WALL_ART_SLOPE * Math.PI / 180)) * 180 / Math.PI;
@@ -95,17 +84,23 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           data-state={isGate ? city.gate?.state ?? "closed" : undefined}
           src={idx.assetUrl(artPath)} alt="" aria-hidden="true" draggable={false}
           style={{
-            left: `calc(50% + ${edge.midpoint.x * HEX_RADIUS_CQW}cqw)`,
-            top: `calc(50% + ${edge.midpoint.y * HEX_RADIUS_CQW}cqw)`,
-            width: `${width * HEX_RADIUS_CQW}cqw`,
-            height: `${height * HEX_RADIUS_CQW}cqw`,
+            left: `calc(${place.city.x}% + ${edge.midpoint.x * k}cqw)`,
+            top: `calc(${place.city.y}% + ${edge.midpoint.y * k}cqw)`,
+            width: `${width * k}cqw`,
+            height: `${height * k}cqw`,
             zIndex: Math.round(OBJECT_LAYER + 2 + edge.midpoint.y * 10),
             transform: `translate(-50%, ${edgeOn ? "-50%" : "-75%"}) skewY(${skew}deg)`,
           }} />;
       })}
-      {boardCells.map((c) => {
+      {boards.map(({ key: board, cells: boardCells }) => {
+        const p = at(board);
+        const slots = cellSlots(Math.max(0, ...boardCells.map((cell) => cell.index + 1)));
+        const k = HEX_RADIUS_CQW * p.scale;
+        return boardCells.map((c) => {
         const s = slots[c.index];
-        const position = cellScreenPosition(s);
+        const base = cellScreenPosition(s);
+        const [ox, oy] = cellOffset(place, board, c.index);
+        const position = { x: base.x + ox, y: base.y + oy };
         const free = !c.building && !c.reserved && !("kind" in c && c.kind === "dead");
         const cellKind = "kind" in c ? c.kind : c.deposit ? "deposit" : "plain";
         const cellArt = art(c);
@@ -114,28 +109,30 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         const buildingLevel = "level" in c ? c.level : building?.level;
         const buildingArt = c.building ? idx.art(c.building, buildingLevel) : c.reserved ? idx.buildArt(c.reserved) : "";
         const positionStyle = {
-          left: `calc(50% + ${position.x * HEX_RADIUS_CQW}cqw)`,
-          top: `calc(50% + ${position.y * HEX_RADIUS_CQW}cqw)`,
+          left: `calc(${p.x}% + ${position.x * k}cqw)`,
+          top: `calc(${p.y}% + ${position.y * k}cqw)`,
+          ["--bs" as string]: p.scale,
         };
         const depth = Math.round(OBJECT_LAYER + position.y * 10);
+        const on = isPicked(board, c.index);
         return (
-          <span key={`cell-layer-${c.index}`} className="city-plan-cell-layer">
-          <button key={c.index} type="button"
-            className={`plan-cell ${cellKind}${c.deposit ? ` deposit-${c.deposit}` : ""}${c.building ? " built" : ""}${c.reserved ? " reserved" : ""}${free ? " free" : ""}${picked?.cityId === city.city.id && picked.board === board && picked.index === c.index ? " picked" : ""}`}
+          <span key={`cell-layer-${board}-${c.index}`} className="city-plan-cell-layer">
+          <button type="button"
+            className={`plan-cell ${cellKind}${c.deposit ? ` deposit-${c.deposit}` : ""}${c.building ? " built" : ""}${c.reserved ? " reserved" : ""}${free ? " free" : ""}${on ? " picked" : ""}`}
             style={{
               ...positionStyle,
-              width: `${hexGeometry.width * HEX_RADIUS_CQW}cqw`,
-              height: `${hexGeometry.height * HEX_RADIUS_CQW}cqw`,
+              width: `${hexGeometry.width * k}cqw`,
+              height: `${hexGeometry.height * k}cqw`,
               clipPath: hexGeometry.clipPath,
               zIndex: 1,
             }}
-            title={label(c)} aria-label={`${c.index + 1}. ${label(c)}`} aria-pressed={picked?.cityId === city.city.id && picked.board === board && picked.index === c.index}
-            data-cell={c.index} data-terrain={city.terrain ?? ""} disabled={"kind" in c && c.kind === "dead" && !c.building}
+            title={label(c)} aria-label={`${c.index + 1}. ${label(c)}`} aria-pressed={on}
+            data-cell={c.index} data-board={board} data-terrain={city.terrain ?? ""} disabled={"kind" in c && c.kind === "dead" && !c.building}
             onClick={() => {
               if (board === "city" && c.building) {
                 const b = city.buildings.find((x) => x.id === c.building);
                 if (b) onOpen(b);
-              } else if (free || (typeof board === "number" && !c.reserved)) pick(c.index);
+              } else if (free || (board !== "city" && !c.reserved)) pick(board, c.index);
             }}>
             <span className="cell-paint" aria-hidden="true" style={{ clipPath: hexGeometry.clipPath }}>
               {cellKind === "dead" && cellArt.surface ? <img className="cell-dead-paint" src={cellArt.surface} alt="" draggable={false} /> : null}
@@ -148,7 +145,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             style={{ ...positionStyle, zIndex: depth + 1 }} /> : null}
           {buildingArt && c.building && building ? <button type="button" className="plan-cell-building-hit"
             style={{ ...positionStyle, zIndex: depth + 1 }} title={label(c)} aria-label={label(c)}
-            onClick={() => board === "city" ? onOpen(building) : pick(c.index)}><img className="plan-cell-building" src={buildingArt} alt="" draggable={false} /></button>
+            onClick={() => board === "city" ? onOpen(building) : pick(board, c.index)}><img className="plan-cell-building" src={buildingArt} alt="" draggable={false} /></button>
             : buildingArt ? <img className="plan-cell-building reserved" src={buildingArt} alt="" aria-hidden="true" draggable={false}
               style={{ ...positionStyle, zIndex: depth + 1 }} /> : null}
           {prefs.numbers && !c.building ? <span className="plan-cell-no" aria-hidden="true"
@@ -157,10 +154,11 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             style={{ ...positionStyle, zIndex: depth + 3 }}>{buildingLevel}</span> : null}
           </span>
         );
+      });
       })}
       </div>
-      {selected && board === "city" && "kind" in selected && <CellBuildModal key={`${city.city.id}:${selected.index}`} cell={selected} onClose={() => setPicked(null)} />}
-      {selected && village && <VillageCellModal key={`${city.city.id}:${board}:${selected.index}`} village={village} cell={selected as VillageCellView} onClose={() => setPicked(null)} />}
+      {selected && picked?.board === "city" && "kind" in selected && <CellBuildModal key={`${city.city.id}:city:${selected.index}`} cell={selected} onClose={() => setPicked(null)} />}
+      {selected && typeof picked?.board === "number" && <VillageCellModal key={`${city.city.id}:${picked.board}:${selected.index}`} village={city.villages!.find((v) => v.index === picked.board)!} cell={selected as VillageCellView} onClose={() => setPicked(null)} />}
     </div>
   );
 }

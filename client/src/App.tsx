@@ -4,6 +4,7 @@ import type { Account, Session, World } from "./api/types";
 import { GameProvider } from "./game/context";
 import type { Pack } from "./game/pack";
 import { AuthScreen, WorldScreen } from "./screens/Auth";
+import { CityLayoutTool } from "./screens/CityLayoutTool";
 import { Shell } from "./screens/Shell";
 import type { PlatformAdapter } from "./platform/adapter";
 import { supportedLocales } from "./i18n/ui";
@@ -22,7 +23,12 @@ function initialLocale(platform: PlatformAdapter): string {
   return supportedLocales.includes(cand) ? cand : "en";
 }
 
+/** `?tool=city-layout` opens the developer tool that lays the city cells out on the scene background. */
 export function App({ platform }: { platform: PlatformAdapter }) {
+  return new URLSearchParams(location.search).get("tool") === "city-layout" ? <CityLayoutTool /> : <GameApp platform={platform} />;
+}
+
+function GameApp({ platform }: { platform: PlatformAdapter }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [booting, setBooting] = useState(true);
   const [entered, setEntered] = useState<{ world: World; pack: Pack } | null>(null);

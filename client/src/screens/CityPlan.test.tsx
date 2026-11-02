@@ -121,8 +121,8 @@ describe("CityPlan resource art", () => {
     const root = createRoot(host);
     try {
       await act(async () => root.render(<CityPlan onOpen={onOpen} />));
-      await act(async () => host.querySelector<HTMLButtonElement>(".city-plan-village-site")!.click());
-      expect(host.querySelector('.plan-cell[data-cell="5"]')).not.toBeNull();
+      // the village board stands on the scene without any switch
+      expect(host.querySelector('.plan-cell[data-board="3"][data-cell="5"]')).not.toBeNull();
       expect(host.querySelector<HTMLImageElement>(".plan-cell-building")!.getAttribute("src")).toBe("/houses-2.webp");
       await act(async () => host.querySelector<HTMLButtonElement>(".plan-cell-building-hit")!.click());
       expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("villageBoard 4 · 6");

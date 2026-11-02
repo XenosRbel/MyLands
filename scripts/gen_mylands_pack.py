@@ -284,6 +284,9 @@ RESOURCE_ICONS = {"gold": "gold", "wood": "wood", "stone": "stone", "iron": "iro
 
 def terrain_art():
     out = {t: f"terrain/{t}.webp" for t in TERRAIN_ART}
+    # one full-scene plate per terrain behind the city and village boards; the default is the steppe plate
+    out.update({f"city_background_{t}": f"terrain/city-backgrounds/{t}.webp" for t in TERRAIN_ART})
+    out["city_background_default"] = "terrain/city-backgrounds/steppe.webp"
     missing = [p for p in out.values() if not (OUT.parent / "assets" / p).is_file()]
     if missing:
         raise FileNotFoundError(f"missing terrain art: {', '.join(missing)}")

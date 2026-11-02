@@ -576,6 +576,202 @@ def crest(w=120, h=145):
     save(to_img(rgb, np.clip(d + 0.5, 0, 1)), "dock-crest.webp")
 
 
+# ---------------------------------------------------------------- grey pictograms of the science tree (T-044)
+GREY = [(0.0, (26, 26, 26)), (0.10, (118, 118, 118)), (0.26, (236, 236, 236)), (0.5, (172, 172, 172)), (0.78, (98, 98, 98)), (1.0, (36, 36, 36))]
+
+
+def sci(fn):
+    """Run a drawing function that returns a mask and emboss it in grey."""
+    m, d = canvas()
+    fn(d)
+    return icon_from_mask(m, tint=GREY)
+
+
+def _rot(d, poly, cx, cy, deg):
+    a = math.radians(deg)
+    return [(cx + (x - cx) * math.cos(a) - (y - cy) * math.sin(a), cy + (x - cx) * math.sin(a) + (y - cy) * math.cos(a)) for x, y in poly]
+
+
+def sci_hammers(d):
+    for deg in (40, -40):
+        d.polygon(_rot(d, [(238, 90), (274, 90), (274, 440), (238, 440)], 256, 256, deg), fill=255)
+        d.polygon(_rot(d, [(170, 70), (342, 70), (342, 150), (170, 150)], 256, 256, deg), fill=255)
+
+
+def sci_shovel(d):
+    d.polygon(_rot(d, [(244, 40), (268, 40), (268, 330), (244, 330)], 256, 256, 35), fill=255)
+    d.polygon(_rot(d, [(190, 300), (322, 300), (300, 460), (256, 480), (212, 460)], 256, 256, 35), fill=255)
+    d.polygon(_rot(d, [(214, 30), (298, 30), (298, 70), (214, 70)], 256, 256, 35), fill=255)
+
+
+def sci_mallet(d):
+    d.polygon(_rot(d, [(240, 200), (272, 200), (272, 470), (240, 470)], 256, 256, 30), fill=255)
+    d.polygon(_rot(d, [(150, 90), (362, 90), (362, 220), (150, 220)], 256, 256, 30), fill=255)
+
+
+def sci_helmet(d):
+    d.pieslice((110, 90, 402, 390), 180, 360, fill=255)
+    d.rectangle((110, 240, 402, 400), fill=255)
+    d.polygon([(110, 400), (402, 400), (370, 450), (142, 450)], fill=255)
+    d.rectangle((236, 250, 276, 400), fill=0)
+    d.line((150, 300, 362, 300), fill=0, width=10)
+
+
+def sci_bow(d):
+    d.arc((120, 60, 420, 460), 270, 90, fill=255, width=26)
+    d.line((270, 80, 270, 440), fill=255, width=7)
+    d.line((90, 440, 420, 90), fill=255, width=12)
+    d.polygon([(420, 70), (450, 70), (440, 120), (390, 100)], fill=255)
+
+
+def sci_key(d):
+    d.ellipse((90, 90, 250, 250), outline=255, width=34)
+    d.rectangle((226, 224, 440, 260), fill=255)
+    d.rectangle((372, 250, 400, 320), fill=255)
+    d.rectangle((412, 250, 440, 300), fill=255)
+
+
+def sci_crown(d):
+    d.polygon([(90, 400), (90, 160), (190, 270), (256, 110), (322, 270), (422, 160), (422, 400)], fill=255)
+    d.rectangle((90, 400, 422, 450), fill=255)
+    for x in (130, 256, 382):
+        d.ellipse((x - 14, 340, x + 14, 368), fill=0)
+
+
+def sci_horseshoe(d):
+    d.arc((110, 90, 402, 430), 150, 390, fill=255, width=56)
+    for deg in (150, 200, 340, 30):
+        a = math.radians(deg)
+        d.ellipse((256 + 118 * math.cos(a) - 9, 262 + 150 * math.sin(a) - 9, 256 + 118 * math.cos(a) + 9, 262 + 150 * math.sin(a) + 9), fill=0)
+
+
+def sci_wing(d):
+    for k in range(5):
+        d.polygon(_rot(d, [(256, 400), (150 + k * 16, 120 + k * 36), (190 + k * 18, 110 + k * 36), (292, 390)], 256, 400, -10 + k * 4), fill=255)
+    d.polygon([(256, 420), (430, 220), (452, 250), (300, 430)], fill=255)
+
+
+def sci_tower(d):
+    d.rectangle((170, 140, 342, 450), fill=255)
+    for x in (160, 230, 300):
+        d.rectangle((x, 90, x + 50, 150), fill=255)
+    d.pieslice((220, 330, 292, 450), 180, 360, fill=0)
+    d.rectangle((220, 390, 292, 450), fill=0)
+    d.rectangle((244, 200, 268, 260), fill=0)
+
+
+def sci_pickaxe(d):
+    d.polygon(_rot(d, [(244, 120), (272, 120), (272, 460), (244, 460)], 256, 256, 35), fill=255)
+    d.arc((90, 70, 420, 330), 200, 340, fill=255, width=40)
+
+
+def sci_house(d):
+    d.polygon([(70, 260), (256, 90), (442, 260)], fill=255)
+    d.rectangle((120, 250, 392, 440), fill=255)
+    d.rectangle((226, 330, 286, 440), fill=0)
+    d.rectangle((140, 290, 190, 340), fill=0)
+
+
+def sci_bishop(d):
+    d.ellipse((216, 70, 296, 150), fill=255)
+    d.polygon([(256, 140), (330, 300), (300, 380), (212, 380), (182, 300)], fill=255)
+    d.rectangle((150, 380, 362, 430), fill=255)
+    d.line((220, 150, 292, 220), fill=0, width=10)
+
+
+def sci_coins(d):
+    d.ellipse((90, 300, 330, 440), fill=255)
+    d.ellipse((150, 220, 390, 360), fill=255)
+    d.ellipse((190, 130, 430, 270), fill=255)
+    for box in ((110, 320, 310, 420), (170, 240, 370, 340), (210, 150, 410, 250)):
+        d.ellipse(box, outline=0, width=8)
+
+
+def sci_eye(d):
+    d.pieslice((70, 140, 442, 560), 200, 340, fill=255)
+    d.pieslice((70, -50, 442, 372), 20, 160, fill=255)
+    d.ellipse((196, 196, 316, 316), fill=0)
+    d.ellipse((226, 226, 286, 286), fill=255)
+
+
+def sci_cart(d):
+    d.rectangle((110, 190, 400, 330), fill=255)
+    d.arc((120, 90, 390, 330), 180, 360, fill=255, width=26)
+    for cx in (170, 340):
+        d.ellipse((cx - 56, 320, cx + 56, 432), fill=255)
+        d.ellipse((cx - 22, 354, cx + 22, 398), fill=0)
+
+
+def sci_cross(d):
+    d.rectangle((216, 90, 296, 430), fill=255)
+    d.rectangle((120, 190, 392, 270), fill=255)
+
+
+def sci_people(d):
+    for cx, top in ((150, 200), (256, 150), (362, 200)):
+        d.ellipse((cx - 44, top - 10, cx + 44, top + 78), fill=255)
+        d.pieslice((cx - 70, top + 90, cx + 70, top + 330), 180, 360, fill=255)
+
+
+def sci_sword(d):
+    d.polygon([(250, 60), (274, 60), (292, 340), (232, 340)], fill=255)
+    d.rectangle((160, 340, 364, 372), fill=255)
+    d.rectangle((244, 372, 280, 450), fill=255)
+    d.ellipse((232, 440, 292, 490), fill=255)
+
+
+def sci_trowel(d):
+    d.polygon(_rot(d, [(140, 200), (370, 200), (256, 360)], 256, 256, 35), fill=255)
+    d.rectangle((244, 340, 268, 470), fill=255)
+    d.rectangle((120, 440, 400, 480), fill=255)
+
+
+SCI_ICONS = [sci_hammers, sci_shovel, sci_mallet, sci_helmet, sci_bow, sci_key, sci_crown, sci_horseshoe, sci_wing, sci_tower, sci_pickaxe,
+             sci_house, sci_bishop, sci_coins, sci_eye, sci_cart, sci_cross, sci_people, sci_sword, sci_trowel]
+
+
+def science_icons():
+    for fn in SCI_ICONS:
+        save(sci(fn), "sci-" + fn.__name__[4:] + ".webp")
+
+
+def science_frame(size=128):
+    """The dark tile of a science node: a stone square with studs in the corners and a shaded face."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    d = -sdf_round_rect(size, size, 0, 0, size, size, 6)
+    band = 7
+    rgb = bevel(np.clip(d, 0, band), band, [(0, (20, 20, 20)), (0.2, (150, 150, 150)), (0.4, (70, 70, 70)), (1, (22, 22, 22))])
+    face = ramp(yy / size, [(0, (84, 84, 84)), (1, (44, 44, 44))]) * (0.9 + 0.2 * fbm(size, size, (3, 8), 21))[..., None]
+    rgb = np.where((d > band)[..., None], face, rgb)
+    img = to_img(rgb, np.clip(d + 0.5, 0, 1))
+    for cx, cy in ((9, 9), (size - 9, 9), (9, size - 9), (size - 9, size - 9)):
+        ImageDraw.Draw(img).ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=(16, 16, 16, 255), outline=(170, 170, 170, 255))
+    save(img, "sci-frame.webp")
+
+
+def science_medal(size=256):
+    """The round laurel medal of a specialisation: an iron ring with leaves and a dark bowl."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    c = size / 2
+    r = np.hypot(xx + 0.5 - c, yy + 0.5 - c)
+    R, ring = size / 2 - 4, size * 0.13
+    iron = [(0, (18, 18, 18)), (0.2, (150, 150, 150)), (0.45, (74, 74, 74)), (1, (22, 22, 22))]
+    rgb = bevel(np.clip(R - r, 0, ring), ring, iron)
+    bowl = ramp(np.clip(r / (R - ring), 0, 1), [(0, (52, 52, 52)), (0.7, (22, 22, 22)), (1, (8, 8, 8))])
+    rgb = np.where((r < R - ring)[..., None], bowl, rgb)
+    img = to_img(rgb, np.clip(R - r + 0.5, 0, 1))
+    leaves = Image.new("L", (size * 2, size * 2), 0)
+    d = ImageDraw.Draw(leaves)
+    for side in (-1, 1):
+        for k in range(9):
+            a = math.radians(200 + k * 17) if side < 0 else math.radians(-20 - k * 17)
+            cx, cy = size + side * 0 + math.cos(a) * size * 0.95, size + math.sin(a) * size * 0.95
+            d.ellipse((cx - 26, cy - 14, cx + 26, cy + 14), fill=255)
+    lf = emboss(leaves.resize((size, size), Image.LANCZOS), stops=GREY, blur=4)
+    img.alpha_composite(lf)
+    save(img, "sci-medal.webp")
+
+
 def main():
     gold = gold_frame()
     save(gold, "gold-frame.webp")
@@ -594,6 +790,9 @@ def main():
     dock_cluster()
     socket()
     crest()
+    science_icons()
+    science_frame()
+    science_medal()
     for name, fn in [("chest", icon_chest), ("flask", icon_flask), ("castle", icon_castle), ("mail", icon_mail), ("spyglass", icon_spyglass),
                      ("quill", icon_quill), ("book", icon_book), ("trophy", icon_trophy), ("hash", icon_hash)]:
         save(fn(), f"icon-{name}.webp")

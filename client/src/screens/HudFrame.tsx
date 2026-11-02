@@ -8,6 +8,7 @@ import { Icon, Modal, fmt } from "../ui/kit";
 import { MissionsScreen } from "./Missions";
 import { ResearchScreen } from "./Research";
 import { MailScreen, RankingsTable } from "./Social";
+import { ScienceTree } from "./ScienceTree";
 import { QueuePanel } from "./City";
 import "./hud-tokens.css";
 import "./hud-frame.css";
@@ -131,8 +132,8 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
       </footer>
 
       {modal && (
-        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide onClose={() => setModal(null)}>
-          {modal === "research" && <ResearchScreen />}
+        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
+          {modal === "research" && (idx.pack.techs.length ? <ResearchScreen /> : <ScienceTree />)}
           {modal === "mail" && <MailScreen />}
           {modal === "missions" && <MissionsScreen />}
           {modal === "rankings" && <RankingsTable />}

@@ -20,7 +20,7 @@ services:
       RF_ENV: ${RF_ENV:-development}
       RF_DATABASE_URL: postgres://realmforge:${POSTGRES_PASSWORD:-realmforge-dev}@db:5432/realmforge?sslmode=disable
       RF_ALLOW_INSECURE_DB: "true"   # private compose network only
-      RF_WORLDS: ${RF_WORLDS:-ember-1:ashen-crowns:Ember Vale:1}
+      RF_WORLDS: ${RF_WORLDS:-my-1:mylands:My Lands:1,ember-1:ashen-crowns:Ember Vale:1}
       RF_ADMIN_LOGIN: ${RF_ADMIN_LOGIN:-}
       RF_ALLOWED_ORIGINS: ${RF_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:5173}
     ports: ["8080:8080"]

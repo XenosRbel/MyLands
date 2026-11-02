@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 HARNESS_ROOT := $(shell git rev-parse --show-toplevel)
 DB_URL ?= postgres://postgres@127.0.0.1:5432/realmforge?sslmode=disable
-WORLDS ?= ember-1:ashen-crowns:Ember Vale (x50):50,void-1:void-frontier:Void Frontier Demo:10
+WORLDS ?= my-1:mylands:My Lands:1,ember-1:ashen-crowns:Ember Vale (x50):50,void-1:void-frontier:Void Frontier Demo:10
 
 .PHONY: verify-backup db dev server client build test test-go test-client e2e packs lint backup restore docker sim
 .PHONY: harness-context harness-doctor harness-test harness-check check-spec

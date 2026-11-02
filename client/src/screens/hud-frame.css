@@ -44,3 +44,25 @@
 
 /* gold panel: the frame of the mini map, the coordinates and any window panel */
 .hf-panel { border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; box-sizing:border-box; background:linear-gradient(var(--hud-panel-2),#241709); }
+
+/* floating over the window below (the city board): no backdrop, only the controls take the pointer */
+.hf--overlay { background:none; pointer-events:none; }
+.hf--overlay .hud-top, .hf--overlay .hf-plate, .hf--overlay .hf-stage > * { pointer-events:auto; }
+.hf--overlay .hud-top { background:url("/ui/kingdom/topbar.webp") center / 100% 100% no-repeat; }
+.hf-plate.below { top:calc(66 * var(--u)); }
+.hf-plate.below .hf-next { top:calc(52 * var(--u)); }
+
+/* city window pieces in the stage */
+.hf .hf-army {
+  position:absolute; left:calc(655 * var(--u)); top:calc(792 * var(--u)); width:calc(800 * var(--u)); height:calc(130 * var(--u)); box-sizing:border-box;
+  display:flex; gap:calc(6 * var(--u)); align-items:stretch; padding:calc(8 * var(--u)); border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; border-radius:0; box-shadow:none; background:#1d130b;
+}
+.hf-army .hud-slot { flex:1 1 0; width:auto; height:auto; min-width:0; }
+.hf-tools { position:absolute; left:calc(1210 * var(--u)); top:calc(74 * var(--u)); display:flex; gap:var(--sp-2); }
+.hf-advisor {
+  position:absolute; left:calc(1905 * var(--u)); top:calc(490 * var(--u)); width:calc(88 * var(--u)); height:calc(118 * var(--u)); display:grid; place-items:center; padding:0; cursor:pointer;
+  border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; background:linear-gradient(160deg,#6b4c2e,#2f1f12); color:var(--hud-text); box-sizing:border-box;
+}
+.hf-advisor .hud-badge { right:-12px; bottom:-12px; }
+.hf .hud-resources { margin-left:var(--sp-4); gap:var(--sp-4); }
+.hf .hud-people { margin-left:var(--sp-4); }

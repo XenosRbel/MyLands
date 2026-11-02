@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { CitySummary } from "../api/types";
 import { useGame, type Screen } from "../game/context";
-import { HUD_BUTTONS, resourceGlyph, type HudModal } from "../game/hud-model";
+import { HUD_BUTTONS, hudButtonVisible, resourceGlyph, type HudModal } from "../game/hud-model";
 import { formatCoords, kingdomGeo } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { MissionsScreen } from "./Missions";
@@ -26,12 +26,18 @@ interface Props {
   /** Called when the arrow of the plate selects another city. */
   onCityChange?: (city: CitySummary) => void;
   testId?: string;
+  /** The frame floats over the window below it instead of being the window (the city board). */
+  overlay?: boolean;
+  /** The plate hangs under the top bar instead of from the top edge. */
+  plateBelow?: boolean;
+  /** Content of the top bar between the buttons on the left and on the right: resources and population in the city. */
+  topCenter?: ReactNode;
   /** The window content in the 2000 x 1080 stage. It gets the way to open the shared modals. */
   children: (frame: HudFrameApi) => ReactNode;
 }
 
 /** One HUD for every window: top bar, city plate, five round actions, hero card and the shared modals. */
-export function HudFrame({ active, navigate, toolRight, onCityChange, testId, children }: Props) {
+export function HudFrame({ active, navigate, toolRight, onCityChange, testId, overlay, plateBelow, topCenter, children }: Props) {
   const g = useGame();
   const { idx, t, city, overview } = g;
   const [modal, setModal] = useState<HudModal | null>(null);
@@ -57,9 +63,10 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ch
   const forumUrl = import.meta.env.VITE_FORUM_URL as string | undefined;
   const wikiUrl = import.meta.env.VITE_WIKI_URL as string | undefined;
   const open = (m: HudModal) => setModal(m);
+  const enabled = idx.pack.ui.screens as Screen[];
 
   return (
-    <div className="hf" data-testid={testId} style={{ ["--s" as string]: scale }}>
+    <div className={"hf" + (overlay ? " hf--overlay" : "")} data-testid={testId} style={{ ["--s" as string]: scale }}>
       <header className="hud-top">
         <div className="hud-top-left">
           {[[forumUrl, t("hudForum"), "quill"], [wikiUrl, t("hudWiki"), "book"]].map(([url, label, icon]) => url
@@ -69,11 +76,12 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ch
           <time className="hud-clock" role="timer" aria-label={t("gameTime")}>{clock}</time>
         </div>
         {city && (
-          <div className="hf-plate" title={`${city.city.name} [${formatCoords(city.city.x, city.city.y, geo)}]`}>
+          <div className={"hf-plate" + (plateBelow ? " below" : "")} title={`${city.city.name} [${formatCoords(city.city.x, city.city.y, geo)}]`}>
             <strong>{city.city.name}</strong><small>[{formatCoords(city.city.x, city.city.y, geo)}]</small>
             <button type="button" className="hf-next" aria-label={t("kmNext")} title={t("kmNext")} disabled={cities.length < 2} onClick={nextCity}>▶</button>
           </div>
         )}
+        {topCenter}
         <div className="hud-top-right">
           {amber && city && <div className="hud-medal" title={idx.name(amber.id)}><Icon name={resourceGlyph(amber.id, idx.icon(amber.id))} size={26} /><b>{fmt(city.resources[amber.id] ?? 0)}</b></div>}
           {toolRight}
@@ -85,7 +93,7 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ch
       <div className="hf-stage">
         {children({ openModal: open })}
         <div className="hud-actions hf-actions">
-          {HUD_BUTTONS.map((b) => (
+          {HUD_BUTTONS.filter((b) => hudButtonVisible(b, enabled)).map((b) => (
             <button key={b.id} type="button" className={"hud-action hud-action-" + b.id} title={labelOf(b.id)} aria-label={labelOf(b.id)}
               onClick={() => (b.action.kind === "modal" ? open(b.action.modal) : navigate(b.id === "map" && active === "map" ? "city" : b.action.screen))}>
               {kicon(ACTION_ICON[b.id] ?? "castle", 52)}

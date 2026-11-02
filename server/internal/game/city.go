@@ -722,6 +722,9 @@ func (c *pctx) completeJob(jobID int64) error {
 		}
 		ci = c.capital()
 	}
+	if j.Kind == "build" && j.EstateCell != nil {
+		return c.completeEstateJob(ci, &j) // marks the job itself: the order may be cancelled instead
+	}
 	switch j.Kind {
 	case "build":
 		if j.Village != nil {

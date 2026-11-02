@@ -1760,6 +1760,41 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/cities/{cid}/estates/build:
+    post:
+      tags: [city]
+      summary: "Queue the next level of a building on a cell of an owned outer estate; the city pays and holds the queue slot"
+      parameters:
+        - {name: cid, in: path, required: true, schema: {type: integer}}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      security: [{bearer: []}]
+      x-idempotent: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [x, y, cell, building]
+              properties:
+                x: {type: integer}
+                y: {type: integer}
+                cell: {type: integer}
+                building: {type: string}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
   /api/v1/cities/{cid}/villages/build:
     post:
       tags: [city]

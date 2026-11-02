@@ -18,6 +18,9 @@ export const DEFAULT_LAYOUT: TerrainLayout = {
   villages: [{ x: 21.8, y: 19, scale: 0.7 }, { x: 76.2, y: 17.9, scale: 0.7 }, { x: 22.3, y: 57.7, scale: 0.7 }, { x: 76.5, y: 59.9, scale: 0.7 }],
 };
 
+/** Size of the sprites on the board: buildings and the city hall relative to the base size, and the lift of the hall in hex radii. Tune it in ?tool=city-pixi. */
+export const SPRITE_SCALE = { building: 0.85, hall: 1, hallDy: 0 };
+
 /** Layouts made with the tool, by terrain id. Missing terrains use the default. */
 export const CITY_LAYOUT: Record<string, TerrainLayout> = {
   mountains: {

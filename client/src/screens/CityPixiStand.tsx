@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { cellHexVertices, cellSlots, cityCellPosition, citySlots } from "../game/cell-plan";
+import { cellHexVertices, cellSlots, cityCellPosition, citySlots, HALL_FOOTPRINT } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
-import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
+import { cellOffset, layoutFor, placeOf, SPRITE_SCALE } from "../game/city-layout";
 import { villageCellPosition } from "../game/village-layout";
 
 // Trial stand (?tool=city-pixi): the same city on a WebGL canvas. The layout code is shared with the DOM board;
@@ -22,6 +22,7 @@ export function CityPixiStand() {
   const host = useRef<HTMLDivElement>(null);
   const [terrain, setTerrain] = useState("mountains");
   const [mode, setMode] = useState<"image" | "tiles">("tiles");
+  const [sp, setSp] = useState({ ...SPRITE_SCALE });
   const [info, setInfo] = useState("");
   const [stats, setStats] = useState("");
 
@@ -95,9 +96,9 @@ export function CityPixiStand() {
           world.addChild(g);
           if (key === "city" && DEAD.has(index)) { const s = new Sprite(dead); s.anchor.set(0.5); s.position.set(c.x, c.y); s.width = 2 * verts[0].x * k(key) * 1.0; s.height = s.width * 0.866; s.alpha = 0.6; s.zIndex = 2; world.addChild(s); }
           const dep = key === "city" ? MOCK_DEPOSITS[index] : undefined;
-          if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x, c.y); s.width = 6 * (W / 100) * 0.7; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
+          if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x, c.y); s.width = 6 * (W / 100) * 0.7 * sp.building; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
           const id = key === "city" ? MOCK_BUILDINGS[index] : undefined;
-          if (id) { const t = await bld(id); const s = new Sprite(t); s.anchor.set(0.5, 1); s.position.set(c.x, c.y + 8); const w = 8 * (W / 100) * 0.7; s.scale.set(w / t.width); s.zIndex = 100 + c.y; world.addChild(s); }
+          if (id) { const t = await bld(id); const s = new Sprite(t); s.anchor.set(0.5, 1); s.position.set(c.x, c.y + 8); const w = 8 * (W / 100) * 0.7 * sp.building; s.scale.set(w / t.width); s.zIndex = 100 + c.y; world.addChild(s); }
         }
       }
       if (mode === "tiles") {
@@ -121,9 +122,19 @@ export function CityPixiStand() {
         shadow.addChild(rimLayer);
         world.addChild(shadow);
       }
+      if (mode === "tiles") {
+        // the ground of the city hall: four tiles under the sprite, not pickable
+        for (const [i, slot] of HALL_FOOTPRINT.entries()) {
+          const c = px("city", cityCellPosition(slot));
+          const t = new Graphics();
+          t.poly(verts.flatMap((v) => [c.x + v.x * k("city") * 1.012, c.y + v.y * k("city") * 1.012])).fill({ texture: tile, textureSpace: "local", color: shade(i + 60) });
+          t.zIndex = 0;
+          world.addChild(t);
+        }
+      }
       // citadel and wall: depth by the baseline, so a tower in front covers the cell behind it
       const cp = px("city", { x: 0, y: 0 });
-      const ct = new Sprite(citadel); ct.anchor.set(0.5, 0.85); ct.position.set(cp.x, cp.y); ct.scale.set(((11 / 100) * W * 0.7) / citadel.width); ct.zIndex = 100 + cp.y; world.addChild(ct);
+      const ct = new Sprite(citadel); ct.anchor.set(0.5, 0.62); ct.position.set(cp.x, cp.y + sp.hallDy * k("city")); ct.scale.set(((11 / 100) * W * 0.7 * sp.hall) / citadel.width); ct.zIndex = 100 + cp.y; world.addChild(ct);
       const edges = cityPerimeter(22);
       const gate = gateEdgeIndex(edges);
       for (const e of edges) {
@@ -164,15 +175,21 @@ export function CityPixiStand() {
     const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
     void run();
     return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
-  }, [terrain, mode]);
+  }, [terrain, mode, sp]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
       <div ref={host} style={{ position: "absolute", inset: 0 }} />
-      <div style={{ position: "absolute", left: 12, top: 12, display: "flex", gap: 10, alignItems: "center", padding: "6px 10px", background: "#000a", borderRadius: 6 }}>
+      <div style={{ position: "absolute", left: 12, top: 12, display: "flex", flexWrap: "wrap", maxWidth: "70vw", gap: 10, alignItems: "center", padding: "6px 10px", background: "#000a", borderRadius: 6 }}>
         <strong>Pixi-стенд города</strong>
         <select value={terrain} onChange={(e) => setTerrain(e.target.value)}>{Object.keys(BG).map((t) => <option key={t}>{t}</option>)}</select>
         <select value={mode} onChange={(e) => setMode(e.target.value as "image" | "tiles")}><option value="tiles">земля из плиток</option><option value="image">фон-картинка</option></select>
+        {(["building", "hall", "hallDy"] as const).map((key) => (
+          <label key={key} style={{ display: "flex", gap: 4, alignItems: "center" }}>{{ building: "здания", hall: "ратуша", hallDy: "ратуша ↕" }[key]}
+            <input type="range" min={key === "hallDy" ? -2 : 0.4} max={key === "hallDy" ? 2 : 1.6} step={0.05} value={sp[key]} onChange={(e) => setSp({ ...sp, [key]: Number(e.target.value) })} />
+            <code>{sp[key]}</code>
+          </label>
+        ))}
         <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
         <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор</span>
       </div>

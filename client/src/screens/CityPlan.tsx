@@ -5,7 +5,7 @@ import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../ga
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
 import { villageCellPosition } from "../game/village-layout";
-import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
+import { cellOffset, layoutFor, placeOf, SPRITE_SCALE } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
 import { gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
@@ -61,7 +61,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
       <p className="city-plan-hint">{t("pickCell")}</p>
       <div className="city-plan-canvas">
       {citadel && (
-        <button type="button" className="city-plan-citadel" style={{ zIndex: OBJECT_LAYER + 1, left: `${place.city.x}%`, top: `${place.city.y}%`, ["--bs" as string]: place.city.scale }} title={idx.name(citadel.id)} onClick={() => onOpen(citadel)}>
+        <button type="button" className="city-plan-citadel" style={{ zIndex: OBJECT_LAYER + 1, left: `${place.city.x}%`, top: `${place.city.y}%`, ["--bs" as string]: place.city.scale, ["--hall" as string]: SPRITE_SCALE.hall }} title={idx.name(citadel.id)} onClick={() => onOpen(citadel)}>
           {idx.art(citadel.id, citadel.level) ? <img src={idx.art(citadel.id, citadel.level)} alt="" draggable={false} /> : <Icon name="castle" size={44} />}
           <small>{idx.name(citadel.id)}{prefs.levels ? ` · ${citadel.level}` : ""}</small>
         </button>
@@ -113,6 +113,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           left: `calc(${p.x}% + ${position.x * k}cqw)`,
           top: `calc(${p.y}% + ${position.y * k}cqw)`,
           ["--bs" as string]: p.scale,
+          ["--sprite" as string]: SPRITE_SCALE.building,
         };
         const depth = Math.round(OBJECT_LAYER + position.y * 10);
         const on = isPicked(board, c.index);

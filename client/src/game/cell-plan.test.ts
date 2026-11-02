@@ -1,22 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { cellArtKeys, cellSlots, fitsCell, type CellInfo } from "./cell-plan";
+import { cellArtKeys, cellSlots, cellScreenPosition, fitsCell, type CellInfo } from "./cell-plan";
 
 const cell = (kind: CellInfo["kind"], deposit = "", building = "", reserved = ""): CellInfo => ({ index: 0, kind, deposit, building, reserved });
 const deposits = { mine_stone: "stone", windmill: "grain" };
 
 describe("cellSlots", () => {
-  it("gives every cell its own spot, for 22 and 51 cells", () => {
+  it("places every city cell on a stable flat-top axial lattice", () => {
     for (const n of [22, 43, 51]) {
       const slots = cellSlots(n);
       expect(slots).toHaveLength(n);
-      expect(new Set(slots.map((s) => `${s.x},${s.y}`)).size).toBe(n);
+      expect(new Set(slots.map((s) => `${s.q},${s.r}`)).size).toBe(n);
+      expect(slots.every(({ q, r }) => Number.isInteger(q) && Number.isInteger(r))).toBe(true);
     }
   });
   it("is deterministic and keeps the first cells when the plan grows", () => {
     expect(cellSlots(51).slice(0, 22)).toEqual(cellSlots(22));
   });
   it("leaves the centre for the citadel", () => {
-    expect(cellSlots(22).some((s) => s.x === 0 && s.y === 0)).toBe(false);
+    expect(cellSlots(22).some((s) => s.q === 0 && s.r === 0)).toBe(false);
+  });
+
+  it("places the innermost ring in six adjacent hexes", () => {
+    const slots = cellSlots(6);
+    expect(slots).toEqual([
+      { q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 },
+      { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 },
+    ]);
+  });
+
+  it("uses regular flat-top centers with shared edge spacing", () => {
+    const centers = cellSlots(6).map(cellScreenPosition);
+    const radii = centers.map(({ x, y }) => Math.hypot(x, y));
+    expect(radii.every((radius) => Math.abs(radius - Math.sqrt(3)) < 1e-9)).toBe(true);
   });
 });
 
@@ -28,10 +43,14 @@ describe("cellArtKeys", () => {
     });
   });
 
-  it("maps village cells with an empty deposit to the plain surface", () => {
+  it.each(["gold", "grain", "iron", "stone"])("maps the %s deposit to its own sprite", (deposit) => {
+    expect(cellArtKeys("forest", cell("deposit", deposit)).surface).toBe(`cell_deposit_${deposit}`);
+  });
+
+  it("uses the biome base for a plain village cell without an extra overlay", () => {
     expect(cellArtKeys("underground", { deposit: "" })).toEqual({
       terrain: "cell_terrain_underground",
-      surface: "cell_plain",
+      surface: "",
     });
   });
 

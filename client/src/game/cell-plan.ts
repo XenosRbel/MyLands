@@ -23,28 +23,37 @@ export function cellArtKeys(terrainOrCell: string | CellArtSource, cellArg?: Cel
   const terrain = typeof terrainOrCell === "string" ? terrainOrCell : terrainOrCell.terrain;
   return {
     terrain: terrain ? `cell_terrain_${terrain}` : "cell_terrain_default",
-    surface: cell.kind === "dead" ? "cell_dead" : cell.kind === "deposit" && cell.deposit ? `cell_deposit_${cell.deposit}` : "cell_plain",
+    surface: cell.kind === "dead" ? "cell_dead" : cell.kind === "deposit" && cell.deposit ? `cell_deposit_${cell.deposit}` : "",
   };
 }
 
 export interface Slot {
-  x: number; // isometric column, 0 is the centre
-  y: number; // isometric row, 0 is the centre
+  q: number;
+  r: number;
+}
+
+/** Screen-plane coordinates in hex-radius units for a flat-top axial grid. */
+export function cellScreenPosition({ q, r }: Slot): { x: number; y: number } {
+  return { x: 1.5 * q, y: Math.sqrt(3) * (r + q / 2) };
 }
 
 /**
- * Isometric slots around the centre for `count` cells. The cells fill Chebyshev rings 1, 2, 3, …;
- * inside a ring the front slots (near the viewer) come first. The centre stays free for the citadel.
- * The order does not depend on `count`, so a growing plan keeps its first cells in place.
+ * Flat-top axial slots around the centre for `count` cells. The centre stays free for the
+ * citadel and growth preserves indices.
  */
 export function cellSlots(count: number): Slot[] {
   const out: Slot[] = [];
-  for (let r = 1; out.length < count; r++) {
-    const ring: [number, number][] = [];
-    for (let i = -r; i <= r; i++)
-      for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) ring.push([i, j]);
-    ring.sort((a, b) => b[0] + b[1] - (a[0] + a[1]) || a[0] - b[0]);
-    for (const [i, j] of ring) out.push({ x: i - j, y: i + j });
+  const directions: [number, number][] = [[-1, 1], [-1, 0], [0, -1], [1, -1], [1, 0], [0, 1]];
+  for (let radius = 1; out.length < count; radius++) {
+    let q = radius;
+    let r = 0;
+    for (const [dq, dr] of directions) {
+      for (let step = 0; step < radius; step++) {
+        out.push({ q, r });
+        q += dq;
+        r += dr;
+      }
+    }
   }
   return out.slice(0, count);
 }

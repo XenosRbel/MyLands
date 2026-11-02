@@ -109,9 +109,11 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
       })}
       {defenseArt && (
         <div className="city-defense" data-state={gate?.state ?? "closed"}>
-          <img className="city-defense-wall left" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
-          <img className="city-defense-wall right" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
-          {gate && gateArt ? <img className="city-defense-gate" src={idx.assetUrl(gateArt)} alt="" draggable={false} /> : null}
+          {!city.plan?.length && <>
+            <img className="city-defense-wall left" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+            <img className="city-defense-wall right" src={idx.assetUrl(defenseArt.wall)} alt="" draggable={false} />
+            {gate && gateArt ? <img className="city-defense-gate" src={idx.assetUrl(gateArt)} alt="" draggable={false} /> : null}
+          </>}
           {gate ? <div className="city-gate-control">
             <strong>{t(`gate_${gate.state}`)}</strong>
             {gatePending && gate.changesAt ? (

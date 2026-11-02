@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hudResources, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
+import { hudResources, myLandsHudRoster, unitMatchups, resourceGlyph, activeJobs, armySlots, ARMY_SLOTS, HUD_BUTTONS, hudButtonVisible } from "./hud-model";
+import type { PackUnitDef } from "./pack";
 
 describe("HUD model", () => {
   it("opens modals for science, mail and missions and leaves the city only for the map and the shop", () => {
@@ -26,6 +27,18 @@ describe("HUD model", () => {
     expect(row.slice(3).every((x) => x === null)).toBe(true);
     const many = Array.from({ length: 20 }, (_, i) => ({ id: "u" + i }));
     expect(armySlots(many, () => 1)).toHaveLength(ARMY_SLOTS);
+  });
+
+  it("builds a race-specific HUD roster from player unit definitions only", () => {
+    const defs: PackUnitDef[] = [
+      { id: "melee_1", category: "melee", level: 1, params: { attackMin: 2, attackMax: 3, health: 10, upkeep: 0.2 }, names: { knights: { ru: "Крестьянин" }, elves: { ru: "Стражник" } } },
+      { id: "melee_2", category: "melee", level: 2, params: { attackMin: 4, attackMax: 6, health: 15 }, names: { knights: { ru: "Пикинёр" } } },
+      { id: "melee_monster_1", category: "melee", level: 1, params: { attackMin: 1, attackMax: 1 }, names: { monsters: { ru: "Монстр" } } },
+    ];
+    expect(myLandsHudRoster(defs, "knights")).toEqual([
+      { id: "melee_1", category: "melee", name: "Крестьянин", attackMin: 2, attackMax: 3, defense: 0, hp: 10, upkeep: 0.2 },
+    ]);
+    expect(myLandsHudRoster(defs, "elves").map((unit) => unit.name)).toEqual(["Стражник"]);
   });
 
   it("counts the jobs of all queues", () => {

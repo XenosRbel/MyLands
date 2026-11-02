@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { useGame, type Screen } from "../game/context";
-import { ARMY_SLOTS, HUD_BUTTONS, activeJobs, armySlots, hudButtonVisible, hudResources, resourceGlyph, unitMatchups, type HudAction, type HudModal } from "../game/hud-model";
+import { ARMY_SLOTS, HUD_BUTTONS, activeJobs, armySlots, hudButtonVisible, hudResources, myLandsHudRoster, resourceGlyph, unitMatchups, type HudAction, type HudModal, type MyLandsHudUnit } from "../game/hud-model";
 import { setCityViewPref, useCityViewPrefs } from "../game/hud-prefs";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { QueuePanel } from "./City";
@@ -28,7 +28,11 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
   const forumUrl = import.meta.env.VITE_FORUM_URL as string | undefined;
   const wikiUrl = import.meta.env.VITE_WIKI_URL as string | undefined;
   const jobs = activeJobs(city.queues);
-  const slots = armySlots(city.units, (id) => city.city.units[id] ?? 0);
+  const myLandsRoster = city.units.length ? [] : myLandsHudRoster(idx.pack.unitDefs ?? [], idx.race);
+  const armyRoster: { id: string; rosterDef?: MyLandsHudUnit }[] = city.units.length
+    ? city.units.map((unit) => ({ id: unit.id }))
+    : myLandsRoster.map((unit) => ({ id: unit.id, rosterDef: unit }));
+  const slots = armySlots(armyRoster, (id) => city.city.units[id] ?? 0);
   const clock = new Intl.DateTimeFormat(g.locale === "ru" ? "ru-RU" : "en-GB", {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
   }).format(api.now());
@@ -119,20 +123,35 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
             const n = u ? city.city.units[u.id] ?? 0 : 0;
             if (!u) return <span key={"empty" + i} className="hud-slot empty" title={t("hudNoArmy")} />;
             const back = flipped === u.id;
-            const m = unitMatchups(city.units.map((x) => idx.pack.units.find((p) => p.id === x.id)!).filter(Boolean), idx.pack.units.find((p) => p.id === u.id) ?? { id: u.id, class: "" });
             const def = idx.pack.units.find((p) => p.id === u.id);
+            const rosterDef = u.rosterDef;
+            const name = def ? idx.name(u.id) : rosterDef?.name ?? idx.name(u.id);
+            const matchups = def
+              ? unitMatchups(city.units.map((x) => idx.pack.units.find((p) => p.id === x.id)).filter((p): p is NonNullable<typeof p> => !!p), def)
+              : { strongVs: [], weakVs: [] };
             return (
               <button type="button" key={u.id} className={"hud-slot" + (n === 0 ? " inactive" : "") + (back ? " flipped" : "")}
-                title={`${idx.name(u.id)}: ${fmt(n)} — ${t("hudFlip")}`} aria-pressed={back} onClick={() => setFlipped(back ? null : u.id)}>
-                {back && def ? (
+                title={`${name}: ${fmt(n)} — ${t("hudFlip")}`} aria-pressed={back} onClick={() => setFlipped(back ? null : u.id)}>
+                {back && (def || rosterDef) ? (
                   <span className="hud-slot-back">
-                    <b>{idx.name(u.id)}</b>
-                    <span>{t("attack")}: {fmt(def.attack)}</span>
-                    <span>{t("defense")}: {fmt(def.defense)}</span>
-                    <span>{t("hp")}: {fmt(def.hp)}</span>
-                    <span>{t("carry")}: {fmt(def.carry)}</span>
-                    {m.strongVs.length > 0 && <span>{t("hudStrong")}: {m.strongVs.join(", ")}</span>}
-                    {m.weakVs.length > 0 && <span>{t("hudWeak")}: {m.weakVs.join(", ")}</span>}
+                    <b>{name}</b>
+                    {def ? (
+                      <>
+                        <span>{t("attack")}: {fmt(def.attack)}</span>
+                        <span>{t("defense")}: {fmt(def.defense)}</span>
+                        <span>{t("hp")}: {fmt(def.hp)}</span>
+                        <span>{t("carry")}: {fmt(def.carry)}</span>
+                        {matchups.strongVs.length > 0 && <span>{t("hudStrong")}: {matchups.strongVs.join(", ")}</span>}
+                        {matchups.weakVs.length > 0 && <span>{t("hudWeak")}: {matchups.weakVs.join(", ")}</span>}
+                      </>
+                    ) : (
+                      <>
+                        {rosterDef?.attackMin !== undefined && rosterDef.attackMax !== undefined && <span>{t("attack")}: {fmt(rosterDef.attackMin)}–{fmt(rosterDef.attackMax)}</span>}
+                        <span>{t("defense")}: {fmt(0)}</span>
+                        {rosterDef?.hp !== undefined && <span>{t("hp")}: {fmt(rosterDef.hp)}</span>}
+                        {rosterDef?.upkeep !== undefined && <span>{t("upkeep")}: {fmt(rosterDef.upkeep)}</span>}
+                      </>
+                    )}
                   </span>
                 ) : (
                   <>

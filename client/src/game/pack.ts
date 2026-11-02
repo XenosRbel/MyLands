@@ -67,6 +67,14 @@ export interface PackUnit extends Named {
   bonuses?: { vsClass: string; pct: number }[];
   races?: string[];
 }
+export interface PackUnitDef {
+  id: string;
+  category: string;
+  level: number;
+  params: Record<string, number | { base: number; races?: Record<string, number> }>;
+  names?: Record<string, Loc>;
+  cost?: Amounts;
+}
 export interface PackNeutral extends Named {
   kind: string;
   levels: { level: number; guards: Record<string, number>; rewards: Amounts; xp: number }[];
@@ -95,6 +103,7 @@ export interface Pack {
   buildings: PackBuilding[];
   techs: PackTech[];
   units: PackUnit[];
+  unitDefs?: PackUnitDef[];
   heroes: {
     classes: (Named & { modifiers: Modifier[] })[];
     skills: (Named & { maxLevel: number; classes?: string[]; modifiers: Modifier[] })[];

@@ -1,4 +1,5 @@
 import type { Screen } from "./context";
+import type { PackUnitDef } from "./pack";
 
 // HUD of the city window (T-040). The original has no side menus and no queue panel: the buttons open
 // modals, or leave the city for the kingdom map.
@@ -30,6 +31,31 @@ export function armySlots<T extends { id: string }>(units: T[], count: (id: stri
   const out: (T | null)[] = sorted.slice(0, ARMY_SLOTS).map((x) => x.u);
   while (out.length < ARMY_SLOTS) out.push(null);
   return out;
+}
+
+export interface MyLandsHudUnit {
+  id: string;
+  category: string;
+  name: string;
+  attackMin?: number;
+  attackMax?: number;
+  defense: 0;
+  hp?: number;
+  upkeep?: number;
+}
+
+/** Read-only level-one roster for the My Lands HUD. It does not make UnitDefs trainable. */
+export function myLandsHudRoster(defs: PackUnitDef[], race: string): MyLandsHudUnit[] {
+  return defs.filter((def) => def.level === 1 && !!def.names?.[race]).map((def) => ({
+    id: def.id,
+    category: def.category,
+    name: def.names![race].ru ?? def.names![race].en ?? def.id,
+    attackMin: typeof def.params.attackMin === "number" ? def.params.attackMin : undefined,
+    attackMax: typeof def.params.attackMax === "number" ? def.params.attackMax : undefined,
+    defense: 0,
+    hp: typeof def.params.health === "number" ? def.params.health : undefined,
+    upkeep: typeof def.params.upkeep === "number" ? def.params.upkeep : undefined,
+  }));
 }
 
 export function activeJobs(queues: { build: unknown[]; research: unknown[]; train: unknown[] }): number {

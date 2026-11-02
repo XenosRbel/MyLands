@@ -29,10 +29,15 @@ const cellBoard = page.locator(".city-plan");
 await cellBoard.waitFor();
 const boardTabs = cellBoard.locator(".city-plan-boards button");
 if (await boardTabs.count() < 5) fail("city board and all four village boards must be available");
-const paintedCells = cellBoard.locator(".cell-paint img");
+const cityCells = cellBoard.locator(".plan-cell");
 await page.waitForFunction(() => [...document.querySelectorAll(".cell-paint img")].every((image) =>
   image.complete && image.naturalWidth > 0));
-if (await paintedCells.count() < 44) fail("city cells are missing their biome and surface art layers");
+if (await cityCells.count() < 22) fail("city board is missing server-provided cells");
+const resourceCells = cellBoard.locator(".plan-cell.deposit");
+for (const resourceCell of await resourceCells.all()) {
+  if (await resourceCell.locator(".cell-paint img").count() < 2)
+    fail("a resource cell is missing its terrain or resource sprite");
+}
 await page.screenshot({ path: `${out}/mylands-city-cells.png` });
 await boardTabs.nth(1).click();
 await cellBoard.locator(".plan-cell").first().click();
@@ -62,12 +67,13 @@ if (await premium.count() !== 1 || !(await premium.getAttribute("aria-label"))?.
     !((await premium.locator("img").getAttribute("src")) ?? "").endsWith("/resources/amber.webp"))
   fail("My Lands HUD must show Янтарь with its original raster icon.");
 
-const wall = page.locator(".city-defense-wall");
-const gate = page.locator(".city-defense-gate");
-if (await wall.count() !== 2) fail("both original wall segments must be rendered");
+const wall = page.locator(".city-plan-perimeter:not(.gate)");
+const gate = page.locator(".city-plan-perimeter.gate");
+if (await wall.count() < 18) fail("city wall must follow the exposed hex edges");
+if (await gate.count() !== 1) fail("the city perimeter must replace exactly one wall edge with a gate");
 const closedArt = await gate.getAttribute("src");
 if (!closedArt?.endsWith("gate_knight_closed.webp")) fail(`closed gate art is wrong: ${closedArt}`);
-await page.waitForFunction(() => [...document.querySelectorAll(".city-defense img")].every((image) =>
+await page.waitForFunction(() => [...document.querySelectorAll(".city-plan-perimeter")].every((image) =>
   image.complete && image.naturalWidth > 0));
 await page.screenshot({ path: `${out}/mylands-gate-closed.png` });
 

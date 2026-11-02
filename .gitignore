@@ -17,3 +17,4 @@ __pycache__/
 
 # Temporary debug sprites from the wiki (customer-authorised, local only).
 /art-reference/wiki-temp/
+.venv/

@@ -74,7 +74,7 @@ func TestMyLandsPackResourcesAndCrystals(t *testing.T) {
 	if tiers[1] != 5 || tiers[2] != 5 {
 		t.Errorf("crystal tiers %v", tiers)
 	}
-	if g := l.Geometry; g == nil || g.EmpireWidth != 90 || g.EmpireHeight != 30 || g.FieldsPerKingdom() != 63 {
+	if g := l.Geometry; g == nil || g.EmpireWidth != 73 || g.EmpireHeight != 22 || g.FieldsPerKingdom() != 63 || l.Params.MapWidth != 73*9 || l.Params.MapHeight != 22*7 {
 		t.Errorf("geometry %+v", g)
 	}
 }

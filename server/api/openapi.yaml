@@ -1173,6 +1173,26 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '429': {$ref: '#/components/responses/TooMany'}
+  /api/v1/worlds/{wid}/kingdoms:
+    get:
+      tags: [map]
+      summary: "Kingdom overview: one cell per kingdom with the dominant terrain and its cities (mini map)"
+      parameters:
+        - {name: wid, in: path, required: true, schema: {type: integer}}
+      security: [{bearer: []}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Data'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooMany'}
   /api/v1/worlds/{wid}/rankings:
     get:
       tags: [map]

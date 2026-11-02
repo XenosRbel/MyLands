@@ -327,3 +327,8 @@ export interface RankRow {
   alliance: string | null;
   cities: number;
 }
+
+export interface KingdomCity { x: number; y: number; ownerId: number; race: string }
+export interface KingdomCell { kx: number; ky: number; terrain: string; cities?: KingdomCity[] }
+/** One cell per kingdom of the world: the data of the mini map. */
+export interface KingdomOverview { kingdomWidth: number; kingdomHeight: number; cols: number; rows: number; cells: KingdomCell[] }

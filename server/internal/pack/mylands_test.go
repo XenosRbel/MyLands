@@ -50,7 +50,7 @@ func withMyLands(t *testing.T) *Pack {
 	p.Theme.RaceArt = map[string]map[string]map[string]string{
 		"knights": {"hall": {"t1": "buildings/knight/City_hall_t1.webp", "build": "buildings/knight/City_hall_build.webp"}, "carrier1": {"default": "units/knight/carrier1.webp"}},
 	}
-	p.Geometry = &MapGeometry{EmpireWidth: 90, EmpireHeight: 30, KingdomWidth: 9, KingdomHeight: 9, Proposed: true}
+	p.Geometry = &MapGeometry{EmpireWidth: 4, EmpireHeight: 4, KingdomWidth: 4, KingdomHeight: 4, Proposed: true} // the fixture map is 16 x 16
 	return p
 }
 
@@ -59,7 +59,7 @@ func TestMyLandsValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Geometry.FieldsPerKingdom() != 81 {
+	if l.Geometry.FieldsPerKingdom() != 16 {
 		t.Fatal("fields per kingdom")
 	}
 }
@@ -96,6 +96,7 @@ func TestMyLandsErrors(t *testing.T) {
 		{"service price", func(p *Pack) { p.Services[0].Levels[0].Price = 0 }, "price"},
 		{"service needs premium", func(p *Pack) { p.Params.PremiumResource = "" }, "premiumResource"},
 		{"geometry", func(p *Pack) { p.Geometry.KingdomWidth = 0 }, "kingdomWidth"},
+		{"geometry vs map", func(p *Pack) { p.Geometry.EmpireWidth = 5 }, "need mapWidth=20"},
 		{"dup id", func(p *Pack) { p.Services[0].ID = "red" }, "duplicate id"},
 		{"level building unknown", func(p *Pack) { p.Params.CityLayout.LevelBuilding = "nope" }, `levelBuilding: unknown building "nope"`},
 		{"level building too low", func(p *Pack) { p.Buildings[0].MaxLevel = 3 }, "maxLevel"},

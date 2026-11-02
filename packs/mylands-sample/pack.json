@@ -1110,10 +1110,10 @@
   }
  ],
  "geometry": {
-  "empireWidth": 90,
-  "empireHeight": 30,
-  "kingdomWidth": 9,
-  "kingdomHeight": 9,
+  "empireWidth": 4,
+  "empireHeight": 4,
+  "kingdomWidth": 4,
+  "kingdomHeight": 4,
   "proposed": true
  }
 }

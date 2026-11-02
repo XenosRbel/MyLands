@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, get } from "../api/client";
-import type { MapTile } from "../api/types";
+import type { KingdomOverview, MapTile } from "../api/types";
 import { useGame, type Screen } from "../game/context";
 import { HUD_BUTTONS, resourceGlyph, type HudModal } from "../game/hud-model";
 import {
   clampKingdom, fieldActions, fieldNumber, fieldTile, formatCoords, kingdomGeo, kingdomGrid, kingdomOf, moveKingdom,
-  type Dir, type FieldAction, type KingdomGeo,
+  type Dir, type FieldAction,
 } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { MissionDialog } from "./Map";
@@ -15,52 +15,45 @@ import { Compose, MailScreen, RankingsTable } from "./Social";
 import "./kingdom-map.css";
 
 const NUMBERS_KEY = "rf.mapNumbers";
-const WORLD_CHUNK = 64; // the map API answers at most 64 x 64 tiles
-
 function useStoredFlag(key: string, initial: boolean): [boolean, (v: boolean) => void] {
   const [v, setV] = useState(() => { try { const s = localStorage.getItem(key); return s === null ? initial : s === "1"; } catch { return initial; } });
   return [v, (n) => { setV(n); try { localStorage.setItem(key, n ? "1" : "0"); } catch { /* storage unavailable */ } }];
 }
 
-/** Terrain colours and cities of the whole world, drawn small. Two requests: the API limit is 64 tiles per side. */
-function WorldMiniMap({ geo, kx, ky, onPick }: { geo: KingdomGeo; kx: number; ky: number; onPick: (kx: number, ky: number) => void }) {
+const MINI_CELL = 8; // canvas pixels per kingdom: 73 x 22 kingdoms give 584 x 176, the 3.2 : 1 of the original
+
+/** The world as one cell per kingdom: dominant terrain colour, cities as dots, a frame on the kingdom in view. */
+function WorldMiniMap({ cols, rows, kx, ky, onPick }: { cols: number; rows: number; kx: number; ky: number; onPick: (kx: number, ky: number) => void }) {
   const { idx, world, t, overview } = useGame();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [tiles, setTiles] = useState<MapTile[]>([]);
+  const [ov, setOv] = useState<KingdomOverview>();
   useEffect(() => {
     let alive = true;
-    const parts: Promise<MapTile[]>[] = [];
-    for (let x = 0; x < geo.w; x += WORLD_CHUNK)
-      for (let y = 0; y < geo.h; y += WORLD_CHUNK)
-        parts.push(get<MapTile[]>(`/api/v1/worlds/${world.id}/map?x=${x}&y=${y}&w=${Math.min(WORLD_CHUNK, geo.w - x)}&h=${Math.min(WORLD_CHUNK, geo.h - y)}`));
-    Promise.all(parts).then((all) => { if (alive) setTiles(all.flat()); }, () => undefined);
+    get<KingdomOverview>(`/api/v1/worlds/${world.id}/kingdoms`).then((d) => { if (alive) setOv(d); }, () => undefined);
     return () => { alive = false; };
-  }, [world.id, geo.w, geo.h]);
-  const px = Math.max(2, Math.floor(560 / geo.w));
+  }, [world.id]);
   useEffect(() => {
     const c = canvas.current;
-    if (!c) return;
+    if (!c || !ov) return;
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, c.width, c.height);
-    for (const tile of tiles) {
-      ctx.fillStyle = idx.terrain(tile.terrain)?.color ?? "#556";
-      ctx.fillRect(tile.x * px, tile.y * px, px, px);
-      if (tile.cityId) {
-        ctx.fillStyle = tile.ownerId === overview?.player.id ? "#fff36b" : "#e24b3b";
-        ctx.fillRect(tile.x * px - 1, tile.y * px - 1, px + 2, px + 2);
+    for (const cell of ov.cells) {
+      ctx.fillStyle = idx.terrain(cell.terrain)?.color ?? "#556";
+      ctx.fillRect(cell.kx * MINI_CELL, cell.ky * MINI_CELL, MINI_CELL, MINI_CELL);
+      if (cell.cities?.length) {
+        ctx.fillStyle = cell.cities.some((x) => x.ownerId === overview?.player.id) ? "#fff36b" : "#e24b3b";
+        ctx.fillRect(cell.kx * MINI_CELL + 2, cell.ky * MINI_CELL + 2, MINI_CELL - 4, MINI_CELL - 4);
       }
     }
-  }, [tiles, px, idx, overview?.player.id]);
+  }, [ov, idx, overview?.player.id]);
   const click = (e: React.MouseEvent) => {
     const r = canvas.current!.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) / r.width) * geo.w), y = Math.floor(((e.clientY - r.top) / r.height) * geo.h);
-    const k = kingdomOf(x, y, geo);
-    onPick(k.kx, k.ky);
+    onPick(Math.floor(((e.clientX - r.left) / r.width) * cols), Math.floor(((e.clientY - r.top) / r.height) * rows));
   };
   return (
     <div className="km-mini" role="group" aria-label={t("kmMiniMap")}>
-      <canvas ref={canvas} width={geo.w * px} height={geo.h * px} onClick={click} />
-      <span className="km-mini-view" style={{ left: `${(kx * geo.kw / geo.w) * 100}%`, top: `${(ky * geo.kh / geo.h) * 100}%`, width: `${(geo.kw / geo.w) * 100}%`, height: `${(geo.kh / geo.h) * 100}%` }} />
+      <canvas ref={canvas} width={cols * MINI_CELL} height={rows * MINI_CELL} onClick={click} />
+      <span className="km-mini-view" style={{ left: `${(kx / cols) * 100}%`, top: `${(ky / rows) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows}%` }} />
     </div>
   );
 }
@@ -79,6 +72,13 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
   const [goX, setGoX] = useState(k.kx + 1);
   const [goY, setGoY] = useState(k.ky + 1);
   const grid = kingdomGrid(geo);
+  // The window keeps the proportions of the original (2000 x 1080): one design unit is `scale` pixels.
+  const [scale, setScale] = useState(() => Math.min(window.innerWidth / 2000, window.innerHeight / 1080));
+  useEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / 2000, window.innerHeight / 1080));
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   const load = useCallback(() => {
     get<MapTile[]>(`/api/v1/worlds/${world.id}/map?x=${k.kx * geo.kw}&y=${k.ky * geo.kh}&w=${geo.kw}&h=${geo.kh}`).then(setTiles, () => undefined);
@@ -119,7 +119,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
   const pickedActions = picked ? fieldActions(picked, !!picks?.passable, picked.ownerId === overview?.player.id) : [];
 
   return (
-    <div className="km" data-testid="kingdom-map">
+    <div className="km" data-testid="kingdom-map" style={{ ["--s" as string]: scale }}>
       <header className="hud-top km-top">
         <div className="hud-top-left">
           {[[forumUrl, t("hudForum"), "scroll"], [wikiUrl, t("hudWiki"), "book"]].map(([url, label, icon]) => url
@@ -142,6 +142,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
         </div>
       </header>
 
+      <div className="km-stage">
       <section className="km-scroll" aria-label={`${t("kmKingdom")} ${k.kx + 1}-${k.ky + 1}`}>
         <div className="km-grid" style={{ ["--kw" as string]: geo.kw, ["--kh" as string]: geo.kh }}>
           {Array.from({ length: geo.kw * geo.kh }, (_, i) => {
@@ -183,7 +184,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
             </button>
           ))}
         </div>
-        <WorldMiniMap geo={geo} kx={k.kx} ky={k.ky} onPick={jump} />
+        <WorldMiniMap cols={grid.cols} rows={grid.rows} kx={k.kx} ky={k.ky} onPick={jump} />
         <div className="km-nav">
           <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
           <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
@@ -197,6 +198,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
           <Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small>
         </button>
       </footer>
+      </div>
 
       {picked && !mission && !modal && (
         <Modal title={picked.cityName ?? `${t("kmField")} ${fieldNumber(picked.x, picked.y, geo)} · ${formatCoords(picked.x, picked.y, geo)}`} onClose={() => setPicked(null)}>

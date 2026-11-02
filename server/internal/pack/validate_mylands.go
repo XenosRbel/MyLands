@@ -308,6 +308,11 @@ func (v *validator) myLands() {
 				v.errf("geometry.%s must be a positive integer", f.n)
 			}
 		}
+		// The map is the empire cut into kingdoms: every kingdom is a block of fields (customer reference, P-077, P-078).
+		if g.EmpireWidth*g.KingdomWidth != p.Params.MapWidth || g.EmpireHeight*g.KingdomHeight != p.Params.MapHeight {
+			v.errf("geometry: empire %dx%d kingdoms of %dx%d fields need mapWidth=%d mapHeight=%d, the pack has %dx%d",
+				g.EmpireWidth, g.EmpireHeight, g.KingdomWidth, g.KingdomHeight, g.EmpireWidth*g.KingdomWidth, g.EmpireHeight*g.KingdomHeight, p.Params.MapWidth, p.Params.MapHeight)
+		}
 	}
 }
 

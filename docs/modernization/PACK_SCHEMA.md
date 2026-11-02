@@ -139,8 +139,8 @@
 
 | Поле | Значение для My Lands | Правило |
 |---|---|---|
-| `empireWidth` | 90 | Целое не меньше 1 |
-| `empireHeight` | 30 | Целое не меньше 1 |
+| `empireWidth` | 73 | Целое не меньше 1; `empireWidth × kingdomWidth` равно `params.mapWidth` |
+| `empireHeight` | 22 | Целое не меньше 1; `empireHeight × kingdomHeight` равно `params.mapHeight` |
 | `kingdomWidth` | 9 | Целое не меньше 1 |
 | `kingdomHeight` | 7 | Целое не меньше 1 (референс заказчика: 9 × 7 = 63 поля) |
 | `proposed` | `true` | Значения предложены автором пака |

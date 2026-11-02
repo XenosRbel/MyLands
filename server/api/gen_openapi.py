@@ -45,6 +45,7 @@ S = [
 ("POST /api/v1/worlds/{wid}/messages/{id}/report","messages","Report message for moderation","user",True,{}),
 ("POST /api/v1/worlds/{wid}/blocks","messages","Block/unblock a player","user",True,{"playerId":"integer","block":"boolean"}),
 ("GET /api/v1/worlds/{wid}/map","map","Map viewport (x,y,w,h ≤ 64)","user",False,None),
+("GET /api/v1/worlds/{wid}/kingdoms","map","Kingdom overview: one cell per kingdom with the dominant terrain and its cities (mini map)","user",False,None),
 ("GET /api/v1/worlds/{wid}/rankings","map","Player rankings (limit, offset)","user",False,None),
 ("GET /api/v1/worlds/{wid}/market","market","Open orders (sell, buy, mine=1)","user",False,None),
 ("POST /api/v1/worlds/{wid}/market/{oid}/cancel","market","Cancel own order (refund escrow)","user",True,{}),

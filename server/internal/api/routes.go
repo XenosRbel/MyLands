@@ -173,6 +173,9 @@ func (s *Server) routes() {
 	s.worldRead("GET /api/v1/worlds/{wid}/map", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
 		return s.G.Map(r.Context(), tx, wid, queryInt(r, "x", 0), queryInt(r, "y", 0), queryInt(r, "w", 16), queryInt(r, "h", 16), s.G.Clock.Now())
 	})
+	s.worldRead("GET /api/v1/worlds/{wid}/kingdoms", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
+		return s.G.KingdomOverview(r.Context(), tx, wid)
+	})
 	s.worldRead("GET /api/v1/worlds/{wid}/rankings", func(tx pgx.Tx, wid int64, r *http.Request) (any, error) {
 		return s.G.Rankings(r.Context(), tx, wid, min(100, max(1, queryInt(r, "limit", 50))), max(0, queryInt(r, "offset", 0)))
 	})

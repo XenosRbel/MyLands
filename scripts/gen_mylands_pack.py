@@ -662,7 +662,7 @@ def build():
             "icons": {"pearl": "resources/amber.webp"},
             "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
         },
-        "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 90, "mapHeight": 30,
+        "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 657, "mapHeight": 154,
                    "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7,
                                   # PROPOSED P-005, P-009, P-011: level building, field level weights, cost of one cell
                                   "levelBuilding": "city_hall", "fieldLevelWeights": [20, 30, 25, 15, 10],
@@ -723,7 +723,7 @@ def build():
         "services": services(),
         "estates": estates(),
         "unitDefs": units,
-        "geometry": {"empireWidth": 90, "empireHeight": 30, "kingdomWidth": 9, "kingdomHeight": 7, "proposed": True},
+        "geometry": {"empireWidth": 73, "empireHeight": 22, "kingdomWidth": 9, "kingdomHeight": 7, "proposed": True},
         "strings": strings,
     }
 

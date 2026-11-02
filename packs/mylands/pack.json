@@ -226,8 +226,8 @@
  "params": {
   "foodResource": "grain",
   "premiumResource": "pearl",
-  "mapWidth": 90,
-  "mapHeight": 30,
+  "mapWidth": 657,
+  "mapHeight": 154,
   "cityLayout": {
    "startCells": 22,
    "capitalCells": 51,
@@ -12478,8 +12478,8 @@
   }
  ],
  "geometry": {
-  "empireWidth": 90,
-  "empireHeight": 30,
+  "empireWidth": 73,
+  "empireHeight": 22,
   "kingdomWidth": 9,
   "kingdomHeight": 7,
   "proposed": true

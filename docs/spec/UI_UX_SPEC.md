@@ -263,12 +263,14 @@ Each subsection lists the purpose, the user actions, the **exact API calls** (me
 ### 7.5.1 City and village cell boards (`CityPlan`)
 
 - The city screen shows a painted board when the city view contains a cell plan. Board tabs select the city or one of its villages.
-- Each cell composites the city's terrain art with one surface layer: plain, dead, or the cell's resource deposit. The square map terrain assets keep their existing keys.
+- Each board uses flat-top hex cells around the central citadel area. One axial transform defines cell centers and the city perimeter; the client maps existing cell indices to a stable hex spiral. The server indices and build commands do not change.
+- Each cell uses an original, race-independent flat-top hex terrain background. Dead cells and resource deposits use separate overlays; plain cells show the biome background without a second generic tile. Resource cells display their resource sprites without text initials. The world-map terrain assets keep their existing keys.
 - The city cell action list uses `eligibleBuildings` from `GET /cities/{cid}`. The server applies race, deposit, and deposit-free science rules. The client does not recalculate compatibility.
 - Village options come from the selected village cell's `options` array. Each option contains its exact cell-level `next` quote and an optional blocked reason. City building level does not replace the village cell level.
 - A village build sends `POST /cities/{cid}/villages/build` with `{village, cell, building}`. A successful order is sent once. If the following GET fails, the modal offers a refresh-only retry.
 - Cell selection binds to city, board, and cell index. Changing the city or board clears the selection.
-- Empty pack art falls back to the existing non-image cell background. The shared tile sprites apply to every race.
+- Terrain backgrounds are shared across races. Building, fortification, wall, and gate sprites use the active race's pack art. The city wall uses only exposed sides of the server-provided cells plus the non-buildable citadel ground; its lower edge has one gate segment. More server cells expand the perimeter without a client-side city-level table.
+- Buildings and wall segments render above the ground hexes. The board sorts them by their ground-anchor depth so raised sprites overlap the terrain consistently.
 - **Keyboard:** board tabs and cells are buttons. Cells expose their index and state in the accessible name. Focus uses the same highlight as pointer hover.
 - **Mobile:** the board scrolls inside its stage; village tabs scroll horizontally. Board controls remain above the cells.
 

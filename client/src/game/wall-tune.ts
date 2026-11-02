@@ -6,21 +6,34 @@ export interface WallTune {
   dy: number;
   /** Degrees added to the shear that lays the sprite along the side. */
   skew: number;
-  /** Width relative to the side, height relative to the natural proportions of the sprite. */
+  /** Width and height relative to the computed size. */
   width: number;
   height: number;
 }
 
-/** The stand-in wall drawn with scripts/paint_city_wall.py: flat pieces (no slope of their own) and a gate in the same style. The race sprites are not used. */
+/**
+ * The stand-in wall drawn with scripts/paint_city_wall.py: flat pieces (no slope of their own) and a gate in the same style.
+ * Everything below follows from the geometry of the board, nothing is fitted by eye:
+ *  - width: the horizontal extent of the hex side, widened so that the centres of the end towers stand on the corners;
+ *  - skew: the slope of the side on the screen, so the base of the wall lies on the cell border;
+ *  - height: a fixed height in hex radii times the vertical scale of the camera, sqrt(1 - depth^2).
+ */
 export const WALL_SPRITE = {
   slopeDeg: 0,
   anchorY: 0.93,
   wall: "/ui/city/wall.webp",
   gate: { closed: "/ui/city/gate_closed.webp", open: "/ui/city/gate_open.webp" } as Record<string, string>,
+  /** Share of the sprite width taken by one end tower (46 / 512 and 78 / 512 in the art script). */
+  towerFrac: 46 / 512,
+  gateTowerFrac: 78 / 512,
+  /** Height of the wall and of the gate towers in hex radii. */
+  heightWorld: 0.7,
+  gateHeightWorld: 0.9,
 };
 
-export const BASE_WALL: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.12, height: 1.7 };
-export const BASE_GATE: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.5, height: 1.5 };
+/** Tuning on top of the computed values: shifts in hex radii, a skew correction, and multipliers (1 = as computed). */
+export const BASE_WALL: WallTune = { dx: 0, dy: 0, skew: 0, width: 1, height: 1 };
+export const BASE_GATE: WallTune = { dx: 0, dy: 0, skew: 0, width: 1, height: 1 };
 /** Made values: `sides` override the base for one of the six hex sides (0..5), `gate` replaces the base of the gate. */
 export const WALL_TUNE: { wall: Partial<WallTune>; sides: Record<number, Partial<WallTune>>; gate: Partial<WallTune> } = { wall: {}, sides: {}, gate: {} };
 
@@ -30,16 +43,24 @@ export function tuneFor(side: number, isGate: boolean, table: WallTuneTable = WA
   return isGate ? { ...BASE_GATE, ...table.gate } : { ...BASE_WALL, ...table.wall, ...table.sides[side] };
 }
 
-/** Where a piece goes: centre in hex-radius units, width in hex radii, the shear in degrees (the sprite slope is `slopeDeg`). */
-export function wallPlacement(edge: { start: { x: number; y: number }; end: { x: number; y: number }; midpoint: { x: number; y: number } }, tune: WallTune, slopeDeg = WALL_SPRITE.slopeDeg) {
+/** Where a piece goes: centre in hex-radius units, width and height in hex radii, the shear in degrees. */
+export function wallPlacement(
+  edge: { start: { x: number; y: number }; end: { x: number; y: number }; midpoint: { x: number; y: number } },
+  tune: WallTune,
+  opts: { gate?: boolean; depth: number; slopeDeg?: number },
+) {
   const dx = edge.end.x - edge.start.x;
   const dy = edge.end.y - edge.start.y;
   const edgeOn = Math.abs(dx) < 0.001;
+  const frac = opts.gate ? WALL_SPRITE.gateTowerFrac : WALL_SPRITE.towerFrac;
+  const slope = opts.slopeDeg ?? WALL_SPRITE.slopeDeg;
+  const vertical = Math.sqrt(Math.max(0, 1 - opts.depth * opts.depth));
   return {
     x: edge.midpoint.x + tune.dx,
     y: edge.midpoint.y + tune.dy,
-    width: edgeOn ? 0.3 : Math.abs(dx) * tune.width,
+    width: (edgeOn ? 0.3 : Math.abs(dx) / (1 - frac)) * tune.width,
+    height: (opts.gate ? WALL_SPRITE.gateHeightWorld : WALL_SPRITE.heightWorld) * vertical * tune.height,
     edgeOn,
-    skewDeg: edgeOn ? 0 : (Math.atan(dy / dx - Math.tan((slopeDeg * Math.PI) / 180)) * 180) / Math.PI + tune.skew,
+    skewDeg: edgeOn ? 0 : (Math.atan(dy / dx - Math.tan((slope * Math.PI) / 180)) * 180) / Math.PI + tune.skew,
   };
 }

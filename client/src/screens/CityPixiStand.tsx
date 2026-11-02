@@ -225,14 +225,13 @@ export function CityPixiStand() {
       for (const e of edges) {
         const isGate = e.index === gate;
         const tune = tuneFor(e.side, isGate, wt);
-        const piece = wallPlacement(e, tune);
+        const piece = wallPlacement(e, tune, { gate: isGate, depth: GROUND_VIEW.depth });
         const m = px("city", piece);
         const art = isGate ? await Assets.load<Texture>(WALL_SPRITE.gate.closed) : wall;
         const s = new Sprite(art);
         s.anchor.set(0.5, WALL_SPRITE.anchorY);
         s.position.set(m.x, m.y);
-        s.scale.set((piece.width * k("city")) / art.width);
-        s.scale.y *= tune.height;
+        s.scale.set((piece.width * k("city")) / art.width, (piece.height * k("city")) / art.height);
         s.skew.y = (piece.skewDeg * Math.PI) / 180;
         s.zIndex = 100 + m.y;
         s.tint = isGate ? 0xffffff : (target === e.side || (target === "gate" && isGate)) ? 0xff9a9a : 0xffffff;

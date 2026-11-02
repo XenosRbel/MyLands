@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { command } from "../api/client";
 import type { BuildingView, CellView, VillageCellView, VillageView } from "../api/types";
-import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../game/cell-plan";
+import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots, GROUND_VIEW } from "../game/cell-plan";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
 import { tuneFor, WALL_SPRITE, wallPlacement } from "../game/wall-tune";
@@ -66,8 +66,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
       {edges.map((edge) => {
         const isGate = edge.index === gateIndex && !!city.gate;
         const artPath = isGate ? WALL_SPRITE.gate[city.gate?.state === "open" ? "open" : "closed"] : WALL_SPRITE.wall;
-        const piece = wallPlacement(edge, tuneFor(edge.side, isGate));
-        const tune = tuneFor(edge.side, isGate);
+        const piece = wallPlacement(edge, tuneFor(edge.side, isGate), { gate: isGate, depth: GROUND_VIEW.depth });
         const k = HEX_RADIUS_CQW * place.city.scale;
         // Shear the baseline while keeping towers upright. Rotating the whole
         // sprite used to turn roofs upside down on the reversed polygon edges.
@@ -80,10 +79,10 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             left: `calc(${place.city.x}% + ${piece.x * k}cqw)`,
             top: `calc(${place.city.y}% + ${piece.y * k}cqw)`,
             width: `${piece.width * k}cqw`,
-            height: piece.edgeOn ? `${(Math.abs(edge.end.y - edge.start.y) + 0.6) * k}cqw` : "auto",
+            height: `${piece.height * k}cqw`,
             zIndex: Math.round(OBJECT_LAYER + 2 + edge.midpoint.y * 10),
             transformOrigin: `50% ${WALL_SPRITE.anchorY * 100}%`,
-            transform: `translate(-50%, ${piece.edgeOn ? "-50%" : `-${WALL_SPRITE.anchorY * 100}%`}) skewY(${piece.skewDeg}deg) scaleY(${tune.height})`,
+            transform: `translate(-50%, ${piece.edgeOn ? "-50%" : `-${WALL_SPRITE.anchorY * 100}%`}) skewY(${piece.skewDeg}deg)`,
           }} />;
       })}
       {boards.map(({ key: board, cells: boardCells }) => {

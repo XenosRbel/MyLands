@@ -11,7 +11,7 @@
 .cell-paint img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .cell-paint .cell-terrain { z-index: 0; }
 .cell-paint img + img { z-index: 1; }
-.plan-cell-resource { position: absolute; width: calc(6cqw * var(--bs, 1)); height: calc(5cqw * var(--bs, 1)); object-fit: contain; transform: translate(-50%, -75%); filter: drop-shadow(0 4px 3px #0b120966); pointer-events: none; }
+.plan-cell-resource { position: absolute; width: calc(6cqw * var(--bs, 1)); height: calc(5cqw * var(--bs, 1)); object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 4px 3px #0b120966); pointer-events: none; }
 .plan-cell-building-hit { position: absolute; width: calc(8cqw * var(--bs, 1) * var(--sprite, 1)); height: calc(12cqw * var(--bs, 1) * var(--sprite, 1)); transform: translate(-50%, -100%); transform-origin: center bottom; padding: 0; border: 0; overflow: visible; background: transparent; cursor: pointer; }
 .plan-cell-building { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: calc(8cqw * var(--bs, 1) * var(--sprite, 1)); height: calc(12cqw * var(--bs, 1) * var(--sprite, 1)); object-fit: contain; object-position: bottom center; filter: drop-shadow(0 8px 7px #09150dbb); pointer-events: none; }
 .plan-cell-building.reserved { transform: translate(-50%, -100%); }

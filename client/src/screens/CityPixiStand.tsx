@@ -20,6 +20,7 @@ const cell = (board: SceneCell["board"], index: number): SceneCell => {
   return {
     board, index, kind: dead ? "dead" : dep ? "deposit" : "plain", free: !id && !dead,
     buildingId: id, buildingArt: id ? `${A}buildings/common/${id}.png` : undefined,
+    depositKind: dep,
     depositArt: dep ? `${A}terrain/cells_hex/cell_deposit_${dep}.webp` : undefined,
     label: `${board === "city" ? "город" : "посёлок " + (board + 1)} · клетка ${index + 1}`,
   };

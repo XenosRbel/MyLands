@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SPRITE_OFFSET, MEASURED_OFFSETS, insidePolygon, spriteOffset, cellKey, cellOffset, DEFAULT_LAYOUT, layoutFor, placeOf } from "./city-layout";
+import { depositOffset, DEFAULT_SPRITE_OFFSET, MEASURED_OFFSETS, insidePolygon, spriteOffset, cellKey, cellOffset, DEFAULT_LAYOUT, layoutFor, placeOf } from "./city-layout";
 
 describe("city layout", () => {
   it("falls back to the default for an unknown terrain", () => {
@@ -36,5 +36,11 @@ describe("sprite offsets", () => {
       expect(Math.abs(x - DEFAULT_SPRITE_OFFSET[0])).toBeLessThan(0.11);
       expect(Math.abs(y - DEFAULT_SPRITE_OFFSET[1])).toBeLessThan(0.06);
     }
+  });
+  it("centres resource sprites unless a kind or all of them are moved", () => {
+    expect(depositOffset("gold", {})).toEqual([0, 0]);
+    expect(depositOffset("gold", { deposit: [0.1, 0.1] })).toEqual([0.1, 0.1]);
+    expect(depositOffset("gold", { deposit: [0.1, 0.1], "deposit:gold": [0.3, -0.2] })).toEqual([0.3, -0.2]);
+    expect(depositOffset("iron", { "deposit:gold": [0.3, -0.2] })).toEqual([0, 0]);
   });
 });

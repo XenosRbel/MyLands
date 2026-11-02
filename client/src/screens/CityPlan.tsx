@@ -8,7 +8,7 @@ import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-pe
 import { useGame } from "../game/context";
 import { tuneFor, WALL_SPRITE, wallPlacement, WALL_TUNE } from "../game/wall-tune";
 import { villageCellPosition } from "../game/village-layout";
-import { cellOffset, groundTexture, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
+import { cellOffset, depositOffset, groundTexture, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
 import "./city-plan.css";
@@ -75,6 +75,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         board, index: c.index, kind, buildingId, reserved: !c.building && !!c.reserved, level, label: label(c),
         buildingArt: c.building ? idx.art(c.building, level) : c.reserved ? idx.buildArt(c.reserved) : undefined,
         depositArt: kind === "deposit" ? art(c).surface : undefined,
+        depositKind: c.deposit,
         free: !c.building && !c.reserved && !("kind" in c && c.kind === "dead"),
       };
     };
@@ -168,7 +169,7 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         const depth = Math.round(OBJECT_LAYER + position.y * 10);
         const on = isPicked(board, c.index);
         const [sx, sy] = spriteOffset(c.building || c.reserved || "");
-        const [dx, dy] = spriteOffset("deposit");
+        const [dx, dy] = depositOffset(c.deposit ?? "");
         const depositStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + dx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + dy) * k}cqw)` };
         const spriteStyle = { ...positionStyle, left: `calc(${p.x}% + ${(position.x + sx) * k}cqw)`, top: `calc(${p.y}% + ${(position.y + sy) * k}cqw)` };
         return (

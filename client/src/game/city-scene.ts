@@ -1,7 +1,7 @@
 import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
 import { boundaryEdges } from "./board-rim";
 import { cellHexVertices, cityCellPosition, citySlots, GROUND_VIEW, HALL_FOOTPRINT } from "./cell-plan";
-import { cellOffset, layoutFor, placeOf, spriteOffset, type SPRITE_SCALE } from "./city-layout";
+import { cellOffset, depositOffset, layoutFor, placeOf, spriteOffset, type SPRITE_SCALE } from "./city-layout";
 import { cityPerimeter, gateEdgeIndex } from "./city-perimeter";
 import { tuneFor, WALL_SPRITE, wallPlacement, type WallTuneTable } from "./wall-tune";
 import { villageCellPosition } from "./village-layout";
@@ -21,6 +21,7 @@ export interface SceneCell {
   reserved?: boolean;
   level?: number;
   depositArt?: string;
+  depositKind?: string;
   label: string;
   /** A free cell can be picked for a new building. */
   free: boolean;
@@ -123,6 +124,29 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
   const key = (c: { board: BoardKey; index: number }) => `${c.board}:${c.index}`;
   let hover: Hex | null = null;
 
+  // stand only: drag a sprite to set its offset from the cell middle; every sprite of this kind follows
+  const draggable = (s: Sprite, id: string, centre: { x: number; y: number }, board: BoardKey, o0: [number, number]) => {
+    s.eventMode = "static";
+    s.cursor = "move";
+    s.on("pointerdown", (e) => {
+      e.stopPropagation();
+      const start = world.toLocal(e.global);
+      let cur: [number, number] = o0;
+      const move = (m: { global: { x: number; y: number } }) => {
+        const p = world.toLocal(m.global);
+        cur = [o0[0] + (p.x - start.x) / k(board), o0[1] + (p.y - start.y) / k(board)];
+        s.position.set(centre.x + cur[0] * k(board), centre.y + cur[1] * k(board));
+      };
+      const up = () => {
+        app.stage.off("globalpointermove", move);
+        handlers.onOffset?.(id, [Math.round(cur[0] * 100) / 100, Math.round(cur[1] * 100) / 100]);
+      };
+      app.stage.on("globalpointermove", move);
+      app.stage.once("pointerup", up);
+      app.stage.once("pointerupoutside", up);
+    });
+  };
+
   for (const { key: board, cells } of boards) {
     for (const c of cells) {
       const centre = px(board, centreOf(board, c.index));
@@ -150,13 +174,15 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
       const scale = placeOf(layout, board).scale;
       if (c.depositArt && !c.buildingId) {
         const tex = await load(c.depositArt);
-        const [dx, dy] = spriteOffset("deposit", input.offsets);
+        const id = `deposit:${c.depositKind ?? ""}`;
+        const o0 = depositOffset(c.depositKind ?? "", input.offsets);
         const s = new Sprite(tex);
-        s.anchor.set(0.5, 0.75);
-        s.position.set(centre.x + dx * k(board), centre.y + dy * k(board));
+        s.anchor.set(0.5); // the middle of the picture stands on the middle of the cell
+        s.position.set(centre.x + o0[0] * k(board), centre.y + o0[1] * k(board));
         s.width = 6 * (W / 100) * scale * input.sprite.building;
         s.scale.y = s.scale.x;
         s.zIndex = 100 + centre.y;
+        if (handlers.onOffset) draggable(s, id, centre, board, o0);
         world.addChild(s);
       }
       if (c.buildingArt) {
@@ -172,26 +198,7 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
         s.eventMode = "static";
         s.cursor = handlers.onOffset ? "move" : "pointer";
         s.on("pointertap", () => { if (!handlers.onOffset) handlers.onBuilding(c); });
-        if (handlers.onOffset) {
-          // stand only: drag a building to set its offset from the cell middle
-          s.on("pointerdown", (e) => {
-            e.stopPropagation();
-            const start = world.toLocal(e.global);
-            let cur: [number, number] = o0;
-            const move = (m: { global: { x: number; y: number } }) => {
-              const p = world.toLocal(m.global);
-              cur = [o0[0] + (p.x - start.x) / k(board), o0[1] + (p.y - start.y) / k(board)];
-              s.position.set(centre.x + cur[0] * k(board), centre.y + cur[1] * k(board));
-            };
-            const up = () => {
-              app.stage.off("globalpointermove", move);
-              handlers.onOffset?.(id, [Math.round(cur[0] * 100) / 100, Math.round(cur[1] * 100) / 100]);
-            };
-            app.stage.on("globalpointermove", move);
-            app.stage.once("pointerup", up);
-            app.stage.once("pointerupoutside", up);
-          });
-        }
+        if (handlers.onOffset) draggable(s, id, centre, board, o0);
         world.addChild(s);
         if (input.prefs.levels && c.level) {
           const badge = new Text({ text: String(c.level), style: { fontSize: 11, fontWeight: "700", fill: 0x2a1b10 } });

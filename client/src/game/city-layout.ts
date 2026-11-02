@@ -31,6 +31,8 @@ export const MEASURED_OFFSETS: Record<string, [number, number]> = {
 };
 const mean = (i: 0 | 1) => Math.round((Object.values(MEASURED_OFFSETS).reduce((s, o) => s + o[i], 0) / Object.keys(MEASURED_OFFSETS).length) * 100) / 100;
 export const DEFAULT_SPRITE_OFFSET: [number, number] = [mean(0), mean(1)];
+/** A resource sprite is centred on its cell; drag it in ?tool=city-pixi to move one kind ("deposit:gold") or all of them ("deposit"). */
+export const depositOffset = (kind: string, table: Record<string, [number, number]> = SPRITE_OFFSETS): [number, number] => table[`deposit:${kind}`] ?? table["deposit"] ?? [0, 0];
 export const SPRITE_OFFSETS: Record<string, [number, number]> = {};
 export const spriteOffset = (id: string, table: Record<string, [number, number]> = SPRITE_OFFSETS): [number, number] => table[id] ?? DEFAULT_SPRITE_OFFSET;
 

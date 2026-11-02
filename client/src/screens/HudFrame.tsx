@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { CitySummary } from "../api/types";
 import { useGame, type Screen } from "../game/context";
-import { HUD_BUTTONS, hudButtonVisible, resourceGlyph, type HudModal } from "../game/hud-model";
+import { HUD_BUTTONS, activeJobs, hudButtonVisible, resourceGlyph, type HudModal } from "../game/hud-model";
 import { formatCoords, kingdomGeo } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { MissionsScreen } from "./Missions";
@@ -68,6 +68,7 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
   const amber = idx.pack.resources.find((r) => r.kind === "premium");
   const clock = new Intl.DateTimeFormat(g.locale === "ru" ? "ru-RU" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(api.now());
   const unread = overview?.unreadNotifications ?? 0;
+  const jobs = city ? activeJobs(city.queues) : 0;
   const labelOf = (id: string) => ({ shop: t("hudShop"), science: t("research"), map: active === "map" ? t("city") : t("map"), mail: t("mail"), missions: t("missions") }[id] ?? id);
   const forumUrl = import.meta.env.VITE_FORUM_URL as string | undefined;
   const wikiUrl = import.meta.env.VITE_WIKI_URL as string | undefined;
@@ -121,8 +122,9 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
           })}
           {dock?.({ openModal: open })}
           <DockItem x={1695} b={5} w={118} h={138}>
-            <button type="button" className="hf-hero" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}>
-              <Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small>
+            <button type="button" className="hf-hero" title={t("hudAdvisor")} aria-label={`${t("hudAdvisor")}: ${jobs}`} onClick={() => open("queues")}>
+              <Icon name="user" size={44} /><small>{t("hudAdvisorShort")}</small>
+              <span className="hud-badge">{jobs}</span>
             </button>
           </DockItem>
         </div>

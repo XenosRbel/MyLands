@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame, type Screen } from "../game/context";
-import { ARMY_SLOTS, activeJobs, armySlots, hudResources, myLandsHudRoster, resourceGlyph, unitMatchups, type MyLandsHudUnit } from "../game/hud-model";
+import { ARMY_SLOTS, armySlots, hudResources, myLandsHudRoster, resourceGlyph, unitMatchups, type MyLandsHudUnit } from "../game/hud-model";
 import { setCityViewPref, useCityViewPrefs } from "../game/hud-prefs";
 import { Icon, fmt } from "../ui/kit";
 import { DockItem, HudFrame, kicon } from "./HudFrame";
@@ -17,7 +17,6 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
   if (!city) return null;
 
   const resources = hudResources(idx.pack.resources);
-  const jobs = activeJobs(city.queues);
   const myLandsRoster = city.units.length ? [] : myLandsHudRoster(idx.pack.unitDefs ?? [], idx.race);
   const armyRoster: { id: string; rosterDef?: MyLandsHudUnit }[] = city.units.length
     ? city.units.map((unit) => ({ id: unit.id }))
@@ -63,7 +62,7 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
   const dock = () => (
     <>
       <DockItem x={780} b={144} w={440} h={64}><img className="hf-fill" src="/ui/kingdom/dock-center.webp" alt="" draggable={false} /></DockItem>
-      <DockItem x={595} b={13} w={120} h={145}><div className="hf-crest" title={t("hudCrest")} aria-label={t("hudCrest")}><Icon name="shield" size={44} /></div></DockItem>
+      <DockItem x={595} b={13} w={120} h={145}><button type="button" className="hf-crest" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}><Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small></button></DockItem>
       <DockItem x={715} b={13} w={770} h={118}>
           <div className="hud-army hf-army" role="group" aria-label={t("army")} data-slots={ARMY_SLOTS}>
           {slots.map((u, i) => {
@@ -119,16 +118,12 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
 
   return (
     <HudFrame active="city" navigate={navigate} testId="hud" overlay plateBelow topCenter={topCenter} toolRight={filter} dockHeight={210} dock={dock}>
-      {(frame) => (
+      {() => (
         <>
           <div className="hud-tools hf-tools">
             <button type="button" className="hud-round small" disabled title={`${t("hudWorkers")} (${t("hudSoon")})`} aria-label={t("hudWorkers")}><Icon name="gear" size={20} /></button>
             <button type="button" className="hud-round small" disabled title={`${t("hudBuilders")} (${t("hudSoon")})`} aria-label={t("hudBuilders")}><Icon name="castle" size={20} /></button>
           </div>
-          <button type="button" className="hud-advisor hf-advisor" onClick={() => frame.openModal("queues")} title={t("hudAdvisor")} aria-label={`${t("hudAdvisor")}: ${jobs}`}>
-            <Icon name="user" size={34} />
-            <span className="hud-badge">{jobs}</span>
-          </button>
         </>
       )}
     </HudFrame>

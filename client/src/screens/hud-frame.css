@@ -62,15 +62,13 @@
 .hf-panel { border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; box-sizing:border-box; background:linear-gradient(var(--hud-panel-2),#241709); }
 
 /* city dock: emblem card, army strip, two small buttons, the empty socket */
-.hf-crest { width:100%; height:100%; display:grid; place-items:center; background:url("/ui/kingdom/dock-crest.webp") center / 100% 100% no-repeat; border:0; cursor:default; }
+.hf-crest { width:100%; height:100%; display:grid; place-items:center; align-content:center; background:url("/ui/kingdom/dock-crest.webp") center / 100% 100% no-repeat; border:0; cursor:pointer; color:var(--hud-text); padding:0; }
+.hf-crest small { font-size:calc(14 * var(--u)); text-align:center; padding:0 calc(6 * var(--u)); }
+.hf-hero { position:relative; }
+.hf-hero .hud-badge { right:calc(-8 * var(--u)); bottom:calc(-8 * var(--u)); }
 .hf-army { display:flex; gap:calc(4 * var(--u)); align-items:stretch; padding:calc(6 * var(--u)); width:100%; height:100%; box-sizing:border-box; border:calc(10 * var(--u)) solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / calc(10 * var(--u)) stretch; background:#16100a; }
 .hf-army .hud-slot { flex:1 1 0; width:auto; height:auto; min-width:0; }
 .hf-mini-btn { width:100%; height:100%; border:calc(3 * var(--u)) solid #8e6f3d; border-radius:50%; background:radial-gradient(circle at 35% 30%,#7b5a38,#2a1b10 75%); cursor:pointer; display:grid; place-items:center; padding:0; }
 .hf-mini-btn:disabled { opacity:.5; cursor:default; }
 .hf-mini-btn .hf-icon { width:60%; height:60%; }
 .hf-tools { position:absolute; left:calc(1210 * var(--u)); top:calc(74 * var(--u)); display:flex; gap:var(--sp-2); }
-.hf-advisor {
-  position:absolute; left:calc(1905 * var(--u)); top:calc(490 * var(--u)); width:calc(88 * var(--u)); height:calc(118 * var(--u)); display:grid; place-items:center; padding:0; cursor:pointer;
-  border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; background:linear-gradient(160deg,#6b4c2e,#2f1f12); color:var(--hud-text); box-sizing:border-box;
-}
-.hf-advisor .hud-badge { right:-12px; bottom:-12px; }

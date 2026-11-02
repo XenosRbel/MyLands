@@ -32,12 +32,21 @@ interface Props {
   plateBelow?: boolean;
   /** Content of the top bar between the buttons on the left and on the right: resources and population in the city. */
   topCenter?: ReactNode;
+  /** Height of the dock above the bottom edge, in design units (the original: 210 in the city, 300 on the map). */
+  dockHeight?: number;
+  /** The window part of the dock: items positioned with DockItem. */
+  dock?: (frame: HudFrameApi) => ReactNode;
   /** The window content in the 2000 x 1080 stage. It gets the way to open the shared modals. */
   children: (frame: HudFrameApi) => ReactNode;
 }
 
+/** One item of the dock. x is from the left of the 2000-wide design, b from the bottom edge, all in design units. */
+export function DockItem({ x, b, w, h, className, children }: { x: number; b: number; w: number; h?: number; className?: string; children?: ReactNode }) {
+  return <div className={"hf-d" + (className ? " " + className : "")} style={{ ["--x" as string]: x, ["--b" as string]: b, ["--w" as string]: w, ["--h" as string]: h }}>{children}</div>;
+}
+
 /** One HUD for every window: top bar, city plate, five round actions, hero card and the shared modals. */
-export function HudFrame({ active, navigate, toolRight, onCityChange, testId, overlay, plateBelow, topCenter, children }: Props) {
+export function HudFrame({ active, navigate, toolRight, onCityChange, testId, overlay, plateBelow, topCenter, dockHeight = 210, dock, children }: Props) {
   const g = useGame();
   const { idx, t, city, overview } = g;
   const [modal, setModal] = useState<HudModal | null>(null);
@@ -81,7 +90,7 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
             <button type="button" className="hf-next" aria-label={t("kmNext")} title={t("kmNext")} disabled={cities.length < 2} onClick={nextCity}>▶</button>
           </div>
         )}
-        {topCenter}
+        {topCenter && <div className="hf-top-center">{topCenter}</div>}
         <div className="hud-top-right">
           {amber && city && <div className="hud-medal" title={idx.name(amber.id)}><Icon name={resourceGlyph(amber.id, idx.icon(amber.id))} size={26} /><b>{fmt(city.resources[amber.id] ?? 0)}</b></div>}
           {toolRight}
@@ -90,21 +99,34 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
         </div>
       </header>
 
-      <div className="hf-stage">
-        {children({ openModal: open })}
-        <div className="hud-actions hf-actions">
-          {HUD_BUTTONS.filter((b) => hudButtonVisible(b, enabled)).map((b) => (
-            <button key={b.id} type="button" className={"hud-action hud-action-" + b.id} title={labelOf(b.id)} aria-label={labelOf(b.id)}
-              onClick={() => (b.action.kind === "modal" ? open(b.action.modal) : navigate(b.id === "map" && active === "map" ? "city" : b.action.screen))}>
-              {kicon(ACTION_ICON[b.id] ?? "castle", 52)}
-              {b.id === "mail" && unread > 0 && <span className="hud-badge">{unread}</span>}
+      <div className="hf-stage">{children({ openModal: open })}</div>
+
+      <footer className="hf-dock" style={{ ["--dh" as string]: dockHeight }}>
+        <div className="hf-dock-bar" />
+        <img className="hf-dock-side left" src="/ui/kingdom/dock-side-left.webp" alt="" draggable={false} />
+        <img className="hf-dock-side right" src="/ui/kingdom/dock-side-right.webp" alt="" draggable={false} />
+        <div className="hf-dock-inner">
+          <DockItem x={190} b={16} w={380} h={175}><img className="hf-fill" src="/ui/kingdom/dock-cluster.webp" alt="" draggable={false} /></DockItem>
+          {HUD_BUTTONS.filter((b) => hudButtonVisible(b, enabled)).map((b) => {
+            const at = ({ shop: [253, 89, 78], science: [341, 89, 78], map: [428, 89, 78], mail: [298, 24, 64], missions: [408, 24, 64] } as Record<string, number[]>)[b.id] ?? [0, 0, 64];
+            return (
+              <DockItem key={b.id} x={at[0]} b={at[1]} w={at[2]} h={at[2]}>
+                <button type="button" className={"hf-round hf-act-" + b.id} title={labelOf(b.id)} aria-label={labelOf(b.id)}
+                  onClick={() => (b.action.kind === "modal" ? open(b.action.modal) : navigate(b.id === "map" && active === "map" ? "city" : b.action.screen))}>
+                  {kicon(ACTION_ICON[b.id] ?? "castle", 52)}
+                </button>
+                {b.id === "mail" && <span className="hf-count">{unread}</span>}
+              </DockItem>
+            );
+          })}
+          {dock?.({ openModal: open })}
+          <DockItem x={1695} b={5} w={118} h={138}>
+            <button type="button" className="hf-hero" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}>
+              <Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small>
             </button>
-          ))}
+          </DockItem>
         </div>
-        <button type="button" className="hf-hero" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}>
-          <Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small>
-        </button>
-      </div>
+      </footer>
 
       {modal && (
         <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide onClose={() => setModal(null)}>

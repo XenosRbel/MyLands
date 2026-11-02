@@ -448,6 +448,162 @@ def medal(w=300, h=104):
     save(img, "medal.webp")
 
 
+# ---------------------------------------------------------------- bottom dock (T-043): the bar, the dragon-wing cluster, the centre ornament
+def emboss(mask, stops=GOLD, outline=True, blur=10):
+    """Embossed metal from a white-on-black mask of any size: dark outline, lit body, rim light."""
+    w, h = mask.size
+    ys = np.linspace(0, 1, h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    body = ramp(0.12 + 0.55 * ys, stops)
+    soft = np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)), np.float32) / 255
+    body *= (0.7 + 0.3 * soft)[..., None]
+    rim = np.asarray(ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(5))).filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255
+    body += rim[..., None] * 70
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if outline:
+        out = Image.new("RGBA", (w, h), (34, 20, 6, 255))
+        out.putalpha(mask.filter(ImageFilter.MaxFilter(7)))
+        sh = out.filter(ImageFilter.GaussianBlur(4))
+        img.alpha_composite(sh, (0, 5))
+        img.alpha_composite(out)
+    img.alpha_composite(to_img(body, np.asarray(mask, np.float32) / 255))
+    return img
+
+
+def wood(w, h, seed=2, dark=0.0):
+    grain = fbm(w, h, (3, 8, 20, 50, 120), seed, stretch=(9, 1))
+    rgb = ramp(grain, [(0, (44, 27, 16)), (0.5, (74, 48, 30)), (1, (108, 74, 46))])
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    rgb *= (1.05 - 0.35 * yy / h - dark)[..., None]
+    return rgb
+
+
+def dock_bar(w=640, h=156):
+    """A seamless tile of the carved wooden bar. The top rim is a gold line over a light bevel."""
+    half = wood(w // 2, h, 4)
+    rgb = np.concatenate([half, half[:, ::-1]], axis=1)  # mirrored: seamless in x
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    rgb *= (0.85 + 0.15 * np.sin(yy * 0.9))[..., None] ** 0.15
+    top = np.clip(1 - yy / 14, 0, 1)
+    rgb = rgb * (1 - top[..., None]) + ramp(1 - yy / 14 * 0.9, GOLD) * top[..., None] * 0.9
+    groove = np.exp(-((yy - 46) ** 2) / 6.0)
+    rgb *= (1 - 0.45 * groove)[..., None]
+    rgb[-3:] *= 0.5
+    save(to_img(rgb), "dock-bar.webp", 90)
+
+
+def carved(w, h, flip=False, seed=11):
+    """The carved end of the bar: wood with spiral scrolls, lit from the upper left."""
+    rgb = wood(w, h, seed, 0.05)
+    mask = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(mask)
+    import random as _r
+    r = _r.Random(seed)
+    for k in range(3):
+        cx, cy = 50 + k * 46 + r.randint(-6, 6), 40 + (k % 2) * 56
+        pts = []
+        for i in range(170):
+            t = i / 169 * 3.4 * math.pi
+            rad = 34 * math.exp(-0.18 * (3.4 * math.pi - t) * 0.5) * (0.14 + 0.86 * i / 169)
+            a = t * (1 if not (k % 2) else -1) + k
+            pts.append((cx + rad * math.cos(a), cy + rad * math.sin(a)))
+        d.line(pts, fill=255, width=4, joint="curve")
+    d.line([(8, 78), (w - 8, 78)], fill=255, width=3)
+    m = np.asarray(mask.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
+    hi = np.asarray(ImageChops.offset(mask, -2, -2).filter(ImageFilter.GaussianBlur(1)), np.float32) / 255
+    lo = np.asarray(ImageChops.offset(mask, 3, 3).filter(ImageFilter.GaussianBlur(1.6)), np.float32) / 255
+    rgb = rgb * (1 - 0.6 * np.clip(lo - m, 0, 1))[..., None] + np.clip(m, 0, 1)[..., None] * np.array([96, 66, 38], np.float32) * 0.85 + np.clip(hi - m, 0, 1)[..., None] * 95
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    top = np.clip(1 - yy / 14, 0, 1)
+    rgb = rgb * (1 - top[..., None]) + ramp(1 - yy / 14 * 0.9, GOLD) * top[..., None] * 0.9
+    fade = np.clip(np.linspace(0, 1, w, dtype=np.float32) * 5, 0, 1) if flip else np.clip((1 - np.linspace(0, 1, w, dtype=np.float32)) * 5, 0, 1)
+    img = to_img(rgb, fade[None, :] * np.ones((h, 1), np.float32))
+    return img.transpose(Image.FLIP_LEFT_RIGHT) if flip else img
+
+
+def dock_cluster(w=380, h=175):
+    """The dragon-wing frame behind the five round buttons: a gold plate with a dark mesh and two wings."""
+    S = 4
+    W, H = w * S, h * S
+    mask = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(mask)
+    # the plate: a wide rounded body, the lower edge flat on the bar
+    d.rounded_rectangle((20 * S, 40 * S, (w - 20) * S, (h - 4) * S), radius=46 * S, fill=255)
+    d.rounded_rectangle((30 * S, 50 * S, (w - 30) * S, (h - 14) * S), radius=38 * S, fill=0)
+    # wings: three tall feathers leaning out at the left, mirrored to the right
+    for k in range(3):
+        x0 = 8 + k * 10
+        d.arc((x0 * S, (6 + k * 14) * S, (x0 + 78 - k * 12) * S, (h - 20 - k * 6) * S), 100, 270, fill=255, width=(9 - k * 2) * S)
+    mask = ImageChops.lighter(mask, mask.transpose(Image.FLIP_LEFT_RIGHT))
+    body = emboss(mask.resize((w * 2, h * 2), Image.LANCZOS), blur=6).resize((w, h), Image.LANCZOS)
+    # the dark mesh inside the plate
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    inner = aa(sdf_round_rect(w, h, 30, 50, w - 30, h - 14, 38), 1.5)
+    diamond = (np.abs(((xx + yy) % 18) - 9) < 1.1) | (np.abs(((xx - yy) % 18) - 9) < 1.1)
+    base = ramp(0.55 + 0.25 * (yy / h), [(0, (40, 44, 28)), (1, (22, 22, 14))]) * (0.9 + 0.2 * fbm(w, h, (4, 10), 7))[..., None]
+    mesh = np.where(diamond[..., None], base * 1.55 + np.array([24, 20, 6]), base)
+    plate = to_img(mesh, inner)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle((26, 52, w - 22, h - 4), 40, fill=(0, 0, 0, 120))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5)))
+    out.alpha_composite(plate)
+    out.alpha_composite(body)
+    save(out, "dock-cluster.webp")
+
+
+def dock_center(w=440, h=64):
+    """The arch above the bar with the round medallion of the battle calculator."""
+    S = 3
+    mask = Image.new("L", (w * S, h * S), 0)
+    d = ImageDraw.Draw(mask)
+    d.pieslice((-60 * S, 18 * S, (w + 60) * S, (h * 2 + 40) * S), 180, 360, fill=255)
+    d.pieslice((-40 * S, 30 * S, (w + 40) * S, (h * 2 + 52) * S), 180, 360, fill=0)
+    d.line((6 * S, (h - 4) * S, (w - 6) * S, (h - 4) * S), fill=255, width=6 * S)
+    d.ellipse(((w / 2 - 34) * S, 2 * S, (w / 2 + 34) * S, 66 * S), fill=255)
+    arch = emboss(mask.resize((w, h), Image.LANCZOS), blur=5)
+    img = arch
+    medal = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    md = ImageDraw.Draw(medal)
+    cx, cy = w / 2, 28
+    md.ellipse((cx - 27, cy - 27, cx + 27, cy + 27), fill=(96, 22, 20, 255), outline=(232, 190, 96, 255), width=3)
+    md.ellipse((cx - 20, cy - 24, cx - 4, cy - 12), fill=(255, 150, 120, 110))
+    for sgn in (1, -1):
+        md.line((cx - 15 * sgn, cy - 12, cx + 15 * sgn, cy + 12), fill=(224, 204, 150, 255), width=4)
+    try:
+        from PIL import ImageFont
+        f = ImageFont.truetype("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", 22)
+        md.text((cx, cy + 1), "?", fill=(255, 238, 190, 255), font=f, anchor="mm")
+    except OSError:
+        pass
+    img.alpha_composite(medal)
+    save(img, "dock-center.webp")
+
+
+def socket(size=120):
+    """The empty round socket beside the hero card: a dark bowl in an iron-gold ring."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    c = size / 2
+    r = np.hypot(xx + 0.5 - c, yy + 0.5 - c)
+    R, ring = size / 2 - 2, size * 0.16
+    rgb = bevel(np.clip(R - r, 0, ring), ring, [(0, (38, 36, 30)), (0.2, (120, 112, 92)), (0.5, (74, 68, 54)), (1, (24, 22, 18))])
+    bowl = ramp(np.clip(r / (R - ring), 0, 1), [(0, (8, 8, 8)), (0.8, (18, 16, 14)), (1, (44, 40, 32))])
+    glint = np.clip(1 - np.hypot((xx - c + size * 0.12) / (size * 0.3), (yy - c + size * 0.22) / (size * 0.12)), 0, 1)
+    bowl += glint[..., None] * 26
+    rgb = np.where((r < R - ring)[..., None], bowl, rgb)
+    save(to_img(rgb, np.clip(R - r + 0.5, 0, 1)), "dock-socket.webp")
+
+
+def crest(w=120, h=145):
+    """The silver frame of the emblem card."""
+    d = -sdf_round_rect(w, h, 0, 0, w, h, 6)
+    band = 9
+    rgb = bevel(np.clip(d, 0, band), band, [(0, (30, 30, 34)), (0.15, (150, 152, 160)), (0.35, (236, 238, 244)), (0.6, (150, 154, 164)), (1, (40, 42, 48))])
+    yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
+    fill = ramp(yy / h, [(0, (96, 100, 108)), (1, (40, 42, 48))]) * (0.9 + 0.2 * fbm(w, h, (3, 8), 12))[..., None]
+    rgb = np.where((d > band)[..., None], fill, rgb)
+    save(to_img(rgb, np.clip(d + 0.5, 0, 1)), "dock-crest.webp")
+
+
 def main():
     gold = gold_frame()
     save(gold, "gold-frame.webp")
@@ -460,6 +616,13 @@ def main():
     parchment()
     backdrop()
     topbar()
+    dock_bar()
+    save(carved(190, 156), "dock-side-left.webp")
+    save(carved(190, 156, flip=True), "dock-side-right.webp")
+    dock_cluster()
+    dock_center()
+    socket()
+    crest()
     for name, fn in [("chest", icon_chest), ("flask", icon_flask), ("castle", icon_castle), ("mail", icon_mail), ("spyglass", icon_spyglass),
                      ("quill", icon_quill), ("book", icon_book), ("trophy", icon_trophy), ("hash", icon_hash)]:
         save(fn(), f"icon-{name}.webp")

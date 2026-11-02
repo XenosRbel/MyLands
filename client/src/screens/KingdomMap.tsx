@@ -9,7 +9,7 @@ import {
 import { Icon, Modal } from "../ui/kit";
 import { MissionDialog } from "./Map";
 import { Compose } from "./Social";
-import { HudFrame, kicon } from "./HudFrame";
+import { DockItem, HudFrame, kicon } from "./HudFrame";
 import "./kingdom-map.css";
 
 const NUMBERS_KEY = "rf.mapNumbers";
@@ -89,8 +89,28 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
   const picks = picked ? idx.terrain(picked.terrain) : undefined;
   const pickedActions = picked ? fieldActions(picked, !!picks?.passable, picked.ownerId === overview?.player.id) : [];
 
+  const dock = () => (
+    <>
+      <DockItem x={545} b={10} w={915} h={285}>
+        <WorldMiniMap cols={grid.cols} rows={grid.rows} kx={k.kx} ky={k.ky} onPick={jump} />
+      </DockItem>
+      <DockItem x={1465} b={20} w={200} h={265}>
+        <div className="km-nav">
+          <span className="km-nav-title">{t("kmKingdom")}</span>
+          <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
+          <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
+          <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>
+          <button type="button" className="hud-round small" title={t("kmCenter")} aria-label={t("kmCenter")} onClick={() => city && jumpToTile(city.city.x, city.city.y)}><Icon name="castle" size={18} /></button>
+          <div className="km-compass" role="group" aria-label="N S E W">
+            {(["N", "W", "E", "S"] as Dir[]).map((d) => <button key={d} type="button" className={"km-dir km-dir-" + d} aria-label={d} onClick={() => move(d)}>{d}</button>)}
+          </div>
+        </div>
+      </DockItem>
+    </>
+  );
+
   return (
-    <HudFrame active="map" navigate={navigate} testId="kingdom-map" onCityChange={(c) => jumpToTile(c.x, c.y)}
+    <HudFrame active="map" navigate={navigate} testId="kingdom-map" dockHeight={300} dock={dock} onCityChange={(c) => jumpToTile(c.x, c.y)}
       toolRight={<button type="button" className={"hud-round" + (numbers ? " on" : "")} aria-pressed={numbers} title={t("kmNumbers")} aria-label={t("kmNumbers")} onClick={() => setNumbers(!numbers)}>{kicon("hash")}</button>}>
       {(frame) => {
         const act = (a: FieldAction) => {
@@ -132,18 +152,6 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
                 })}
               </div>
             </section>
-
-            <WorldMiniMap cols={grid.cols} rows={grid.rows} kx={k.kx} ky={k.ky} onPick={jump} />
-            <div className="km-nav">
-              <span className="km-nav-title">{t("kmKingdom")}</span>
-              <label>X <input type="number" min={1} max={grid.cols} value={goX} onChange={(e) => setGoX(Number(e.target.value))} aria-label="X" /></label>
-              <label>Y <input type="number" min={1} max={grid.rows} value={goY} onChange={(e) => setGoY(Number(e.target.value))} aria-label="Y" /></label>
-              <button type="button" className="hud-round small" title={t("kmGo")} aria-label={t("kmGo")} onClick={() => jump(goX - 1, goY - 1)}>↵</button>
-              <button type="button" className="hud-round small" title={t("kmCenter")} aria-label={t("kmCenter")} onClick={() => city && jumpToTile(city.city.x, city.city.y)}><Icon name="castle" size={18} /></button>
-              <div className="km-compass" role="group" aria-label="N S E W">
-                {(["N", "W", "E", "S"] as Dir[]).map((d) => <button key={d} type="button" className={"km-dir km-dir-" + d} aria-label={d} onClick={() => move(d)}>{d}</button>)}
-              </div>
-            </div>
 
             {picked && !mission && !letter && (
               <Modal title={picked.cityName ?? `${t("kmField")} ${fieldNumber(picked.x, picked.y, geo)} · ${formatCoords(picked.x, picked.y, geo)}`} onClose={() => setPicked(null)}>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
 import { cellHexVertices, cellSlots, cityCellPosition, citySlots, GROUND_VIEW, HALL_FOOTPRINT } from "../game/cell-plan";
-import { tuneFor, wallPlacement, WALL_TUNE, type WallTune, type WallTuneTable } from "../game/wall-tune";
+import { tuneFor, WALL_SPRITE, wallPlacement, WALL_TUNE, type WallTune, type WallTuneTable } from "../game/wall-tune";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
 import { cellOffset, layoutFor, placeOf, SPRITE_OFFSETS, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
@@ -75,7 +75,7 @@ export function CityPixiStand() {
         return t;
       }).catch(() => Texture.EMPTY);
       const [wall, citadel, gold, stone, grain, iron] = await Promise.all([
-        sprite("terrain/wall_knight.webp"), sprite("buildings/common/city_hall.png"),
+        Assets.load<Texture>(WALL_SPRITE.wall), sprite("buildings/common/city_hall.png"),
         sprite("terrain/cells_hex/cell_deposit_gold.webp"), sprite("terrain/cells_hex/cell_deposit_stone.webp"),
         sprite("terrain/cells_hex/cell_deposit_grain.webp"), sprite("terrain/cells_hex/cell_deposit_iron.webp"),
       ]);
@@ -227,14 +227,15 @@ export function CityPixiStand() {
         const tune = tuneFor(e.side, isGate, wt);
         const piece = wallPlacement(e, tune);
         const m = px("city", piece);
-        const s = new Sprite(wall);
-        s.anchor.set(0.5, 0.86);
+        const art = isGate ? await Assets.load<Texture>(WALL_SPRITE.gate.closed) : wall;
+        const s = new Sprite(art);
+        s.anchor.set(0.5, WALL_SPRITE.anchorY);
         s.position.set(m.x, m.y);
-        s.scale.set((piece.width * k("city")) / wall.width);
+        s.scale.set((piece.width * k("city")) / art.width);
         s.scale.y *= tune.height;
         s.skew.y = (piece.skewDeg * Math.PI) / 180;
         s.zIndex = 100 + m.y;
-        s.tint = isGate ? 0xffe9a0 : (target === e.side || (target === "gate" && isGate)) ? 0xff9a9a : 0xffffff;
+        s.tint = isGate ? 0xffffff : (target === e.side || (target === "gate" && isGate)) ? 0xff9a9a : 0xffffff;
         world.addChild(s);
       }
 

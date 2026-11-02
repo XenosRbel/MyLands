@@ -45,7 +45,7 @@ describe("CityPlan resource art", () => {
     expect(markup).not.toContain(">St<");
   });
 
-  it("draws per-race wall sprites on the outer sides and replaces one side with the gate", () => {
+  it("draws the stand-in wall on the outer sides and replaces one side with the gate", () => {
     const current = game.city as { gate?: { state: string } };
     current.gate = { state: "closed" };
     game.overview = { player: { race: "knights" } };
@@ -59,8 +59,8 @@ describe("CityPlan resource art", () => {
 
     expect(markup.match(/class="city-plan-perimeter/g)).toHaveLength(cityPerimeter(1).length);
     expect(markup.match(/class="city-plan-perimeter gate closed/g)).toHaveLength(1);
-    expect(markup).toContain("/packs/mylands/assets/terrain/gate_knight_closed.webp");
-    expect(markup).toContain("/packs/mylands/assets/terrain/wall_knight.webp");
+    expect(markup).toContain("/ui/city/gate_closed.webp");
+    expect(markup).toContain("/ui/city/wall.webp");
     expect(markup).toContain("skewY(");
     expect(markup).not.toContain("rotate(");
   });

@@ -38,7 +38,7 @@ export interface Slot {
 }
 
 /** The camera over the ground: the board is turned by `rotationDeg` and foreshortened by `depth`. The Pixi stand can change it live. */
-export const GROUND_VIEW = { rotationDeg: 30, depth: 0.72 };
+export const GROUND_VIEW = { rotationDeg: 30, depth: 0.6 };
 
 /** Apply the oblique camera projection to a ground-plane point. */
 export function projectGroundPoint({ x, y }: { x: number; y: number }): { x: number; y: number } {

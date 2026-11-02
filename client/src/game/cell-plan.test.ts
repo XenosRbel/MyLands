@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellArtKeys, cellHexGeometry, cellSlots, cellScreenPosition, cityBackgroundArtKey, fitsCell, type CellInfo } from "./cell-plan";
+import { cellArtKeys, cellHexGeometry, cellSlots, cellScreenPosition, cityBackgroundArtKey, fitsCell, GROUND_VIEW, type CellInfo } from "./cell-plan";
 
 const cell = (kind: CellInfo["kind"], deposit = "", building = "", reserved = ""): CellInfo => ({ index: 0, kind, deposit, building, reserved });
 const deposits = { mine_stone: "stone", windmill: "grain" };
@@ -38,13 +38,13 @@ describe("cellSlots", () => {
   it("projects cell centers onto a rotated, foreshortened ground plane", () => {
     const point = cellScreenPosition({ q: 1, r: 0 });
     expect(point.x).toBeCloseTo(Math.sqrt(3) / 2, 9);
-    expect(point.y).toBeCloseTo(1.08, 9);
+    expect(point.y).toBeCloseTo(1.5 * GROUND_VIEW.depth, 9);
   });
 
   it("returns one matching clip shape and footprint for the projected hex", () => {
     const geometry = cellHexGeometry();
     expect(geometry.width).toBeCloseTo(Math.sqrt(3), 9);
-    expect(geometry.height).toBeCloseTo(1.44, 9);
+    expect(geometry.height).toBeCloseTo(2 * GROUND_VIEW.depth, 9);
     expect(geometry.clipPath).toMatch(/^polygon\(.+\)$/);
   });
 });

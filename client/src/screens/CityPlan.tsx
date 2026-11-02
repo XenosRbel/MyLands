@@ -4,11 +4,10 @@ import type { BuildingView, CellView, VillageCellView, VillageView } from "../ap
 import { cellArtKeys, cellHexGeometry, cityCellPosition, citySlots } from "../game/cell-plan";
 import { cityPerimeter, cityWallCellCount, gateEdgeIndex } from "../game/city-perimeter";
 import { useGame } from "../game/context";
-import { tuneFor, wallPlacement } from "../game/wall-tune";
+import { tuneFor, WALL_SPRITE, wallPlacement } from "../game/wall-tune";
 import { villageCellPosition } from "../game/village-layout";
 import { cellOffset, layoutFor, placeOf, SPRITE_SCALE, spriteOffset } from "../game/city-layout";
 import { useCityViewPrefs } from "../game/hud-prefs";
-import { gateArtPath } from "../game/pack";
 import { Action, CostList, duration, Icon, Modal, Reqs } from "../ui/kit";
 import "./city-plan.css";
 
@@ -20,7 +19,7 @@ type PickedCell = { cityId: number; board: BoardKey; index: number };
 
 /** The city board and the four village boards stand on one scene, as in the original. */
 export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
-  const { city, cityId, idx, t, overview } = useGame();
+  const { city, cityId, idx, t } = useGame();
   const [picked, setPicked] = useState<PickedCell | null>(null);
   useEffect(() => { setPicked(null); }, [cityId]);
   if (!city?.plan?.length) return null;
@@ -30,11 +29,9 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   const place = layoutFor(city.terrain);
   const citadel = city.buildings.find((b) => b.id === layout.levelBuilding);
   const hexGeometry = cellHexGeometry();
-  const defenseArt = overview ? idx.pack.ui.cityGateArt?.[overview.player.race] : undefined;
   const walledCellCount = cityWallCellCount(city.plan.length, citadel?.level, layout.maxByLevel);
-  const edges = defenseArt ? cityPerimeter(walledCellCount) : [];
+  const edges = cityPerimeter(walledCellCount);
   const gateIndex = gateEdgeIndex(edges);
-  const gateArt = overview && city.gate ? gateArtPath(idx.pack, overview.player.race, city.gate.state) : null;
   const boards: { key: BoardKey; cells: (CellView | VillageCellView)[] }[] = [
     { key: "city", cells: city.plan },
     ...(city.villages ?? []).map((v) => ({ key: v.index as BoardKey, cells: v.cells as (CellView | VillageCellView)[] })),
@@ -67,9 +64,8 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         </button>
       )}
       {edges.map((edge) => {
-        const isGate = edge.index === gateIndex && !!gateArt;
-        const artPath = isGate ? gateArt : defenseArt?.wall;
-        if (!artPath) return null;
+        const isGate = edge.index === gateIndex && !!city.gate;
+        const artPath = isGate ? WALL_SPRITE.gate[city.gate?.state === "open" ? "open" : "closed"] : WALL_SPRITE.wall;
         const piece = wallPlacement(edge, tuneFor(edge.side, isGate));
         const tune = tuneFor(edge.side, isGate);
         const k = HEX_RADIUS_CQW * place.city.scale;
@@ -79,15 +75,15 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
           className={`city-plan-perimeter${piece.edgeOn ? " edge-on" : ""}${isGate ? ` gate ${city.gate?.state ?? "closed"}` : ""}`}
           data-edge-side={edge.side}
           data-state={isGate ? city.gate?.state ?? "closed" : undefined}
-          src={idx.assetUrl(artPath)} alt="" aria-hidden="true" draggable={false}
+          src={artPath} alt="" aria-hidden="true" draggable={false}
           style={{
             left: `calc(${place.city.x}% + ${piece.x * k}cqw)`,
             top: `calc(${place.city.y}% + ${piece.y * k}cqw)`,
             width: `${piece.width * k}cqw`,
             height: piece.edgeOn ? `${(Math.abs(edge.end.y - edge.start.y) + 0.6) * k}cqw` : "auto",
             zIndex: Math.round(OBJECT_LAYER + 2 + edge.midpoint.y * 10),
-            transformOrigin: "50% 86%",
-            transform: `translate(-50%, ${piece.edgeOn ? "-50%" : "-86%"}) skewY(${piece.skewDeg}deg) scaleY(${tune.height})`,
+            transformOrigin: `50% ${WALL_SPRITE.anchorY * 100}%`,
+            transform: `translate(-50%, ${piece.edgeOn ? "-50%" : `-${WALL_SPRITE.anchorY * 100}%`}) skewY(${piece.skewDeg}deg) scaleY(${tune.height})`,
           }} />;
       })}
       {boards.map(({ key: board, cells: boardCells }) => {

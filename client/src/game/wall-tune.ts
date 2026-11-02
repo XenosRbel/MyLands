@@ -11,8 +11,16 @@ export interface WallTune {
   height: number;
 }
 
-export const BASE_WALL: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.12, height: 1 };
-export const BASE_GATE: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.4, height: 1 };
+/** The stand-in wall drawn with scripts/paint_city_wall.py: flat pieces (no slope of their own) and a gate in the same style. The race sprites are not used. */
+export const WALL_SPRITE = {
+  slopeDeg: 0,
+  anchorY: 0.93,
+  wall: "/ui/city/wall.webp",
+  gate: { closed: "/ui/city/gate_closed.webp", open: "/ui/city/gate_open.webp" } as Record<string, string>,
+};
+
+export const BASE_WALL: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.12, height: 1.7 };
+export const BASE_GATE: WallTune = { dx: 0, dy: 0, skew: 0, width: 1.5, height: 1.5 };
 /** Made values: `sides` override the base for one of the six hex sides (0..5), `gate` replaces the base of the gate. */
 export const WALL_TUNE: { wall: Partial<WallTune>; sides: Record<number, Partial<WallTune>>; gate: Partial<WallTune> } = { wall: {}, sides: {}, gate: {} };
 
@@ -23,7 +31,7 @@ export function tuneFor(side: number, isGate: boolean, table: WallTuneTable = WA
 }
 
 /** Where a piece goes: centre in hex-radius units, width in hex radii, the shear in degrees (the sprite slope is `slopeDeg`). */
-export function wallPlacement(edge: { start: { x: number; y: number }; end: { x: number; y: number }; midpoint: { x: number; y: number } }, tune: WallTune, slopeDeg = 18) {
+export function wallPlacement(edge: { start: { x: number; y: number }; end: { x: number; y: number }; midpoint: { x: number; y: number } }, tune: WallTune, slopeDeg = WALL_SPRITE.slopeDeg) {
   const dx = edge.end.x - edge.start.x;
   const dy = edge.end.y - edge.start.y;
   const edgeOn = Math.abs(dx) < 0.001;

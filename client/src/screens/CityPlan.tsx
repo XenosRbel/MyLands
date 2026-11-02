@@ -13,6 +13,9 @@ import "./city-plan.css";
 
 const HEX_RADIUS_CQW = 3.5;
 const WALL_ART_SLOPE = 18;
+// Width of a wall piece or the gate relative to the hex side it stands on; the wall sprites are cropped to their content.
+const WALL_WIDTH = 1.12;
+const GATE_WIDTH = 1.4;
 const OBJECT_LAYER = 200;
 
 type BoardKey = "city" | number;
@@ -73,8 +76,8 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
         const dx = edge.end.x - edge.start.x;
         const dy = edge.end.y - edge.start.y;
         const edgeOn = Math.abs(dx) < 0.001;
-        const width = edgeOn ? 0.3 : Math.abs(dx) * 1.2;
-        const height = edgeOn ? Math.abs(dy) + 0.6 : width / 2;
+        const width = edgeOn ? 0.3 : Math.abs(dx) * (isGate ? GATE_WIDTH : WALL_WIDTH);
+        const height = edgeOn ? Math.abs(dy) + 0.6 : undefined;
         const k = HEX_RADIUS_CQW * place.city.scale;
         // Shear the baseline while keeping towers upright. Rotating the whole
         // sprite used to turn roofs upside down on the reversed polygon edges.
@@ -88,9 +91,9 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
             left: `calc(${place.city.x}% + ${edge.midpoint.x * k}cqw)`,
             top: `calc(${place.city.y}% + ${edge.midpoint.y * k}cqw)`,
             width: `${width * k}cqw`,
-            height: `${height * k}cqw`,
+            height: height === undefined ? "auto" : `${height * k}cqw`,
             zIndex: Math.round(OBJECT_LAYER + 2 + edge.midpoint.y * 10),
-            transform: `translate(-50%, ${edgeOn ? "-50%" : "-75%"}) skewY(${skew}deg)`,
+            transform: `translate(-50%, ${edgeOn ? "-50%" : "-86%"}) skewY(${skew}deg)`,
           }} />;
       })}
       {boards.map(({ key: board, cells: boardCells }) => {

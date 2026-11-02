@@ -199,9 +199,9 @@ export function CityPixiStand() {
         const dx = e.end.x - e.start.x, dy = e.end.y - e.start.y;
         const edgeOn = Math.abs(dx) < 0.001;
         const s = new Sprite(wall);
-        s.anchor.set(0.5, 0.75);
+        s.anchor.set(0.5, 0.86);
         s.position.set(m.x, m.y);
-        const wpx = (edgeOn ? 0.3 : Math.abs(dx) * 1.2) * k("city");
+        const wpx = (edgeOn ? 0.3 : Math.abs(dx) * (e.index === gate ? 1.4 : 1.12)) * k("city");
         s.scale.set(wpx / wall.width);
         if (!edgeOn) s.skew.y = Math.atan(dy / dx - Math.tan((18 * Math.PI) / 180));
         s.zIndex = 100 + m.y; s.tint = e.index === gate ? 0xffe9a0 : 0xffffff;

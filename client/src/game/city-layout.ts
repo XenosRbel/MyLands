@@ -19,7 +19,7 @@ export const DEFAULT_LAYOUT: TerrainLayout = {
 };
 
 /** Size of the sprites on the board: buildings and the city hall relative to the base size, and the lift of the hall in hex radii. Tune it in ?tool=city-pixi. */
-export const SPRITE_SCALE = { building: 0.85, hall: 1.45, hallDy: 0 };
+export const SPRITE_SCALE = { building: 0.85, hall: 1.23, hallDy: 0 };
 
 /**
  * Offset of a sprite from the middle of its cell in hex radii. The seven buildings measured in ?tool=city-pixi lie within

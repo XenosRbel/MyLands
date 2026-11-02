@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { command } from "../api/client";
+import { api, command } from "../api/client";
 import type { BuildingView, CellView, VillageCellView, VillageView } from "../api/types";
 import type { SceneCell, SceneInput } from "../game/city-scene";
 import { canUseWebGL } from "../game/webgl";
@@ -27,6 +27,14 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   const { city, cityId, idx, t } = useGame();
   const [picked, setPicked] = useState<PickedCell | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  const { refresh } = useGame();
+  // reload the city when the first build job is due, so the dark sprite becomes the finished one
+  const nextDue = Math.min(Infinity, ...(city?.queues?.build ?? []).map((j) => Date.parse(j.finishesAt)));
+  useEffect(() => {
+    if (!Number.isFinite(nextDue)) return;
+    const id = setTimeout(() => void refresh(), Math.max(500, nextDue - api.now() + 700));
+    return () => clearTimeout(id);
+  }, [nextDue, refresh]);
   useEffect(() => { setPicked(null); }, [cityId]);
   if (!city?.plan?.length) return null;
 
@@ -67,16 +75,23 @@ export function CityPlan({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   );
 
   if (canUseWebGL()) {
+    // a cell that holds a reservation is being built; the jobs of one building go to its cells in order
+    const jobs = new Map<string, string[]>();
+    for (const j of [...(city.queues?.build ?? [])].sort((a, b) => Date.parse(a.finishesAt) - Date.parse(b.finishesAt))) jobs.set(j.item, [...(jobs.get(j.item) ?? []), j.finishesAt]);
+    const used = new Map<string, number>();
+    const finishOf = (id: string) => { const n = used.get(id) ?? 0; used.set(id, n + 1); return jobs.get(id)?.[n]; };
     const sceneCell = (board: BoardKey, c: CellView | VillageCellView): SceneCell => {
       const kind = "kind" in c ? c.kind : c.deposit ? "deposit" : "plain";
       const buildingId = c.building || c.reserved || undefined;
       const level = "level" in c ? c.level : city.buildings.find((x) => x.id === buildingId)?.level;
       return {
         board, index: c.index, kind, buildingId, reserved: !c.building && !!c.reserved, level, label: label(c),
-        buildingArt: c.building ? idx.art(c.building, level) : c.reserved ? idx.buildArt(c.reserved) : undefined,
+        buildingArt: c.building ? idx.art(c.building, level) : c.reserved ? idx.buildArt(c.reserved) || idx.art(c.reserved, (level ?? 0) + 1) : undefined, // no construction-site art: the finished sprite, dimmed
         depositArt: kind === "deposit" ? art(c).surface : undefined,
         depositKind: c.deposit,
         free: !c.building && !c.reserved && !("kind" in c && c.kind === "dead"),
+        constructing: !c.building && !!c.reserved,
+        buildUntil: !c.building && c.reserved ? finishOf(c.reserved) : undefined,
       };
     };
     const cells = boards.flatMap(({ key, cells: list }) => list.map((c) => sceneCell(key, c)));

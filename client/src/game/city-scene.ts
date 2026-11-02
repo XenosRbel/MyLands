@@ -1,4 +1,6 @@
 import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Text, Texture } from "pixi.js";
+import { api } from "../api/client";
+import { formatRemaining } from "./queue-time";
 import { boundaryEdges } from "./board-rim";
 import { cellHexVertices, cityCellPosition, citySlots, GROUND_VIEW, HALL_FOOTPRINT } from "./cell-plan";
 import { cellOffset, depositOffset, layoutFor, placeOf, spriteOffset, type SPRITE_SCALE } from "./city-layout";
@@ -19,6 +21,10 @@ export interface SceneCell {
   buildingArt?: string;
   buildingId?: string;
   reserved?: boolean;
+  /** The building is being built: its sprite is dimmed and a timer shows the time left. */
+  constructing?: boolean;
+  /** ISO time the build job finishes. */
+  buildUntil?: string;
   level?: number;
   depositArt?: string;
   depositKind?: string;
@@ -113,6 +119,7 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
     return { x: base.x + ox, y: base.y + oy };
   };
 
+  const timers: { text: Text; until: number; last: string }[] = [];
   type Hex = Graphics & { userData: { poly: number[]; cell: SceneCell } };
   const hexes = new Map<string, Hex>();
   const rest = () => (input.prefs.grid ? 0.22 : 0);
@@ -194,12 +201,24 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
         s.position.set(centre.x + o0[0] * k(board), centre.y + o0[1] * k(board));
         s.scale.set((8 * (W / 100) * scale * input.sprite.building) / (tex.width || 1));
         s.zIndex = 100 + centre.y;
-        if (c.reserved) s.alpha = 0.6;
+        if (c.constructing || c.reserved) { s.tint = 0x666666; s.alpha = 0.92; } // under construction: dark
         s.eventMode = "static";
         s.cursor = handlers.onOffset ? "move" : "pointer";
         s.on("pointertap", () => { if (!handlers.onOffset) handlers.onBuilding(c); });
         if (handlers.onOffset) draggable(s, id, centre, board, o0);
         world.addChild(s);
+        if (c.buildUntil) {
+          const until = Date.parse(c.buildUntil);
+          const text = new Text({ text: formatRemaining(until - api.now()), style: { fontSize: 12, fontWeight: "700", fill: 0xffffff } });
+          text.anchor.set(0.5);
+          const plate = new Graphics().roundRect(-24, -10, 48, 20, 10).fill({ color: 0x1b140c, alpha: 0.85 }).stroke({ width: 1.2, color: 0xe6c36a });
+          const box = new Container();
+          box.addChild(plate, text);
+          box.position.set(s.x, s.y - s.height * 0.55);
+          box.zIndex = 9800 + centre.y;
+          world.addChild(box);
+          timers.push({ text, until, last: text.text });
+        }
         if (input.prefs.levels && c.level) {
           const badge = new Text({ text: String(c.level), style: { fontSize: 11, fontWeight: "700", fill: 0x2a1b10 } });
           badge.anchor.set(0.5);
@@ -304,11 +323,19 @@ export async function drawCityScene(app: Application, input: SceneInput, handler
     world.addChild(Object.assign(new Graphics().circle(cp.x, cp.y, 5).fill(0xff3b30).stroke({ width: 2, color: 0xffffff }), { zIndex: 9001 }));
   }
 
+  // the countdowns tick with the server clock; the game reloads the city when a job is due
+  const tick = () => {
+    for (const t of timers) {
+      const next = formatRemaining(t.until - api.now());
+      if (next !== t.last) { t.text.text = next; t.last = next; }
+    }
+  };
+  if (timers.length) app.ticker.add(tick);
   const fit = (mode: "cover" | "contain") => {
     const f = (mode === "cover" ? Math.max : Math.min)(app.screen.width / W, app.screen.height / H);
     world.scale.set(f);
     world.position.set((app.screen.width - W * f) / 2, (app.screen.height - H * f) / 2);
   };
   fit("cover");
-  return { world, width: W, height: H, fit, destroy: () => { world.destroy({ children: true }); } };
+  return { world, width: W, height: H, fit, destroy: () => { app.ticker.remove(tick); world.destroy({ children: true }); } };
 }

@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from "react";
+import { Application, Assets, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { cellHexVertices, cellScreenPosition, cellSlots } from "../game/cell-plan";
+import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
+import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
+import { villageCellPosition } from "../game/village-layout";
+
+// Trial stand (?tool=city-pixi): the same city on a WebGL canvas. The layout code is shared with the DOM board;
+// only drawing, picking and depth sorting differ. Mock data, no server needed.
+const A = "/packs/mylands/assets/";
+const BG: Record<string, number> = { mountains: 1, desert: 1, forest: 1, steppe: 1, underground: 1 };
+const HEX = 3.5; // hex radius in percent of the scene width
+const MOCK_BUILDINGS: Record<number, string> = { 2: "windmill", 5: "warehouse", 9: "market", 12: "mine", 15: "scavenger_camp", 20: "watch_tower", 24: "magic_tower" };
+const MOCK_DEPOSITS: Record<number, string> = { 7: "stone", 16: "gold", 30: "grain", 41: "iron" };
+const DEAD = new Set([3, 25, 38, 44]);
+
+export function CityPixiStand() {
+  const host = useRef<HTMLDivElement>(null);
+  const [terrain, setTerrain] = useState("mountains");
+  const [info, setInfo] = useState("");
+  const [stats, setStats] = useState("");
+
+  useEffect(() => {
+    let gone = false;
+    const app = new Application();
+    const run = async () => {
+      await app.init({ resizeTo: host.current!, background: "#0d0b09", antialias: true, resolution: window.devicePixelRatio || 1, autoDensity: true });
+      if (gone) { app.destroy(true); return; }
+      host.current!.appendChild(app.canvas);
+      const bg = await Assets.load<Texture>(`${A}terrain/city-backgrounds/${terrain}.webp`);
+      const W = bg.width, H = bg.height;
+      const world = new Container();
+      world.sortableChildren = true;
+      app.stage.addChild(world);
+      const back = new Sprite(bg);
+      world.addChild(back);
+
+      const layout = layoutFor(terrain);
+      const k = (board: "city" | number) => ((HEX * placeOf(layout, board).scale) / 100) * W;
+      const px = (board: "city" | number, p: { x: number; y: number }) => {
+        const pl = placeOf(layout, board);
+        return { x: (pl.x / 100) * W + p.x * k(board), y: (pl.y / 100) * H + p.y * k(board) };
+      };
+      const verts = cellHexVertices();
+      const sprite = async (rel: string) => Assets.load<Texture>(`${A}${rel}`).catch(() => Texture.EMPTY);
+      const [wall, citadel, dead, gold, stone, grain, iron] = await Promise.all([
+        sprite("terrain/wall_knight.webp"), sprite("buildings/common/city_hall.png"), sprite("terrain/cells_hex/cell_dead.webp"),
+        sprite("terrain/cells_hex/cell_deposit_gold.webp"), sprite("terrain/cells_hex/cell_deposit_stone.webp"),
+        sprite("terrain/cells_hex/cell_deposit_grain.webp"), sprite("terrain/cells_hex/cell_deposit_iron.webp"),
+      ]);
+      const deposit: Record<string, Texture> = { gold, stone, grain, iron };
+      void stone;
+      const bld = async (id: string) => sprite(`buildings/common/${id}.png`);
+
+      let hover: Hex | null = null;
+      let picked: Hex | null = null;
+      type Hex = Graphics & { userData: { poly: number[]; label: string } };
+      const paint = (g: Hex, a: number, color = 0xffffff) => { g.clear(); g.poly(g.userData.poly).fill({ color, alpha: a > 0.3 ? 0.18 : 0 }).stroke({ width: 1.5, color: 0xfff4d6, alpha: a }); };
+
+      const boards: { key: "city" | number; count: number }[] = [{ key: "city", count: 51 }, { key: 0, count: 8 }, { key: 1, count: 8 }, { key: 2, count: 8 }, { key: 3, count: 8 }];
+      for (const { key, count } of boards) {
+        for (const [index, slot] of cellSlots(count).entries()) {
+          const base = key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, index);
+          const [ox, oy] = cellOffset(layout, key, index);
+          const c = px(key, { x: base.x + ox, y: base.y + oy });
+          const poly = verts.flatMap((v) => [c.x + v.x * k(key), c.y + v.y * k(key)]);
+          const g = new Graphics() as Hex;
+          g.userData = { poly, label: `${key === "city" ? "город" : "посёлок " + (key + 1)} · клетка ${index + 1}` };
+          paint(g, 0.35);
+          g.eventMode = "static"; g.cursor = "pointer"; g.zIndex = 1;
+          g.hitArea = { contains: (x: number, y: number) => insideHex(poly, x, y) };
+          g.on("pointerover", () => { if (g !== picked) paint(g, 0.9); hover = g; setInfo(g.userData.label); });
+          g.on("pointerout", () => { if (g !== picked) paint(g, 0.35); if (hover === g) hover = null; });
+          g.on("pointertap", () => { if (picked) paint(picked, 0.35); picked = g; paint(g, 1, 0xffe27a); });
+          world.addChild(g);
+          if (key === "city" && DEAD.has(index)) { const s = new Sprite(dead); s.anchor.set(0.5); s.position.set(c.x, c.y); s.width = 2 * verts[0].x * k(key) * 1.0; s.height = s.width * 0.866; s.alpha = 0.6; s.zIndex = 2; world.addChild(s); }
+          const dep = key === "city" ? MOCK_DEPOSITS[index] : undefined;
+          if (dep) { const s = new Sprite(deposit[dep]); s.anchor.set(0.5, 0.75); s.position.set(c.x, c.y); s.width = 6 * (W / 100) * 0.7; s.scale.y = s.scale.x; s.zIndex = 100 + c.y; world.addChild(s); }
+          const id = key === "city" ? MOCK_BUILDINGS[index] : undefined;
+          if (id) { const t = await bld(id); const s = new Sprite(t); s.anchor.set(0.5, 1); s.position.set(c.x, c.y + 8); const w = 8 * (W / 100) * 0.7; s.scale.set(w / t.width); s.zIndex = 100 + c.y; world.addChild(s); }
+        }
+      }
+      // citadel and wall: depth by the baseline, so a tower in front covers the cell behind it
+      const cp = px("city", { x: 0, y: 0 });
+      const ct = new Sprite(citadel); ct.anchor.set(0.5, 0.85); ct.position.set(cp.x, cp.y); ct.scale.set(((11 / 100) * W * 0.7) / citadel.width); ct.zIndex = 100 + cp.y; world.addChild(ct);
+      const edges = cityPerimeter(22);
+      const gate = gateEdgeIndex(edges);
+      for (const e of edges) {
+        const m = px("city", e.midpoint);
+        const dx = e.end.x - e.start.x, dy = e.end.y - e.start.y;
+        const edgeOn = Math.abs(dx) < 0.001;
+        const s = new Sprite(wall);
+        s.anchor.set(0.5, 0.75);
+        s.position.set(m.x, m.y);
+        const wpx = (edgeOn ? 0.3 : Math.abs(dx) * 1.2) * k("city");
+        s.scale.set(wpx / wall.width);
+        if (!edgeOn) s.skew.y = Math.atan(dy / dx - Math.tan((18 * Math.PI) / 180));
+        s.zIndex = 100 + m.y; s.tint = e.index === gate ? 0xffe9a0 : 0xffffff;
+        world.addChild(s);
+      }
+
+      // camera: drag pans, wheel zooms about the pointer
+      const fit = Math.min(app.screen.width / W, app.screen.height / H);
+      world.scale.set(fit); world.position.set((app.screen.width - W * fit) / 2, (app.screen.height - H * fit) / 2);
+      let drag: { x: number; y: number } | null = null;
+      app.stage.eventMode = "static"; app.stage.hitArea = app.screen;
+      app.stage.on("pointerdown", (e) => { drag = { x: e.global.x - world.x, y: e.global.y - world.y }; });
+      app.stage.on("pointerup", () => { drag = null; });
+      app.stage.on("pointerupoutside", () => { drag = null; });
+      app.stage.on("pointermove", (e) => { if (drag) world.position.set(e.global.x - drag.x, e.global.y - drag.y); });
+      app.canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const r = app.canvas.getBoundingClientRect();
+        const mx = e.clientX - r.left, my = e.clientY - r.top;
+        const f = Math.exp(-e.deltaY * 0.0012);
+        const next = Math.min(4, Math.max(fit * 0.5, world.scale.x * f));
+        const wx = (mx - world.x) / world.scale.x, wy = (my - world.y) / world.scale.y;
+        world.scale.set(next); world.position.set(mx - wx * next, my - wy * next);
+      }, { passive: false });
+      app.ticker.add(() => setStatsThrottled(app.ticker.FPS, world.children.length));
+    };
+    let last = 0;
+    const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
+    void run();
+    return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
+  }, [terrain]);
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
+      <div ref={host} style={{ position: "absolute", inset: 0 }} />
+      <div style={{ position: "absolute", left: 12, top: 12, display: "flex", gap: 10, alignItems: "center", padding: "6px 10px", background: "#000a", borderRadius: 6 }}>
+        <strong>Pixi-стенд города</strong>
+        <select value={terrain} onChange={(e) => setTerrain(e.target.value)}>{Object.keys(BG).map((t) => <option key={t}>{t}</option>)}</select>
+        <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
+        <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор</span>
+      </div>
+    </div>
+  );
+}
+
+function insideHex(poly: number[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i], yi = poly[i + 1], xj = poly[j], yj = poly[j + 1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}

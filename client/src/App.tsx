@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api, get, request } from "./api/client";
 import type { Account, Session, World } from "./api/types";
 import { GameProvider } from "./game/context";
@@ -8,6 +8,9 @@ import { CityLayoutTool } from "./screens/CityLayoutTool";
 import { Shell } from "./screens/Shell";
 import type { PlatformAdapter } from "./platform/adapter";
 import { supportedLocales } from "./i18n/ui";
+
+// Pixi stays out of the game bundle: only the trial stand loads it.
+const CityPixiStand = lazy(() => import("./screens/CityPixiStand").then((m) => ({ default: m.CityPixiStand })));
 
 const WORLD_KEY = "rf.world";
 const LOCALE_KEY = "rf.locale";
@@ -25,7 +28,8 @@ function initialLocale(platform: PlatformAdapter): string {
 
 /** `?tool=city-layout` opens the developer tool that lays the city cells out on the scene background. */
 export function App({ platform }: { platform: PlatformAdapter }) {
-  return new URLSearchParams(location.search).get("tool") === "city-layout" ? <CityLayoutTool /> : <GameApp platform={platform} />;
+  const tool = new URLSearchParams(location.search).get("tool");
+  return tool === "city-layout" ? <CityLayoutTool /> : tool === "city-pixi" ? <Suspense fallback={null}><CityPixiStand /></Suspense> : <GameApp platform={platform} />;
 }
 
 function GameApp({ platform }: { platform: PlatformAdapter }) {

@@ -37,3 +37,21 @@
 .bd-arrow { font-size:2.4rem; color:#c9a24a; }
 .bd-error { color:#c4150f; font-weight:700; }
 .bd-buttons { display:flex; gap:12px; justify-content:center; padding-top:8px; }
+
+/* the market window */
+.modal.paper.mk-modal { width:min(96vw, 900px); }
+.mk { min-height:0; }
+.mk .bd-art { text-align:center; padding:8px; }
+.mk-sheet { background:#f0ebdf; }
+.mk-table th select { padding:4px; font:inherit; }
+.mk-table tbody tr { cursor:pointer; }
+.mk-table tbody tr.on { background:#ffe44d; }
+.mk-buy { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px; border:1px solid #c9c4b8; }
+.mk-sell { display:grid; grid-template-columns:minmax(220px, 1fr) 2fr; gap:16px; }
+.mk-form { display:grid; gap:10px; align-content:start; padding:10px; border:1px solid #c9c4b8; }
+.mk-form label { display:grid; gap:4px; }
+.mk-ex { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:16px; }
+.mk-res { display:block; width:100%; text-align:left; padding:10px; margin-bottom:2px; border:0; background:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.mk-res.on { background:#ffe44d; }
+.mk-center { display:grid; gap:12px; align-content:start; justify-items:center; }
+.mk-center input[type=range] { width:100%; }

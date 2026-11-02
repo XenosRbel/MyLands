@@ -3,14 +3,14 @@ import type { PackUnitDef } from "./pack";
 
 // HUD of the city window (T-040). The original has no side menus and no queue panel: the buttons open
 // modals, or leave the city for the kingdom map.
-export type HudModal = "research" | "mail" | "missions" | "queues" | "rankings";
+export type HudModal = "research" | "mail" | "missions" | "queues" | "rankings" | "market";
 export type HudAction = { kind: "screen"; screen: Screen } | { kind: "modal"; modal: HudModal };
 export type HudButtonId = "shop" | "science" | "map" | "mail" | "missions";
 
 export interface HudButton { id: HudButtonId; action: HudAction; icon: string }
 
 export const HUD_BUTTONS: HudButton[] = [
-  { id: "shop", action: { kind: "screen", screen: "market" }, icon: "bag" },
+  { id: "shop", action: { kind: "modal", modal: "market" }, icon: "bag" },
   { id: "science", action: { kind: "modal", modal: "research" }, icon: "book" },
   { id: "map", action: { kind: "screen", screen: "map" }, icon: "map" },
   { id: "mail", action: { kind: "modal", modal: "mail" }, icon: "mail" },

@@ -3,7 +3,7 @@ import { useGame, type Screen } from "../game/context";
 import { ARMY_SLOTS, armySlots, categoryMatchups, hudResources, myLandsHudRoster, resourceGlyph, type MyLandsHudUnit } from "../game/hud-model";
 import { setCityViewPref, useCityViewPrefs } from "../game/hud-prefs";
 import { Icon, fmt } from "../ui/kit";
-import { DockItem, HudFrame, kicon } from "./HudFrame";
+import { DockItem, HudFrame, kicon, type HudFrameApi } from "./HudFrame";
 import "./hud.css";
 
 // The HUD of the city window as in the original (T-040): a top bar, a bottom bar and an advisor card.
@@ -59,7 +59,7 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
   );
 
 
-  const dock = () => (
+  const dock = (frame: HudFrameApi) => (
     <>
       <DockItem x={595} b={13} w={120} h={145}><button type="button" className="hf-crest" title={t("heroes")} aria-label={t("heroes")} onClick={() => navigate("heroes")}><Icon name="user" size={44} /><small>{t("hudEmptyHero")}</small></button></DockItem>
       <DockItem x={715} b={13} w={770} h={118}>
@@ -99,7 +99,7 @@ export function Hud({ navigate }: { navigate: (s: Screen) => void }) {
             })}
           </div>
       </DockItem>
-      <DockItem x={1490} b={79} w={50} h={47}><button type="button" className="hf-mini-btn" title={t("market")} aria-label={t("market")} onClick={() => navigate("market")}>{kicon("chest", 40)}</button></DockItem>
+      <DockItem x={1490} b={79} w={50} h={47}><button type="button" className="hf-mini-btn" title={t("market")} aria-label={t("market")} onClick={() => frame.openModal("market")}>{kicon("chest", 40)}</button></DockItem>
       <DockItem x={1490} b={19} w={50} h={47}><button type="button" className="hf-mini-btn" title={t("alliance")} aria-label={t("alliance")} onClick={() => navigate("alliance")}><Icon name="people" size={26} /></button></DockItem>
       <DockItem x={1555} b={11} w={110} h={110}><img className="hf-fill" src="/ui/kingdom/dock-socket.webp" alt="" draggable={false} /></DockItem>
     </>

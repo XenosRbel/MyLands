@@ -7,6 +7,7 @@ import { formatCoords, kingdomGeo } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { ResearchScreen } from "./Research";
 import { MailWindow } from "./MailWindow";
+import { MarketWindow } from "./MarketWindow";
 import { AdvisorWindow, MissionsWindow } from "./PaperWindows";
 import { RankingsTable } from "./Social";
 import { ScienceTree } from "./ScienceTree";
@@ -132,12 +133,13 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
       </footer>
 
       {modal && (
-        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "missions" || modal === "queues" ? "paper" : modal === "mail" ? "mail" : modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
+        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : modal === "market" ? t("market") : t(modal)} wide className={modal === "market" ? "paper mk-modal" : modal === "missions" || modal === "queues" ? "paper" : modal === "mail" ? "mail" : modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
           {modal === "research" && (idx.pack.techs.length ? <ResearchScreen /> : <ScienceTree />)}
           {modal === "mail" && <MailWindow />}
           {modal === "missions" && <MissionsWindow onClose={() => setModal(null)} />}
           {modal === "rankings" && <RankingsTable />}
           {modal === "queues" && <AdvisorWindow />}
+          {modal === "market" && <MarketWindow onClose={() => setModal(null)} />}
         </Modal>
       )}
     </div>

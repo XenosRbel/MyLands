@@ -55,12 +55,16 @@ func (c *pctx) openTenure(est *estateRow, playerID int64) error {
 	return schedule(c.ctx, c.tx, c.pl.WorldID, playerID, "estate_expire", id, est.ExpiresAt)
 }
 
-// closeTenureAt ends the open ownership period of the estate at a tile, if there is one.
-// The pending expiry event stays: it becomes a no-op because its period is closed.
-func (c *pctx) closeTenureAt(x, y int, reason string) error {
-	_, err := c.tx.Exec(c.ctx, `UPDATE estate_tenures SET ended_at=$4, end_reason=$5
-		WHERE ended_at IS NULL AND estate_id IN (SELECT id FROM estates WHERE world_id=$1 AND x=$2 AND y=$3)`, c.pl.WorldID, x, y, c.now, reason)
-	return err
+// closeTenureAt ends the open ownership period of the estate at a tile, if there is one, and returns the id and the
+// player of the closed period (0 when none was open). The pending expiry event stays: it becomes a no-op because its
+// period is closed.
+func (c *pctx) closeTenureAt(x, y int, reason string) (tenure, player int64, err error) {
+	err = c.tx.QueryRow(c.ctx, `UPDATE estate_tenures SET ended_at=$4, end_reason=$5
+		WHERE ended_at IS NULL AND estate_id IN (SELECT id FROM estates WHERE world_id=$1 AND x=$2 AND y=$3) RETURNING id, player_id`, c.pl.WorldID, x, y, c.now, reason).Scan(&tenure, &player)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, 0, nil
+	}
+	return tenure, player, err
 }
 
 // estateExpire ends an owned estate at its expiry time (event handler, idempotent).
@@ -164,8 +168,14 @@ func (c *pctx) estateDefended(estateID int64) (bool, error) {
 // captureEstate moves the estate to the attacker: the old tenure ends as captured, a new one opens, and every
 // building loses captureDamageLevels levels. A start building of the estate type never drops below level 1 (P-045).
 func (c *pctx) captureEstate(est *estateRow, attacker int64) error {
-	if err := c.closeTenureAt(est.X, est.Y, "captured"); err != nil {
+	old, oldPlayer, err := c.closeTenureAt(est.X, est.Y, "captured")
+	if err != nil {
 		return err
+	}
+	if old != 0 { // the old owner cancels the queued orders of the lost period when it settles (P-082)
+		if err := schedule(c.ctx, c.tx, c.pl.WorldID, oldPlayer, "estate_lost", old, c.now); err != nil {
+			return err
+		}
 	}
 	if err := c.openTenure(est, attacker); err != nil {
 		return err
@@ -186,6 +196,24 @@ func (c *pctx) captureEstate(est *estateRow, attacker int64) error {
 	if _, err := c.tx.Exec(c.ctx, `DELETE FROM estate_buildings WHERE estate_id=$1 AND level - $2 < 1 AND building_id <> ALL($3)`, est.ID, dmg, keep); err != nil {
 		return err
 	}
-	_, err := c.tx.Exec(c.ctx, `UPDATE estate_buildings SET level = GREATEST(level - $2, 1) WHERE estate_id=$1`, est.ID, dmg)
+	_, err = c.tx.Exec(c.ctx, `UPDATE estate_buildings SET level = GREATEST(level - $2, 1) WHERE estate_id=$1`, est.ID, dmg)
 	return err
+}
+
+// estateLost is the event handler of the player who lost an estate period: it cancels the queued orders of that
+// period with the standard refund. It is idempotent and ignores a period that is open or belongs to another player.
+func (c *pctx) estateLost(tenureID int64) error {
+	var player int64
+	var ended *time.Time
+	err := c.tx.QueryRow(c.ctx, `SELECT player_id, ended_at FROM estate_tenures WHERE id=$1`, tenureID).Scan(&player, &ended)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if player != c.pl.ID || ended == nil {
+		return nil
+	}
+	return c.cancelEstateJobsOfTenure(tenureID)
 }

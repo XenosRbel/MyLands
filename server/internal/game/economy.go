@@ -495,8 +495,14 @@ func (c *pctx) Abandon(x, y int) error {
 	if _, err := c.tx.Exec(c.ctx, `UPDATE tiles SET owner_player_id=NULL, owner_since=NULL, yield_collected_at=NULL WHERE world_id=$1 AND x=$2 AND y=$3`, c.pl.WorldID, x, y); err != nil {
 		return err
 	}
-	if err := c.closeTenureAt(x, y, "abandoned"); err != nil {
+	closed, _, err := c.closeTenureAt(x, y, "abandoned")
+	if err != nil {
 		return err
+	}
+	if closed != 0 { // the queued orders of the period end with it, with the standard refund (P-082)
+		if err := c.cancelEstateJobsOfTenure(closed); err != nil {
+			return err
+		}
 	}
 	st, err := c.stationedAtTile(x, y, true)
 	if err != nil {

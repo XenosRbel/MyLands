@@ -474,6 +474,8 @@ func (c *pctx) handleEvent(kind string, ref int64) error {
 		return c.estateExpire(ref)
 	case "terraform":
 		return c.completeTerraform(ref)
+	case "estate_lost":
+		return c.estateLost(ref)
 	case "village_ruin":
 		return c.villageRuin(ref)
 	}

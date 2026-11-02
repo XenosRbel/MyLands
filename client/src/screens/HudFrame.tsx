@@ -5,12 +5,11 @@ import { useGame, type Screen } from "../game/context";
 import { HUD_BUTTONS, activeJobs, hudButtonVisible, resourceGlyph, type HudModal } from "../game/hud-model";
 import { formatCoords, kingdomGeo } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
-import { MissionsScreen } from "./Missions";
 import { ResearchScreen } from "./Research";
 import { MailWindow } from "./MailWindow";
+import { AdvisorWindow, MissionsWindow } from "./PaperWindows";
 import { RankingsTable } from "./Social";
 import { ScienceTree } from "./ScienceTree";
-import { QueuePanel } from "./City";
 import "./hud-tokens.css";
 import "./hud-frame.css";
 
@@ -133,21 +132,12 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
       </footer>
 
       {modal && (
-        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "mail" ? "mail" : modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
+        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "missions" || modal === "queues" ? "paper" : modal === "mail" ? "mail" : modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
           {modal === "research" && (idx.pack.techs.length ? <ResearchScreen /> : <ScienceTree />)}
           {modal === "mail" && <MailWindow />}
-          {modal === "missions" && <MissionsScreen />}
+          {modal === "missions" && <MissionsWindow onClose={() => setModal(null)} />}
           {modal === "rankings" && <RankingsTable />}
-          {modal === "queues" && city && (
-            <div className="hud-queues">
-              <h3>{t("constructionQueue")}</h3>
-              <QueuePanel jobs={city.queues.build} title={t("build")} />
-              <h3>{t("research")}</h3>
-              <QueuePanel jobs={city.queues.research} title={t("research")} />
-              <h3>{t("trainingQueue")}</h3>
-              <QueuePanel jobs={city.queues.train} title={t("train")} />
-            </div>
-          )}
+          {modal === "queues" && <AdvisorWindow />}
         </Modal>
       )}
     </div>

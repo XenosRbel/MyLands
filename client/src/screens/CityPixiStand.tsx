@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Assets, BlurFilter, Container, Graphics, Matrix, Sprite, Texture } from "pixi.js";
 import { cellHexVertices, cellSlots, cityCellPosition, citySlots, HALL_FOOTPRINT } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
 import { boundaryEdges } from "../game/board-rim";
@@ -15,7 +15,7 @@ const MOCK_BUILDINGS: Record<number, string> = { 2: "windmill", 5: "warehouse", 
 const MOCK_DEPOSITS: Record<number, string> = { 7: "stone", 16: "gold", 30: "grain", 41: "iron" };
 // The ground tile may differ from the terrain name: the mountain plateaus of the background are grass, the cliffs are rock.
 const GROUND: Record<string, string> = { mountains: "steppe" };
-const shade = (i: number) => 0xffffff - Math.round(((i * 2654435761) % 997) / 997 * 14) * 0x010101;
+const GROUND_SCALE = 0.6; // scene pixels per texture pixel
 const DEAD = new Set([3, 25, 38, 44]);
 
 export function CityPixiStand() {
@@ -73,7 +73,15 @@ export function CityPixiStand() {
       ]);
       const deposit: Record<string, Texture> = { gold, stone, grain, iron };
       void stone;
-      const tile = mode === "tiles" ? await sprite(`terrain/cells_hex/cell_terrain_${GROUND[terrain] ?? terrain}.webp`) : Texture.EMPTY;
+      // one seamless ground texture for the whole board, mapped in scene space: the hexes only cut it out, so there are no seams
+      let tile: Texture = Texture.EMPTY;
+      if (mode === "tiles") {
+        tile = await Assets.load<Texture>(`/ui/ground/${GROUND[terrain] ?? terrain}.webp`);
+        tile.source.addressMode = "repeat";
+        tile.source.autoGenerateMipmaps = true;
+        tile.source.style.mipmapFilter = "linear";
+      }
+      const groundFill = { texture: tile, textureSpace: "global" as const, matrix: new Matrix().scale(GROUND_SCALE, GROUND_SCALE) };
       const rock = mode === "tiles" ? await sprite("terrain/cells_hex/cell_terrain_mountains.webp") : Texture.EMPTY;
       const bld = async (id: string) => sprite(`buildings/common/${id}.png`);
 
@@ -96,7 +104,7 @@ export function CityPixiStand() {
             // fill the exact hex polygon with the tile, so neighbours meet without gaps; a hair of overscan hides the seam
             const t = new Graphics();
             const grow = 1.012;
-            t.poly(verts.flatMap((v) => [c.x + v.x * k(key) * grow, c.y + v.y * k(key) * grow])).fill({ texture: tile, textureSpace: "local", color: shade(index) });
+            t.poly(verts.flatMap((v) => [c.x + v.x * k(key) * grow, c.y + v.y * k(key) * grow])).fill(groundFill);
             t.zIndex = 0;
             world.addChild(t);
           }
@@ -164,10 +172,10 @@ export function CityPixiStand() {
       }
       if (mode === "tiles") {
         // the ground of the city hall: four tiles under the sprite, not pickable
-        for (const [i, slot] of HALL_FOOTPRINT.entries()) {
+        for (const slot of HALL_FOOTPRINT) {
           const c = px("city", cityCellPosition(slot));
           const t = new Graphics();
-          t.poly(verts.flatMap((v) => [c.x + v.x * k("city") * 1.012, c.y + v.y * k("city") * 1.012])).fill({ texture: tile, textureSpace: "local", color: shade(i + 60) });
+          t.poly(verts.flatMap((v) => [c.x + v.x * k("city") * 1.012, c.y + v.y * k("city") * 1.012])).fill(groundFill);
           t.zIndex = 0;
           world.addChild(t);
         }

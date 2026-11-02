@@ -7,7 +7,8 @@ import { formatCoords, kingdomGeo } from "../game/kingdom-model";
 import { Icon, Modal, fmt } from "../ui/kit";
 import { MissionsScreen } from "./Missions";
 import { ResearchScreen } from "./Research";
-import { MailScreen, RankingsTable } from "./Social";
+import { MailWindow } from "./MailWindow";
+import { RankingsTable } from "./Social";
 import { ScienceTree } from "./ScienceTree";
 import { QueuePanel } from "./City";
 import "./hud-tokens.css";
@@ -132,9 +133,9 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
       </footer>
 
       {modal && (
-        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
+        <Modal title={modal === "rankings" ? t("hudRankings") : modal === "queues" ? t("hudAdvisor") : t(modal)} wide className={modal === "mail" ? "mail" : modal === "research" && !idx.pack.techs.length ? "science" : undefined} onClose={() => setModal(null)}>
           {modal === "research" && (idx.pack.techs.length ? <ResearchScreen /> : <ScienceTree />)}
-          {modal === "mail" && <MailScreen />}
+          {modal === "mail" && <MailWindow />}
           {modal === "missions" && <MissionsScreen />}
           {modal === "rankings" && <RankingsTable />}
           {modal === "queues" && city && (

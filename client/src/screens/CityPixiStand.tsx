@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Application, Assets, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Assets, BlurFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { cellHexVertices, cellScreenPosition, cellSlots } from "../game/cell-plan";
+import { cellHexGeometry } from "../game/cell-plan";
 import { cityPerimeter, gateEdgeIndex } from "../game/city-perimeter";
+import { boundaryEdges } from "../game/board-rim";
 import { cellOffset, layoutFor, placeOf } from "../game/city-layout";
 import { villageCellPosition } from "../game/village-layout";
 
@@ -17,6 +19,7 @@ const DEAD = new Set([3, 25, 38, 44]);
 export function CityPixiStand() {
   const host = useRef<HTMLDivElement>(null);
   const [terrain, setTerrain] = useState("mountains");
+  const [mode, setMode] = useState<"image" | "tiles">("tiles");
   const [info, setInfo] = useState("");
   const [stats, setStats] = useState("");
 
@@ -33,6 +36,11 @@ export function CityPixiStand() {
       world.sortableChildren = true;
       app.stage.addChild(world);
       const back = new Sprite(bg);
+      if (mode === "tiles") {
+        // far field only: blurred and dimmed, nothing has to line up with it
+        back.filters = [new BlurFilter({ strength: 6 })];
+        back.tint = 0x8a8f86;
+      }
       world.addChild(back);
 
       const layout = layoutFor(terrain);
@@ -50,6 +58,9 @@ export function CityPixiStand() {
       ]);
       const deposit: Record<string, Texture> = { gold, stone, grain, iron };
       void stone;
+      const tile = mode === "tiles" ? await sprite(`terrain/cells_hex/cell_terrain_${terrain}.webp`) : Texture.EMPTY;
+      const rock = mode === "tiles" ? await sprite("terrain/cells_hex/cell_terrain_mountains.webp") : Texture.EMPTY;
+      const geo = cellHexGeometry();
       const bld = async (id: string) => sprite(`buildings/common/${id}.png`);
 
       let hover: Hex | null = null;
@@ -66,12 +77,23 @@ export function CityPixiStand() {
           const poly = verts.flatMap((v) => [c.x + v.x * k(key), c.y + v.y * k(key)]);
           const g = new Graphics() as Hex;
           g.userData = { poly, label: `${key === "city" ? "город" : "посёлок " + (key + 1)} · клетка ${index + 1}` };
-          paint(g, 0.35);
+          paint(g, mode === "tiles" ? 0.18 : 0.35);
+          if (mode === "tiles") {
+            const t = new Sprite(tile);
+            t.anchor.set(0.5);
+            t.position.set(c.x, c.y);
+            t.width = geo.width * k(key) * 1.02; t.height = geo.height * k(key) * 1.02;
+            const h = (index * 2654435761) % 997 / 997; // stable variety without a tile set
+            if (h > 0.5) t.scale.x *= -1;
+            t.tint = 0xffffff - Math.round(h * 18) * 0x010101;
+            t.zIndex = 0;
+            world.addChild(t);
+          }
           g.eventMode = "static"; g.cursor = "pointer"; g.zIndex = 1;
           g.hitArea = { contains: (x: number, y: number) => insideHex(poly, x, y) };
-          g.on("pointerover", () => { if (g !== picked) paint(g, 0.9); hover = g; setInfo(g.userData.label); });
-          g.on("pointerout", () => { if (g !== picked) paint(g, 0.35); if (hover === g) hover = null; });
-          g.on("pointertap", () => { if (picked) paint(picked, 0.35); picked = g; paint(g, 1, 0xffe27a); });
+          g.on("pointerover", () => { if (g !== picked) paint(g, 0.95); hover = g; setInfo(g.userData.label); });
+          g.on("pointerout", () => { if (g !== picked) paint(g, mode === "tiles" ? 0.18 : 0.35); if (hover === g) hover = null; });
+          g.on("pointertap", () => { if (picked) paint(picked, mode === "tiles" ? 0.18 : 0.35); picked = g; paint(g, 1, 0xffe27a); });
           world.addChild(g);
           if (key === "city" && DEAD.has(index)) { const s = new Sprite(dead); s.anchor.set(0.5); s.position.set(c.x, c.y); s.width = 2 * verts[0].x * k(key) * 1.0; s.height = s.width * 0.866; s.alpha = 0.6; s.zIndex = 2; world.addChild(s); }
           const dep = key === "city" ? MOCK_DEPOSITS[index] : undefined;
@@ -79,6 +101,27 @@ export function CityPixiStand() {
           const id = key === "city" ? MOCK_BUILDINGS[index] : undefined;
           if (id) { const t = await bld(id); const s = new Sprite(t); s.anchor.set(0.5, 1); s.position.set(c.x, c.y + 8); const w = 8 * (W / 100) * 0.7; s.scale.set(w / t.width); s.zIndex = 100 + c.y; world.addChild(s); }
         }
+      }
+      if (mode === "tiles") {
+        // the rim: a cliff face under every boundary edge that looks to the viewer, built from the cell set alone
+        const rimLayer = new Container();
+        rimLayer.zIndex = -5;
+        for (const { key, count } of boards) {
+          const centres = cellSlots(count).map((slot, i) => (key === "city" ? cellScreenPosition(slot) : villageCellPosition(key, i)));
+          for (const e of boundaryEdges(centres, verts)) {
+            if (e.normal.y < -0.35) continue;
+            const a = px(key, e.a), b = px(key, e.b);
+            const depth = (0.55 + 0.35 * Math.max(0, e.normal.y)) * k(key);
+            const face = new Graphics();
+            face.poly([a.x, a.y, b.x, b.y, b.x, b.y + depth, a.x, a.y + depth]).fill({ texture: rock, color: 0x9a948a });
+            face.poly([a.x, a.y + depth * 0.55, b.x, b.y + depth * 0.55, b.x, b.y + depth, a.x, a.y + depth]).fill({ color: 0x000000, alpha: 0.32 });
+            face.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 2.5, color: 0xd9d2bf, alpha: 0.8 });
+            rimLayer.addChild(face);
+          }
+        }
+        const shadow = new Container();
+        shadow.addChild(rimLayer);
+        world.addChild(shadow);
       }
       // citadel and wall: depth by the baseline, so a tower in front covers the cell behind it
       const cp = px("city", { x: 0, y: 0 });
@@ -123,7 +166,7 @@ export function CityPixiStand() {
     const setStatsThrottled = (fps: number, n: number) => { const t = performance.now(); if (t - last > 500) { last = t; setStats(`${fps.toFixed(0)} fps · ${n} объектов`); } };
     void run();
     return () => { gone = true; try { app.destroy(true, { children: true }); } catch { /* not initialised yet */ } };
-  }, [terrain]);
+  }, [terrain, mode]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0d0b09", color: "#eee", fontFamily: "system-ui" }}>
@@ -131,6 +174,7 @@ export function CityPixiStand() {
       <div style={{ position: "absolute", left: 12, top: 12, display: "flex", gap: 10, alignItems: "center", padding: "6px 10px", background: "#000a", borderRadius: 6 }}>
         <strong>Pixi-стенд города</strong>
         <select value={terrain} onChange={(e) => setTerrain(e.target.value)}>{Object.keys(BG).map((t) => <option key={t}>{t}</option>)}</select>
+        <select value={mode} onChange={(e) => setMode(e.target.value as "image" | "tiles")}><option value="tiles">земля из плиток</option><option value="image">фон-картинка</option></select>
         <span>{info || "наведите на клетку"}</span><span style={{ opacity: 0.7 }}>{stats}</span>
         <span style={{ opacity: 0.7 }}>колесо — зум, тащить — панорама, клик — выбор</span>
       </div>

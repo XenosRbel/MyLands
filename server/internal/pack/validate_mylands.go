@@ -381,19 +381,43 @@ func (v *validator) estates() {
 		for _, b := range sortedKeys(d.StartBuildings) {
 			if !v.is("building", b) {
 				v.errf("%s: startBuildings: unknown building %q", w, b)
+			} else if l := d.StartBuildings[b]; l < 1 || l > v.estateCap(d, b) {
+				v.errf("%s: startBuildings.%s=%d must be 1..%d (the cap of the estate)", w, b, l, v.estateCap(d, b))
 			}
 		}
 		for _, b := range sortedKeys(d.BuildingCaps) {
 			if !v.is("building", b) {
 				v.errf("%s: buildingCaps: unknown building %q", w, b)
+			} else if c := d.BuildingCaps[b]; c < 1 || c > v.maxLevelOf(b) {
+				v.errf("%s: buildingCaps.%s=%d must be 1..%d (the building maximum)", w, b, c, v.maxLevelOf(b))
 			}
 		}
 		for _, b := range d.AllowedBuildings {
 			if !v.is("building", b) {
 				v.errf("%s: allowedBuildings: unknown building %q", w, b)
+			} else if v.p.Params.Estates != nil && slices.Contains(v.p.Params.Estates.DefensiveBuildings, b) {
+				v.errf("%s: allowedBuildings: %q is a defensive building; estates get none in this version (P-044)", w, b)
 			}
 		}
 	}
+}
+
+// maxLevelOf is the maximum level of a building of the pack, 0 when it does not exist.
+func (v *validator) maxLevelOf(id string) int {
+	for i := range v.p.Buildings {
+		if v.p.Buildings[i].ID == id {
+			return v.p.Buildings[i].MaxLevel
+		}
+	}
+	return 0
+}
+
+// estateCap is the highest level a building may reach on an estate: its cap, else the building maximum.
+func (v *validator) estateCap(d EstateDef, id string) int {
+	if c, ok := d.BuildingCaps[id]; ok && c >= 1 {
+		return min(c, v.maxLevelOf(id))
+	}
+	return v.maxLevelOf(id)
 }
 
 func (v *validator) villages() {

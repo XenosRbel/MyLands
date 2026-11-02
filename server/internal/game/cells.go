@@ -57,7 +57,7 @@ func (c *pctx) checkFreeCell(ci *City, id string, jobs []Job) error {
 		}
 	}
 	for _, j := range jobs {
-		if j.Village == nil {
+		if j.cityBuild() {
 			used[j.Item] = true
 		}
 	}

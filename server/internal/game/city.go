@@ -23,7 +23,14 @@ type Job struct {
 	Village     *int `json:"village,omitempty"`
 	VillageCell *int `json:"villageCell,omitempty"`
 	Repair      bool `json:"repair,omitempty"`
+	// EstateTenureID and EstateCell name the cell of an outer estate under construction (ML-M02 slice 11).
+	EstateTenureID *int64 `json:"-"`
+	EstateCell     *int   `json:"estateCell,omitempty"`
 }
+
+// cityBuild tells whether the job builds something of the city itself: not a village cell, not an estate cell.
+// Every check that counts the buildings or the cells of the city must use it.
+func (j Job) cityBuild() bool { return j.Village == nil && j.EstateCell == nil }
 
 type NextStep struct {
 	Level      int                `json:"level"`
@@ -129,7 +136,7 @@ func (c *pctx) unmet(ci *City, reqs []pack.Requirement) []pack.Requirement {
 }
 
 func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
-	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id, cell_index, village, village_cell, repair FROM jobs WHERE status='queued' AND kind=$2 AND `
+	q := `SELECT id, kind, item_id, level, quantity, cost, starts_at, finishes_at, city_id, cell_index, village, village_cell, repair, estate_tenure_id, estate_cell FROM jobs WHERE status='queued' AND kind=$2 AND `
 	arg := cityID
 	if kind == "research" {
 		q += `player_id=$1`
@@ -145,7 +152,7 @@ func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
 	out := []Job{}
 	for rows.Next() {
 		var j Job
-		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair); err != nil {
+		if err := rows.Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.Cost, &j.StartsAt, &j.FinishesAt, &j.CityID, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair, &j.EstateTenureID, &j.EstateCell); err != nil {
 			return nil, err
 		}
 		out = append(out, j)
@@ -156,7 +163,7 @@ func (c *pctx) openJobs(cityID int64, kind string) ([]Job, error) {
 func targetLevel(cur int, jobs []Job, item string) int {
 	t := cur
 	for _, j := range jobs {
-		if j.Village == nil && j.Item == item && j.Level > t { // a village job never raises a city building
+		if j.cityBuild() && j.Item == item && j.Level > t { // a village or estate job never raises a city building
 			t = j.Level
 		}
 	}
@@ -692,8 +699,8 @@ func (c *pctx) cancelQueuedJob(ci *City, j Job) (pack.Amounts, error) {
 func (c *pctx) completeJob(jobID int64) error {
 	var j Job
 	var status string
-	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index, village, village_cell, repair FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
-		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair)
+	err := c.tx.QueryRow(c.ctx, `SELECT id, kind, item_id, level, quantity, city_id, status, cell_index, village, village_cell, repair, estate_tenure_id, estate_cell FROM jobs WHERE id=$1 FOR UPDATE`, jobID).
+		Scan(&j.ID, &j.Kind, &j.Item, &j.Level, &j.Quantity, &j.CityID, &status, &j.CellIndex, &j.Village, &j.VillageCell, &j.Repair, &j.EstateTenureID, &j.EstateCell)
 	if err != nil {
 		return err
 	}
@@ -721,7 +728,7 @@ func (c *pctx) completeJob(jobID int64) error {
 			if err := c.completeVillageJob(ci, &j); err != nil {
 				return err
 			}
-		} else if ci.Buildings[j.Item] < j.Level {
+		} else if j.cityBuild() && ci.Buildings[j.Item] < j.Level {
 			if ci.Buildings[j.Item] == 0 && j.CellIndex != nil {
 				c.rememberCell(ci.ID, j.Item, *j.CellIndex) // the mirror puts the new building on the chosen cell
 			}

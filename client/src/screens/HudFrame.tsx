@@ -75,6 +75,11 @@ export function HudFrame({ active, navigate, toolRight, onCityChange, testId, ov
   const forumUrl = import.meta.env.VITE_FORUM_URL as string | undefined;
   const wikiUrl = import.meta.env.VITE_WIKI_URL as string | undefined;
   const open = (m: HudModal) => setModal(m);
+  useEffect(() => {
+    const on = (e: Event) => setModal((e as CustomEvent<HudModal>).detail);
+    window.addEventListener("rf:modal", on);
+    return () => window.removeEventListener("rf:modal", on);
+  }, []);
   const enabled = idx.pack.ui.screens as Screen[];
 
   return (

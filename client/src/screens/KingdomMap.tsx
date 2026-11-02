@@ -3,10 +3,11 @@ import { get } from "../api/client";
 import type { KingdomOverview, MapTile } from "../api/types";
 import { useGame, type Screen } from "../game/context";
 import {
-  clampKingdom, fieldActions, fieldNumber, fieldTile, formatCoords, kingdomGeo, kingdomGrid, kingdomOf, moveKingdom,
+  clampKingdom, fieldActions, fieldTile, kingdomGeo, kingdomGrid, kingdomOf, moveKingdom,
   type Dir, type FieldAction,
 } from "../game/kingdom-model";
-import { Icon, Modal } from "../ui/kit";
+import { Icon } from "../ui/kit";
+import { ActionWheel, type WheelPos } from "./ActionWheel";
 import { MissionDialog } from "./Map";
 import { Compose } from "./Social";
 import { DockItem, HudFrame, kicon } from "./HudFrame";
@@ -18,6 +19,8 @@ function useStoredFlag(key: string, initial: boolean): [boolean, (v: boolean) =>
   return [v, (n) => { setV(n); try { localStorage.setItem(key, n ? "1" : "0"); } catch { /* storage unavailable */ } }];
 }
 
+const WHEEL_POS: Record<FieldAction, WheelPos> = { enter: "top", reinforce: "ul", transport: "ur", attack: "top", scout: "ul", watch: "ur", letter: "lr", settle: "top", occupy: "ur" };
+const WHEEL_ICON: Record<FieldAction, string> = { enter: "icon-castle.webp", reinforce: "sci-people.webp", transport: "sci-cart.webp", attack: "sci-sword.webp", scout: "sci-eye.webp", watch: "icon-spyglass.webp", letter: "icon-mail.webp", settle: "sci-house.webp", occupy: "sci-crown.webp" };
 const MINI_CELL = 8; // canvas pixels per kingdom: 73 x 22 kingdoms give 584 x 176, the 3.2 : 1 of the original
 
 /** The world as one cell per kingdom: dominant terrain colour, cities as dots, a frame on the kingdom in view. */
@@ -65,6 +68,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
   const [tiles, setTiles] = useState<MapTile[]>([]);
   const [numbers, setNumbers] = useStoredFlag(NUMBERS_KEY, true);
   const [picked, setPicked] = useState<MapTile | null>(null);
+  const [pickAt, setPickAt] = useState({ x: 0, y: 0 });
   const [mission, setMission] = useState<FieldAction | null>(null);
   const [letter, setLetter] = useState(false);
   const [goX, setGoX] = useState(k.kx + 1);
@@ -142,7 +146,7 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
                     <button key={n} type="button" className={"km-field" + (own ? " own" : "") + (picked?.x === tile.x && picked.y === tile.y ? " picked" : "")}
                       style={{ background: art ? `center / cover url("${idx.art(tile.terrain)}")` : ter?.color }}
                       title={`${t("kmField")} ${n} · ${xy.x}:${xy.y}`} aria-label={`${t("kmField")} ${n}${tile.cityName ? ": " + tile.cityName : ""}`}
-                      data-field={n} onClick={() => setPicked(tile)}>
+                      data-field={n} onClick={(e) => { setPickAt({ x: e.clientX, y: e.clientY }); setPicked(tile); }}>
                       {numbers && <i className="km-no">{n}</i>}
                       {tile.cityId ? (
                         <span className="km-city">
@@ -160,17 +164,9 @@ export function KingdomMap({ navigate }: { navigate: (s: Screen) => void }) {
             </section>
 
             {picked && !mission && !letter && (
-              <Modal title={picked.cityName ?? `${t("kmField")} ${fieldNumber(picked.x, picked.y, geo)} · ${formatCoords(picked.x, picked.y, geo)}`} onClose={() => setPicked(null)}>
-                <div className="km-menu">
-                  {picked.owner && <p className="muted">{picked.owner}{picked.alliance ? ` [${picked.alliance}]` : ""}{picked.race ? ` · ${idx.name(picked.race)}` : ""}</p>}
-                  {pickedActions.length === 0 && <p className="muted">{t("impassable")}</p>}
-                  {pickedActions.map((a) => (
-                    <button key={a} type="button" className={"btn" + (a === "attack" ? " danger" : " primary")} onClick={() => act(a)}>
-                      {{ enter: t("kmEnter"), watch: t("kmWatch"), letter: t("kmLetter") }[a as string] ?? (a === "scout" ? (picked.cityId ? t("kmSpy") : t("kmExplore")) : t(("kind_" + a) as never))}
-                    </button>
-                  ))}
-                </div>
-              </Modal>
+              <ActionWheel x={pickAt.x} y={pickAt.y} closeLabel={t("close")} onClose={() => setPicked(null)}
+                slots={pickedActions.map((a) => ({ pos: WHEEL_POS[a], icon: "/ui/kingdom/" + WHEEL_ICON[a], onClick: () => act(a),
+                  label: a === "enter" ? t("kmEnter") : a === "watch" ? t("kmWatch") : a === "letter" ? t("kmLetter") : a === "scout" ? (picked.cityId ? t("kmSpy") : t("kmExplore")) : t(("kind_" + a) as never) }))} />
             )}
             {picked && mission && <MissionDialog kind={mission} tile={picked} onClose={() => setMission(null)} onSent={() => { setMission(null); setPicked(null); load(); }} />}
             {picked && letter && picked.owner && <Compose init={{ to: picked.owner, alliance: false }} onClose={() => { setLetter(false); setPicked(null); }} />}

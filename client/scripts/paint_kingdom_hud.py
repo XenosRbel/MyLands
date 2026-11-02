@@ -772,7 +772,46 @@ def science_medal(size=256):
     save(img, "sci-medal.webp")
 
 
+def wheel(w=520, h=480):
+    """The action wheel: a gold vine ring holding six round sockets, like the menu of a building or a field in the original."""
+    ss = 2
+    W, H = w * ss, h * ss
+    m = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(m)
+    cx, cy = 260 * ss, 235 * ss
+    outer = [(260, 80), (110, 190), (410, 190), (165, 355), (355, 355)]
+    for deg in range(0, 360, 2):
+        a = np.radians(deg)
+        x, y = cx + np.cos(a) * 160 * ss, cy + np.sin(a) * 150 * ss
+        d.ellipse((x - 15 * ss, y - 15 * ss, x + 15 * ss, y + 15 * ss), fill=255)
+    for deg in range(0, 360, 3):
+        a = np.radians(deg)
+        x, y = cx + np.cos(a) * 92 * ss, cy + np.sin(a) * 88 * ss
+        d.ellipse((x - 7 * ss, y - 7 * ss, x + 7 * ss, y + 7 * ss), fill=255)
+    for x, y in outer + [(260, 235)]:
+        d.ellipse(((x - 76) * ss, (y - 76) * ss, (x + 76) * ss, (y + 76) * ss), fill=255)
+    # curls on the outside of the ring
+    for deg in range(20, 360, 72):
+        a = np.radians(deg)
+        x, y = cx + np.cos(a) * 205 * ss, cy + np.sin(a) * 195 * ss
+        d.ellipse((x - 12 * ss, y - 12 * ss, x + 12 * ss, y + 12 * ss), fill=255)
+    m = m.resize((w, h), Image.LANCZOS)
+    img = emboss(m, blur=6)
+    dark = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dark)
+    for x, y in outer + [(260, 235)]:
+        dd.ellipse((x - 66, y - 66, x + 66, y + 66), fill=(20, 12, 6, 255))
+    img.alpha_composite(dark)
+    save(img, "wheel.webp")
+
+
 def main():
+    import sys
+    if sys.argv[1:] == ["wheel"]:
+        round_button("wheel-slot.webp", (150, 40, 34), (24, 4, 4), 128)
+        round_button("wheel-small.webp", (138, 98, 62), (40, 26, 14), 64)
+        wheel()
+        return
     gold = gold_frame()
     save(gold, "gold-frame.webp")
     round_button("btn-red.webp", (236, 78, 56), (78, 10, 8))
@@ -793,6 +832,9 @@ def main():
     science_icons()
     science_frame()
     science_medal()
+    round_button("wheel-slot.webp", (150, 40, 34), (24, 4, 4), 128)
+    round_button("wheel-small.webp", (138, 98, 62), (40, 26, 14), 64)
+    wheel()
     for name, fn in [("chest", icon_chest), ("flask", icon_flask), ("castle", icon_castle), ("mail", icon_mail), ("spyglass", icon_spyglass),
                      ("quill", icon_quill), ("book", icon_book), ("trophy", icon_trophy), ("hash", icon_hash)]:
         save(fn(), f"icon-{name}.webp")

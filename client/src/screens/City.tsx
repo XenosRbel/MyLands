@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, command } from "../api/client";
 import type { BuildingView, Job } from "../api/types";
 import { useGame } from "../game/context";
 import { describeModifier, gateArtPath } from "../game/pack";
 import { queueHasStarted, queueProgress } from "../game/queue-time";
 import { Action, Icon, Timer, fmt } from "../ui/kit";
+import { ActionWheel } from "./ActionWheel";
 import { BuildingDialog } from "./BuildingDialog";
 import { CityPlan } from "./CityPlan";
 
@@ -139,6 +140,13 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
 export function CityScreen() {
   const { city, idx, t, go } = useGame();
   const [open, setOpen] = useState<BuildingView | null>(null);
+  const [wheel, setWheel] = useState<{ b: BuildingView; x: number; y: number } | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const on = (e: PointerEvent) => { pointer.current = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener("pointerdown", on, true);
+    return () => window.removeEventListener("pointerdown", on, true);
+  }, []);
   const [category, setCategory] = useState<string>("all");
   const [showCatalogue, setShowCatalogue] = useState(false);
 
@@ -163,7 +171,7 @@ export function CityScreen() {
       <div className="city-game-layout">
         <div className="city-game-stage">
           <div className="city-game-stage-title"><Icon name="castle" size={18} /> {city.city.name}<span className="city-game-stage-coordinates">{city.city.x}:{city.city.y}</span><button type="button" className="btn small city-build-toggle" aria-expanded={showCatalogue} onClick={() => setShowCatalogue(!showCatalogue)}><Icon name="bag" size={16}/>{t("build")}</button></div>
-          <CityScene onOpen={setOpen} />
+          <CityScene onOpen={(b) => setWheel({ b, ...pointer.current })} />
           <section className={"city-game-buildings" + (showCatalogue ? " expanded" : "")} aria-label={t("build")}>
             <div className="city-game-section-title"><Icon name="bag" size={18} /> {t("build")} <span className="small muted">{filtered.length}</span><button type="button" className="city-catalogue-close" aria-label={t("close")} onClick={() => setShowCatalogue(false)}><Icon name="close" size={18}/></button></div>
             <div className="city-game-categories" role="group" aria-label={t("build")}>
@@ -195,6 +203,15 @@ export function CityScreen() {
           </section>
         </div>
       </div>
+      {wheel && (() => {
+        const b = city.buildings.find((x) => x.id === wheel.b.id) ?? wheel.b;
+        const k = "/ui/kingdom/";
+        return <ActionWheel x={wheel.x} y={wheel.y} closeLabel={t("close")} onClose={() => setWheel(null)} slots={[
+          { pos: "top", icon: k + "sci-hammers.webp", label: b.level === 0 ? t("build") : t("upgrade"), onClick: () => { setWheel(null); setOpen(b); } },
+          ...(b.id === "market" && b.level > 0 ? [{ pos: "center" as const, icon: k + "icon-castle.webp", label: t("whEnter"), onClick: () => { setWheel(null); window.dispatchEvent(new CustomEvent("rf:modal", { detail: "market" })); } }] : []),
+          { pos: "lr", icon: k + "sci-pickaxe.webp", label: t("whDemolish"), onClick: () => undefined, disabled: true },
+        ]} />;
+      })()}
       {open && <BuildingDialog b={city.buildings.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} />}
     </div>
   );

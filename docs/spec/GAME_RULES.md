@@ -1300,3 +1300,16 @@ No code was changed. Each item needs a decision from the owner: fix the code or 
 - The price is the cost of the current level × the missing share × `repairPct` / 100, rounded up. The time follows the same rule and is at least one second.
 - A repair shares the build queue and reserves the cell (`cell_occupied`). Closing the gate cancels it with the standard refund. When it ends, durability is 100.
 - The speed-up limit of 80 percent (P-071) has nothing to limit yet, because the engine has no speed-up of jobs.
+
+### R-EST-5 — Buildings on outer estates (ML-M02 slice 11, PROPOSED P-079..P-084)
+- Every live estate has its start buildings (`startBuildings`) from the moment it appears. The rows live in `estate_buildings` and belong to the estate. `BackfillEstateStartBuildings` repairs a world that lacks them; it runs at server start and never resets an upgrade.
+- Cell slots: start building i (id order) takes slot i. New buildings take the slots after them, `cells[level-1]` of them. A mine has one slot (the abandoned merchants guild).
+- `POST /api/v1/cities/{cid}/estates/build` takes `x`, `y`, `cell` and `building` (`BuildEstate`). The city of the route pays and holds the queue slot. The job is stored in `jobs` with `estate_tenure_id` and `estate_cell`; the partial unique index `jobs_estate_cell_reserved` allows one queued order per cell and tenure.
+- Checks in order: `invalid_request` (unknown building), `not_an_estate`, `not_owner` (tile, open tenure), `estate_cell_out_of_range`, `cell_occupied` (another building stands there), `building_not_for_estate`, `max_level` (cap `buildingCaps` or the building maximum), `cell_occupied` (order queued), the usual `requirements_not_met`, `queue_full`, `insufficient_resources`, `insufficient_premium`, `crystals_required`, and `estate_ends_too_soon`.
+- A new building must be in `allowedBuildings` and take a slot after the start buildings. An upgrade needs the building in `startBuildings` or `allowedBuildings`. The pack validator refuses a defensive building in `allowedBuildings` (P-044) and caps above the building maximum.
+- When the job ends, the building stands on the cell (`GREATEST` of levels, same building only). When the tenure is closed or the estate is gone, the job is cancelled with the standard refund instead.
+- Abandon cancels the queued orders of the period at once. Capture schedules `estate_lost` (ref = the lost period) for the old owner, who cancels them when it settles. Expiry needs no cancel: an order never ends after its estate.
+- A city job and an estate job are told apart by `Job.cityBuild()`. Target level, new-building and cell checks of the city ignore estate jobs.
+- `Territories` carries `estate` for an estate tile: `kind`, `level`, `expiresAt`, `allowed` and `cells[]` with `building`, `level`, `cap`, `start`, `reserved`, `reservedLevel`.
+- Not wired: building effects (mine output, merchants), defensive buildings, lists of the Salt Lake and the Grail, prices per cell in the view, a client screen.
+

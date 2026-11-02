@@ -388,6 +388,8 @@ type Territory struct {
 	Pending  pack.Amounts     `json:"pending"`
 	Since    *time.Time       `json:"since"`
 	Garrison map[string]int64 `json:"garrison"`
+	// Estate describes the cells of an outer estate (ML-M02 slice 11). Nil for a plain territory.
+	Estate *EstateView `json:"estate,omitempty"`
 }
 
 // territoryYield: yield = floor(min(elapsed, capHours) × yieldPerHour × worldSpeed) of the terrain resource.
@@ -429,6 +431,9 @@ func (c *pctx) Territories() ([]Territory, error) {
 			return nil, err
 		} else if ok { // an outer estate produces from its own stock, not from the terrain
 			out[i].Pending, out[i].Resource = pend, res
+		}
+		if out[i].Estate, err = c.estateView(out[i].X, out[i].Y); err != nil {
+			return nil, err
 		}
 		st, err := c.stationedAtTile(out[i].X, out[i].Y, false)
 		if err != nil {

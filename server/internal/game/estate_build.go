@@ -220,3 +220,84 @@ func (c *pctx) cancelEstateJobsOfTenure(tenureID int64) error {
 	}
 	return nil
 }
+
+// EstateCellView is one cell slot of an estate. Cap is the highest level the estate allows for the building.
+type EstateCellView struct {
+	Index         int    `json:"index"`
+	Building      string `json:"building,omitempty"`
+	Level         int    `json:"level,omitempty"`
+	Cap           int    `json:"cap,omitempty"`
+	Start         bool   `json:"start,omitempty"` // a start building of the estate type
+	Reserved      string `json:"reserved,omitempty"`
+	ReservedLevel int    `json:"reservedLevel,omitempty"`
+}
+
+// EstateView lists the cells of an estate and the buildings a new cell may take.
+type EstateView struct {
+	Kind      string           `json:"kind"`
+	Level     int              `json:"level"`
+	ExpiresAt time.Time        `json:"expiresAt"`
+	Allowed   []string         `json:"allowed"`
+	Cells     []EstateCellView `json:"cells"`
+}
+
+// estateView returns the view of the live estate at a tile, or nil. Rows beyond the slots stay hidden.
+func (c *pctx) estateView(x, y int) (*EstateView, error) {
+	est, err := c.estateAt(x, y, false)
+	if err != nil || est == nil {
+		return nil, err
+	}
+	d := estateDef(c.p, est.Kind)
+	if d == nil {
+		return nil, nil
+	}
+	v := &EstateView{Kind: est.Kind, Level: est.Level, ExpiresAt: est.ExpiresAt, Allowed: append([]string{}, d.AllowedBuildings...), Cells: make([]EstateCellView, estateSlots(d, est.Level))}
+	sort.Strings(v.Allowed)
+	for i := range v.Cells {
+		v.Cells[i].Index = i
+	}
+	rows, err := c.tx.Query(c.ctx, `SELECT cell_index, building_id, level FROM estate_buildings WHERE estate_id=$1`, est.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cell, level int
+		var id string
+		if err := rows.Scan(&cell, &id, &level); err != nil {
+			return nil, err
+		}
+		if cell >= len(v.Cells) {
+			continue
+		}
+		cv := &v.Cells[cell]
+		cv.Building, cv.Level, cv.Start = id, level, d.StartBuildings[id] > 0
+		if b := c.p.Building(id); b != nil {
+			cv.Cap = estateCap(d, b)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	jr, err := c.tx.Query(c.ctx, `SELECT j.estate_cell, j.item_id, j.level FROM jobs j JOIN estate_tenures t ON t.id=j.estate_tenure_id
+		WHERE t.estate_id=$1 AND t.ended_at IS NULL AND j.status='queued'`, est.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer jr.Close()
+	for jr.Next() {
+		var cell, level int
+		var id string
+		if err := jr.Scan(&cell, &id, &level); err != nil {
+			return nil, err
+		}
+		if cell < len(v.Cells) {
+			v.Cells[cell].Reserved, v.Cells[cell].ReservedLevel = id, level
+			if b := c.p.Building(id); b != nil && v.Cells[cell].Cap == 0 {
+				v.Cells[cell].Cap = estateCap(d, b)
+			}
+		}
+	}
+	return v, jr.Err()
+}

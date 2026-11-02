@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { cellArtKeys, cellSlots, cellScreenPosition, fitsCell, type CellInfo } from "./cell-plan";
+import { cellArtKeys, cellHexGeometry, cellSlots, cellScreenPosition, cityBackgroundArtKey, fitsCell, type CellInfo } from "./cell-plan";
 
 const cell = (kind: CellInfo["kind"], deposit = "", building = "", reserved = ""): CellInfo => ({ index: 0, kind, deposit, building, reserved });
 const deposits = { mine_stone: "stone", windmill: "grain" };
+
+describe("city background art", () => {
+  it("uses a terrain-specific scene plate", () => {
+    expect(cityBackgroundArtKey("forest")).toBe("city_background_forest");
+    expect(cityBackgroundArtKey("")).toBe("city_background_default");
+  });
+});
 
 describe("cellSlots", () => {
   it("places every city cell on a stable flat-top axial lattice", () => {
@@ -28,10 +35,17 @@ describe("cellSlots", () => {
     ]);
   });
 
-  it("uses regular flat-top centers with shared edge spacing", () => {
-    const centers = cellSlots(6).map(cellScreenPosition);
-    const radii = centers.map(({ x, y }) => Math.hypot(x, y));
-    expect(radii.every((radius) => Math.abs(radius - Math.sqrt(3)) < 1e-9)).toBe(true);
+  it("projects cell centers onto a rotated, foreshortened ground plane", () => {
+    const point = cellScreenPosition({ q: 1, r: 0 });
+    expect(point.x).toBeCloseTo(Math.sqrt(3) / 2, 9);
+    expect(point.y).toBeCloseTo(1.08, 9);
+  });
+
+  it("returns one matching clip shape and footprint for the projected hex", () => {
+    const geometry = cellHexGeometry();
+    expect(geometry.width).toBeCloseTo(Math.sqrt(3), 9);
+    expect(geometry.height).toBeCloseTo(1.44, 9);
+    expect(geometry.clipPath).toMatch(/^polygon\(.+\)$/);
   });
 });
 

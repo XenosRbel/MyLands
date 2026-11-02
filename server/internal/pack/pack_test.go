@@ -42,13 +42,22 @@ func TestMinimalPackValid(t *testing.T) {
 func TestCellArtThemeKeysValid(t *testing.T) {
 	p := loadMinimal(t)
 	p.Theme.Art = map[string]string{
-		"cell_terrain_forest": "terrain/cells/forest.webp",
-		"cell_deposit_stone":  "terrain/cells/stone.webp",
-		"cell_plain":          "terrain/cells/plain.webp",
-		"cell_dead":           "terrain/cells/dead.webp",
+		"cell_terrain_forest":    "terrain/cells/forest.webp",
+		"cell_deposit_stone":     "terrain/cells/stone.webp",
+		"cell_plain":             "terrain/cells/plain.webp",
+		"cell_dead":              "terrain/cells/dead.webp",
+		"city_background_forest": "terrain/city-backgrounds/forest.webp",
 	}
 	if errs := Validate(p); len(errs) > 0 {
 		t.Fatalf("cell art keys rejected: %v", errs)
+	}
+}
+
+func TestCityBackgroundThemeKeysRejectMalformedNames(t *testing.T) {
+	p := loadMinimal(t)
+	p.Theme.Art = map[string]string{"city_background_": "terrain/city-backgrounds/forest.webp"}
+	if errs := Validate(p); len(errs) == 0 {
+		t.Fatal("malformed city background theme key was accepted")
 	}
 }
 

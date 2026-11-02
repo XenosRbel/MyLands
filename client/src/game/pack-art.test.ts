@@ -23,6 +23,16 @@ const pack = {
 const url = (rel: string) => `/packs/demo/assets/${rel}`;
 
 describe("PackIndex race art", () => {
+  it("uses the current MyLands city artwork with an older world pack snapshot", () => {
+    const stale = { ...pack, id: "mylands", theme: { palette: {}, art: {} }, ui: { screens: [] } } as Pack;
+    const idx = new PackIndex(stale, "en");
+    idx.race = "elves";
+    expect(idx.art("city_background_mountains")).toBe("/packs/mylands/assets/terrain/city-backgrounds/mountains.webp");
+    expect(idx.pack.ui.cityGateArt?.elves.wall).toBe("terrain/wall_elf.webp");
+    expect(idx.pack.params).toBe(stale.params);
+    expect(idx.pack.buildings).toBe(stale.buildings);
+    expect(stale.ui.cityGateArt).toBeUndefined();
+  });
   it("falls back to the generic art when the race has none", () => {
     const idx = new PackIndex(pack, "en");
     expect(idx.art("houses")).toBe(url("buildings/generic_houses.webp"));

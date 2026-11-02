@@ -450,6 +450,21 @@ func TestMyLandsCellArtUsesHexAssets(t *testing.T) {
 	}
 }
 
+func TestMyLandsCityTerrainBackgroundsExist(t *testing.T) {
+	l := loadMyLands(t)
+	for _, terrain := range []string{"forest", "mountains", "desert", "steppe", "underground"} {
+		key := "city_background_" + terrain
+		path := l.Theme.Art[key]
+		if !strings.HasPrefix(path, "terrain/city-backgrounds/") {
+			t.Errorf("%s art path = %q, want generated city background", key, path)
+			continue
+		}
+		if _, err := os.Stat(myLandsPackDir + "/assets/" + path); err != nil {
+			t.Errorf("%s background %q: %v", key, path, err)
+		}
+	}
+}
+
 func TestMyLandsPlayableCityGateArtUsesRaceSprites(t *testing.T) {
 	l := loadMyLands(t)
 	for race, spriteRace := range map[string]string{"knights": "knight", "elves": "elf", "demons": "demon", "undead": "undead"} {

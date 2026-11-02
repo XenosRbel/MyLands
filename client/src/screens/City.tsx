@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, command } from "../api/client";
 import type { BuildingView, Job } from "../api/types";
+import { cityBackgroundArtKey } from "../game/cell-plan";
 import { useGame } from "../game/context";
 import { describeModifier, gateArtPath } from "../game/pack";
 import { queueHasStarted, queueProgress } from "../game/queue-time";
@@ -86,14 +87,16 @@ export function CityScene({ onOpen }: { onOpen: (b: BuildingView) => void }) {
   ].sort((a, b) => a.pos.y - b.pos.y);
   const busy = new Map(city.queues.build.map((j) => [j.item, j]));
   const walls = Object.entries(city.city.buildings).some(([id, l]) => l > 0 && (idx.building(id)?.effects ?? []).some((e) => e.modifier?.target === "wall"));
-  const ground = idx.art(idx.pack.terrains.find((x) => x.passable)?.id ?? "");
+  const terrain = city.terrain ?? idx.pack.terrains.find((x) => x.passable)?.id ?? "";
+  const background = idx.art(cityBackgroundArtKey(terrain)) || idx.art(cityBackgroundArtKey(""));
   const gate = city.gate;
   const gateArt = overview ? gateArtPath(idx.pack, overview.player.race, gate?.state ?? "closed") : null;
   const defenseArt = overview ? idx.pack.ui.cityGateArt?.[overview.player.race] : undefined;
   const gatePending = gate?.state === "opening" || gate?.state === "closing";
   return (
-    <section className={"city-scene" + (walls || defenseArt ? " walled" : "")} aria-label={city.city.name}>
-      <div className="ground" style={ground ? { backgroundImage: `url(${ground})` } : undefined} />
+    <section className={"city-scene" + (walls || defenseArt ? " walled" : "")} aria-label={city.city.name}
+      style={background ? { "--city-backdrop": `url("${background}")` } as React.CSSProperties : undefined}>
+      <div className="ground" style={background ? { backgroundImage: `url(${background})` } : undefined} />
       {city.plan?.length ? <CityPlan onOpen={onOpen} /> : items.filter(({ b }) => b.level > 0 || busy.has(b.id)).map(({ b, pos, main }) => {
         const art = idx.art(b.id);
         const job = busy.get(b.id);

@@ -30,14 +30,20 @@ await cellBoard.waitFor();
 const boardTabs = cellBoard.locator(".city-plan-boards button");
 if (await boardTabs.count() < 5) fail("city board and all four village boards must be available");
 const cityCells = cellBoard.locator(".plan-cell");
-await page.waitForFunction(() => [...document.querySelectorAll(".cell-paint img")].every((image) =>
+await page.waitForFunction(() => [...document.querySelectorAll(".cell-paint img, .plan-cell-resource")].every((image) =>
   image.complete && image.naturalWidth > 0));
 if (await cityCells.count() < 22) fail("city board is missing server-provided cells");
 const resourceCells = cellBoard.locator(".plan-cell.deposit");
 for (const resourceCell of await resourceCells.all()) {
-  if (await resourceCell.locator(".cell-paint img").count() < 2)
+  const occupied = await resourceCell.evaluate((cell) => cell.classList.contains("built") || cell.classList.contains("reserved"));
+  if (occupied) continue;
+  const index = await resourceCell.getAttribute("data-cell");
+  if (await resourceCell.locator(".cell-terrain").count() !== 1 ||
+      await cellBoard.locator(`.plan-cell-resource[data-cell="${index}"]`).count() !== 1)
     fail("a resource cell is missing its terrain or resource sprite");
 }
+const cityBackdrop = await page.locator(".city-scene").evaluate((scene) => getComputedStyle(scene).backgroundImage);
+if (!cityBackdrop.includes("/terrain/city-backgrounds/")) fail("city must use its full-scene terrain plate");
 await page.screenshot({ path: `${out}/mylands-city-cells.png` });
 await boardTabs.nth(1).click();
 await cellBoard.locator(".plan-cell").first().click();
@@ -71,6 +77,12 @@ const wall = page.locator(".city-plan-perimeter:not(.gate)");
 const gate = page.locator(".city-plan-perimeter.gate");
 if (await wall.count() < 18) fail("city wall must follow the exposed hex edges");
 if (await gate.count() !== 1) fail("the city perimeter must replace exactly one wall edge with a gate");
+if (await gate.getAttribute("data-edge-side") !== "1") fail("the gate must stay on its fixed axial face");
+const uprightWalls = await wall.evaluateAll((images) => images.every((image) => {
+  const matrix = new DOMMatrix(getComputedStyle(image).transform);
+  return Math.abs(matrix.a - 1) < .001 && Math.abs(matrix.c) < .001 && Math.abs(matrix.d - 1) < .001;
+}));
+if (!uprightWalls) fail("wall towers must stay upright along every perimeter edge");
 const closedArt = await gate.getAttribute("src");
 if (!closedArt?.endsWith("gate_knight_closed.webp")) fail(`closed gate art is wrong: ${closedArt}`);
 await page.waitForFunction(() => [...document.querySelectorAll(".city-plan-perimeter")].every((image) =>

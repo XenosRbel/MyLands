@@ -17,6 +17,11 @@ export interface CellArtSource {
   deposit?: string;
 }
 
+/** Namespaced key for the full-scene terrain plate behind city and village cells. */
+export function cityBackgroundArtKey(terrain: string): string {
+  return terrain ? `city_background_${terrain}` : "city_background_default";
+}
+
 /** Namespaced theme keys for the painted biome and the cell's ground layer. */
 export function cellArtKeys(terrainOrCell: string | CellArtSource, cellArg?: CellArtSource): { terrain: string; surface: string } {
   const cell = typeof terrainOrCell === "string" ? (cellArg ?? {}) : terrainOrCell;
@@ -32,9 +37,40 @@ export interface Slot {
   r: number;
 }
 
-/** Screen-plane coordinates in hex-radius units for a flat-top axial grid. */
+const CITY_GROUND_ROTATION = Math.PI / 6;
+const CITY_GROUND_DEPTH = 0.72;
+
+/** Apply the oblique camera projection to a ground-plane point. */
+export function projectGroundPoint({ x, y }: { x: number; y: number }): { x: number; y: number } {
+  const rotatedX = x * Math.cos(CITY_GROUND_ROTATION) - y * Math.sin(CITY_GROUND_ROTATION);
+  const rotatedY = x * Math.sin(CITY_GROUND_ROTATION) + y * Math.cos(CITY_GROUND_ROTATION);
+  return { x: rotatedX, y: rotatedY * CITY_GROUND_DEPTH };
+}
+
+/** Project the six vertices of one unit-radius flat-top axial hex. */
+export function cellHexVertices(): { x: number; y: number }[] {
+  return Array.from({ length: 6 }, (_, index) => {
+    const angle = (index * Math.PI) / 3;
+    return projectGroundPoint({ x: Math.cos(angle), y: Math.sin(angle) });
+  });
+}
+
+/** Projected hex dimensions and clipping path shared by every city and village cell. */
+export function cellHexGeometry(): { width: number; height: number; clipPath: string } {
+  const points = cellHexVertices();
+  const minX = Math.min(...points.map(({ x }) => x));
+  const maxX = Math.max(...points.map(({ x }) => x));
+  const minY = Math.min(...points.map(({ y }) => y));
+  const maxY = Math.max(...points.map(({ y }) => y));
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const clipPath = `polygon(${points.map(({ x, y }) => `${(((x - minX) / width) * 100).toFixed(6)}% ${(((y - minY) / height) * 100).toFixed(6)}%`).join(", ")})`;
+  return { width, height, clipPath };
+}
+
+/** Screen-plane coordinates in hex-radius units for the obliquely projected axial grid. */
 export function cellScreenPosition({ q, r }: Slot): { x: number; y: number } {
-  return { x: 1.5 * q, y: Math.sqrt(3) * (r + q / 2) };
+  return projectGroundPoint({ x: 1.5 * q, y: Math.sqrt(3) * (r + q / 2) });
 }
 
 /**

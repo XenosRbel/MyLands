@@ -263,16 +263,20 @@ Each subsection lists the purpose, the user actions, the **exact API calls** (me
 ### 7.5.1 City and village cell boards (`CityPlan`)
 
 - The city screen shows a painted board when the city view contains a cell plan. Board tabs select the city or one of its villages.
-- Each board uses flat-top hex cells around the central citadel area. One axial transform defines cell centers and the city perimeter; the client maps existing cell indices to a stable hex spiral. The server indices and build commands do not change.
+- Each board uses flat-top axial cells projected onto an oblique plane: rotate the ground lattice 30° and compress its depth to 0.72. The same projection defines centers, clipped hex shapes and wall edges; existing cell indices and build commands do not change.
 - Each cell uses an original, race-independent flat-top hex terrain background. Dead cells and resource deposits use separate overlays; plain cells show the biome background without a second generic tile. Resource cells display their resource sprites without text initials. The world-map terrain assets keep their existing keys.
+- City and village boards use a terrain-specific illustrated scene plate behind the cell grid. Each plate reserves four corner islands and an open central field. The city scene never stretches a small world-map tile into a backdrop. Packs without scene art retain the shared illustrated fallback.
+- Ground cells sample the opaque center of each terrain sprite. A narrow inset draws the grid; disabling the grid removes it. Resource sprites stand above the ground clipping and disappear under an occupying building or reservation.
 - The city cell action list uses `eligibleBuildings` from `GET /cities/{cid}`. The server applies race, deposit, and deposit-free science rules. The client does not recalculate compatibility.
 - Village options come from the selected village cell's `options` array. Each option contains its exact cell-level `next` quote and an optional blocked reason. City building level does not replace the village cell level.
 - A village build sends `POST /cities/{cid}/villages/build` with `{village, cell, building}`. A successful order is sent once. If the following GET fails, the modal offers a refresh-only retry.
 - Cell selection binds to city, board, and cell index. Changing the city or board clears the selection.
-- Terrain backgrounds are shared across races. Building, fortification, wall, and gate sprites use the active race's pack art. The city wall uses only exposed sides of the server-provided cells plus the non-buildable citadel ground; its lower edge has one gate segment. More server cells expand the perimeter without a client-side city-level table.
-- Buildings and wall segments render above the ground hexes. The board sorts them by their ground-anchor depth so raised sprites overlap the terrain consistently.
+- Corner site buttons select server-provided villages. The selected village board appears on its corner island. Board navigation remains clear of the central city banner. A village building sprite opens that village cell's options, using its own level and quote.
+- Terrain backgrounds are shared across races. Building, fortification, wall, and gate sprites use the active race's pack art. The city wall encloses the `cityLayout.maxByLevel` footprint for the current `levelBuilding`, capped at the server-provided cell plan; the other city cells remain visible outside it. Wall segments follow projected hex sides, and fixed axial side (`side = 1`) always holds the gate. Village boards have no city wall.
+- Every ground cell stays below structures. Buildings, deposits and walls use projected anchor depth; a ground cell cannot clip a raised sprite. Wall sprites shear along diagonal edges while towers stay upright; edge-on segments use narrow vertical strips. The gate shares the fixed face and never rotates upside down.
+- Shipped visual metadata refreshes separately from the server's pinned rule snapshot (D-025). Rebuilding the client updates existing accounts' artwork without resetting their cities.
 - **Keyboard:** board tabs and cells are buttons. Cells expose their index and state in the accessible name. Focus uses the same highlight as pointer hover.
-- **Mobile:** the board scrolls inside its stage; village tabs scroll horizontally. Board controls remain above the cells.
+- **Mobile:** the city board scales inside its clipped stage; village navigation stays visible above it. Corner site buttons retain keyboard labels when their text is hidden.
 
 ### 7.6 Economy (`EconomyScreen`)
 

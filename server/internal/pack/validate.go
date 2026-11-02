@@ -15,13 +15,14 @@ func (e Errors) Error() string {
 }
 
 var (
-	reEntityID   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	rePackID     = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,47}$`)
-	reVersion    = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
-	reLocale     = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
-	reColor      = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
-	reAssetPath  = regexp.MustCompile(`^[a-z0-9_-]+(/[a-z0-9_-]+)*\.(png|webp|svg|jpg)$`)
-	reCellArtKey = regexp.MustCompile(`^cell_(terrain|deposit)_[a-z][a-z0-9_]{0,47}$|^cell_(plain|dead)$`)
+	reEntityID          = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
+	rePackID            = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,47}$`)
+	reVersion           = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+	reLocale            = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	reColor             = regexp.MustCompile(`^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$`)
+	reAssetPath         = regexp.MustCompile(`^[a-z0-9_-]+(/[a-z0-9_-]+)*\.(png|webp|svg|jpg)$`)
+	reCellArtKey        = regexp.MustCompile(`^cell_(terrain|deposit)_[a-z][a-z0-9_]{0,47}$|^cell_(plain|dead)$`)
+	reCityBackgroundKey = regexp.MustCompile(`^city_background_[a-z][a-z0-9_]{0,47}$`)
 	// reRaceArtPath allows capital letters: the sprite files are named after the building, for example City_hall_t1.webp.
 	reRaceArtPath = regexp.MustCompile(`^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.(png|webp)$`)
 )
@@ -779,7 +780,7 @@ func (v *validator) theme() {
 	for field, m := range map[string]map[string]string{"icons": t.Icons, "art": t.Art} {
 		for id, path := range m {
 			_, knownEntity := v.ids[id]
-			if !knownEntity && id != "app" && !(field == "art" && reCellArtKey.MatchString(id)) {
+			if !knownEntity && id != "app" && !(field == "art" && (reCellArtKey.MatchString(id) || reCityBackgroundKey.MatchString(id))) {
 				v.errf("theme.%s: unknown entity %q", field, id)
 			}
 			if !strings.HasPrefix(path, "glyph:") && !reAssetPath.MatchString(path) {

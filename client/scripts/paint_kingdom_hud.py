@@ -805,8 +805,29 @@ def wheel(w=520, h=480):
     save(img, "wheel.webp")
 
 
+def cell_hex(w=360):
+    """Outline of one projected city cell: the board is drawn on the scene background, the cells only show their borders."""
+    pts = [(np.cos(np.pi * k / 3), np.sin(np.pi * k / 3)) for k in range(6)]
+    rot = np.pi / 6
+    pr = [(x * np.cos(rot) - y * np.sin(rot), (x * np.sin(rot) + y * np.cos(rot)) * 0.72) for x, y in pts]
+    minx, maxx = min(p[0] for p in pr), max(p[0] for p in pr)
+    miny, maxy = min(p[1] for p in pr), max(p[1] for p in pr)
+    h = round(w * (maxy - miny) / (maxx - minx))
+    ss = 3
+    poly = [((x - minx) / (maxx - minx) * w * ss, (y - miny) / (maxy - miny) * h * ss) for x, y in pr]
+    m = Image.new("L", (w * ss, h * ss), 0)
+    ImageDraw.Draw(m).polygon(poly, outline=255, width=3 * ss)
+    m = m.resize((w, h), Image.LANCZOS)
+    img = Image.new("RGBA", (w, h), (255, 244, 214, 0))
+    img.putalpha(m.point(lambda v: int(v * 0.75)))
+    save(img, "cell-hex.webp")
+
+
 def main():
     import sys
+    if sys.argv[1:] == ["cell-hex"]:
+        cell_hex()
+        return
     if sys.argv[1:] == ["wheel"]:
         round_button("wheel-slot.webp", (150, 40, 34), (24, 4, 4), 128)
         round_button("wheel-small.webp", (138, 98, 62), (40, 26, 14), 64)
@@ -835,6 +856,7 @@ def main():
     round_button("wheel-slot.webp", (150, 40, 34), (24, 4, 4), 128)
     round_button("wheel-small.webp", (138, 98, 62), (40, 26, 14), 64)
     wheel()
+    cell_hex()
     for name, fn in [("chest", icon_chest), ("flask", icon_flask), ("castle", icon_castle), ("mail", icon_mail), ("spyglass", icon_spyglass),
                      ("quill", icon_quill), ("book", icon_book), ("trophy", icon_trophy), ("hash", icon_hash)]:
         save(fn(), f"icon-{name}.webp")

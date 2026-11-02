@@ -136,6 +136,20 @@ Exact prompts: [PROMPTS.md](../modernization/previews/PROMPTS.md).
 SHA-256, source sizes and measured alpha ranges: [provenance.json](../modernization/previews/provenance.json).
 These images are demonstration prototypes, not copies of My Lands sprites or approved production exports.
 
+## T-042 terrain backdrops with village islands
+
+Five original 1672×941 terrain plates were generated with the built-in image generator on 2026-11-02 and encoded as WebP q88. Each composition reserves an open central city field and four distinct corner islands as village sites. My Lands references informed the four-island composition only; no reference artwork was copied.
+
+| Asset | Generator output | SHA-256 |
+|---|---|---|
+| `packs/mylands/assets/terrain/city-backgrounds/mountains.webp` | `exec-74182af9-ece3-46d0-971d-aa1b21a3c2e7.png` | `299f45975fd7278cdbad9c75f0b21585cad8a77569e09810c6cf7d547adb0b18` |
+| `packs/mylands/assets/terrain/city-backgrounds/desert.webp` | `exec-04648c43-dd53-42d2-8f48-8abee05e6ff5.png` | `57e8245837b7238e32a3e1418142d8ffc34908b54679224dc919bb7132bc578e` |
+| `packs/mylands/assets/terrain/city-backgrounds/forest.webp` | `exec-522baeb1-37a4-4b12-bab6-c723e98c8eb9.png` | `fd98b8220c2630ee2891dbf2b73c81110cb1453032d50ce6afdb65322dc4642d` |
+| `packs/mylands/assets/terrain/city-backgrounds/steppe.webp` | `exec-f1741564-db9d-4bce-bacb-7c099721d003.png` | `f3515addb0d5a1a71477fc998f22f376e40f0a1770bbeaeda66218aa4b166f90` |
+| `packs/mylands/assets/terrain/city-backgrounds/underground.webp` | `exec-06768f03-f6b2-4ecb-b1b0-b6102a9cfa39.png` | `bcae69cf5a77deb0b1442139ff3c07a1ffb11c6b7e17972d0505dd9efe705b6b` |
+
+The backgrounds ship as `PROTOTYPE` pending owner browser review. Existing `city-landscape.webp` is retained but no longer selected when a terrain background is available.
+
 ## T-039 painted cell tiles
 
 Original transparent terrain bases and cell-state overlays. All final files are lossless 256×128 WebP outputs from built-in `image_gen.imagegen`, processed with ImageMagick on 2026-11-02. Generation prompts, output IDs, visual review, and hashes are recorded in [T-039 cell art review](reviews/T-039-cell-art.md).
@@ -211,3 +225,19 @@ Generated on 2026-11-02 with built-in `image_gen.imagegen` and processed with Im
 | `packs/mylands/assets/terrain/gate_undead_closed.webp` | `gate_knight_closed.webp` geometry/state reference | Built-in imagegen + ImageMagick | `81c1ae5e4e7ff0854d0e31cde6072645ba048e1446846b9a377553432af8bd87` |
 | `packs/mylands/assets/terrain/gate_undead_open.webp` | `gate_knight_open.webp` geometry/state reference | Built-in imagegen + ImageMagick | `d8cdc2455dcd49444a3c5f6d3e9f0f96635b0e337ed148c29e5e6878ef355c65` |
 | `packs/mylands/assets/terrain/{mountains,forest,steppe,desert,underground}.webp`, `packs/mylands/assets/resources/{gold,wood,stone,iron,grain,science}.webp` | Copies of the original Ashen Crowns art of the same owner, renamed to the My Lands ids: steppe = plains, desert = hills, underground = ashland, wood = timber, science = lore | 2026-11-02 | Copy, no change | Same provenance as the Ashen Crowns processed copies above; My Lands specific art can replace them later |
+
+## Temporary shared My Lands building sprites
+
+| Asset | Source | Date | Processing | Notes |
+|---|---|---|---|---|
+| [Source atlas](https://s50.ru.mlgame.org/assets/HumanBuildings.281ca2c74c16d49b9426a6cb8c432b38.png) | SHA-256 `4f1c549fb7e4220a2362bff2f353d6c23f2e8603b3a5aa1aefd6bb63da6d77b9` | 2026-11-02 | Downloaded from the official My Lands assets directory | User confirmed permission to use the official My Lands assets in this project. Terrain and city backgrounds are excluded. |
+| `buildings/common/city_hall.png` | Source atlas crop `161x127+262+171` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `b8f7fed8a2808261b09a0b034005109518a07ad1f3570df510888fdb08c335a3`; race-specific city hall art takes precedence. |
+| `buildings/common/magic_tower.png` | Source atlas crop `82x55+796+2` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `5b9815e03cebc852843c9f94a2b485670c4d0cc5b68371e09ce1e6925b62625f` |
+| `buildings/common/market.png` | Source atlas crop `90x48+1274+186` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `e174e4b47458f5b9823df517814d180ae32f4c7e186a9909a1002de514505556` |
+| `buildings/common/mine.png` | Source atlas crop `87x48+1015+19` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `db4effdc6ab8f3709d0ebae6fd9cba1853ace01b2ee3dc7c185fb5dff53ecf00`; shared by gold, iron, and stone mines. |
+| `buildings/common/scavenger_camp.png` | Source atlas crop `105x64+535+80` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `c7a37998e4f31e6279e0160d72a70f8cbff7b568006d89ada7063ef88e5ecc7a` |
+| `buildings/common/warehouse.png` | Source atlas crop `82x55+397+11` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `b0e3cb67f48f75578994eaf187c6d8ed3a7d1493b2547d78088bb84747651c07` |
+| `buildings/common/watch_tower.png` | Source atlas crop `90x58+1274+121` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `e24115c9863b3ac7842bad9430c71fe0f352891933570558a36bf780b6647b84`; also serves the generic tower. |
+| `buildings/common/windmill.png` | Source atlas crop `65x59+303+9` | 2026-11-02 | ImageMagick; source pixels and alpha retained | SHA-256 `2e8445a1ef583b37fdb7857716fb355abcdbd68ecdaa8aa0d2ae36cd9f7aeeb8` |
+
+The shared sprites provide temporary fallback art when a race-specific building sprite is unavailable. The crops do not add or redraw image content.

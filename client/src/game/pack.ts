@@ -3,6 +3,7 @@
 // no client code changes.
 import type { Amounts, Loc, Requirement } from "../api/types";
 import { api } from "../api/client";
+import shippedVisualPacks from "virtual:pack-visuals";
 
 export interface Modifier {
   target: string;
@@ -90,6 +91,12 @@ export interface CityGateArt {
   closed: string;
   open: string;
 }
+export interface PackVisuals {
+  id: string;
+  art?: Record<string, string>;
+  raceArt?: Record<string, Record<string, Record<string, string>>>;
+  cityGateArt?: Record<string, CityGateArt>;
+}
 export interface Pack {
   id: string;
   version: string;
@@ -154,6 +161,21 @@ export class PackIndex {
 
   constructor(rawPack: Pack, locale: string) {
     const pack = withDefaults(rawPack);
+    // Worlds pin rules in the database; artwork follows the files shipped with
+    // the client. No mechanics, entities or city capacities are overwritten.
+    const visuals = shippedVisualPacks.find((source) => source.id === pack.id);
+    if (visuals) {
+      const raceArt = { ...pack.theme.raceArt };
+      for (const [race, art] of Object.entries(visuals.raceArt ?? {})) {
+        raceArt[race] = { ...raceArt[race], ...art };
+      }
+      pack.theme = {
+        ...pack.theme,
+        art: { ...pack.theme.art, ...visuals.art },
+        raceArt,
+      };
+      pack.ui = { ...pack.ui, cityGateArt: visuals.cityGateArt ?? pack.ui.cityGateArt };
+    }
     this.pack = pack;
     this.locale = pack.locales.includes(locale) ? locale : pack.defaultLocale;
     const all: (Named & Record<string, any>)[] = [

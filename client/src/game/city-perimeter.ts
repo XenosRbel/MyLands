@@ -1,4 +1,4 @@
-import { cellScreenPosition, cellSlots, type Slot } from "./cell-plan";
+import { cellHexVertices, cellScreenPosition, cellSlots, type Slot } from "./cell-plan";
 
 export interface CityPerimeterEdge {
   /** Array position in the perimeter list, useful for substituting the gate art. */
@@ -19,10 +19,18 @@ const NEIGHBORS: readonly Slot[] = [
   { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 },
 ];
 
-const vertices = Array.from({ length: 6 }, (_, index) => {
-  const angle = (index * Math.PI) / 3;
-  return { x: Math.cos(angle), y: Math.sin(angle) };
-});
+const vertices = cellHexVertices();
+
+/** Number of city cells enclosed by the wall at the current city hall level. */
+export function cityWallCellCount(cellCount: number, cityHallLevel: number | undefined, maxByLevel?: number[]): number {
+  const total = Math.max(0, Math.floor(cellCount));
+  if (!maxByLevel?.length) return total;
+  const normalizedLevel = cityHallLevel && Number.isFinite(cityHallLevel) ? Math.max(1, Math.floor(cityHallLevel)) : 1;
+  const levelIndex = Math.min(maxByLevel.length - 1, normalizedLevel - 1);
+  const levelCapacity = maxByLevel[levelIndex];
+  if (!Number.isFinite(levelCapacity)) return total;
+  return Math.min(total, Math.max(0, Math.floor(levelCapacity)));
+}
 
 /** Exposed sides of the city-cell union. The unbuildable citadel centre closes its inner ring. */
 export function cityPerimeter(cellCount: number): CityPerimeterEdge[] {
@@ -56,12 +64,13 @@ export function cityPerimeter(cellCount: number): CityPerimeterEdge[] {
   return edges;
 }
 
-/** Pick one lower, near-center perimeter side for the city gate. */
+/** Pick the lowest edge with the fixed axial side used for the city gate. */
 export function gateEdgeIndex(edges: CityPerimeterEdge[]): number | null {
-  if (edges.length === 0) return null;
-  let selected = 0;
+  const frontEdges = edges.map((edge, index) => ({ edge, index })).filter(({ edge }) => edge.side === 1);
+  if (frontEdges.length === 0) return null;
+  let selected = frontEdges[0].index;
   let best = Number.NEGATIVE_INFINITY;
-  edges.forEach((edge, index) => {
+  frontEdges.forEach(({ edge, index }) => {
     const score = edge.midpoint.y - Math.abs(edge.midpoint.x) * 0.25;
     if (score > best) {
       best = score;

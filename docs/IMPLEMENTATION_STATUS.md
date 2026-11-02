@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-01. Legend: ✅ implemented & tested · 🟡 partial · ⛔ not implemented.
+Last updated: 2026-11-02. Legend: ✅ implemented & tested · 🟡 partial · ⛔ not implemented.
 
 | Subsystem | Status | Where | Tests |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Last updated: 2026-11-01. Legend: ✅ implemented & tested · 🟡 partial · �
 | Resources: production, consumption, storage caps / overflow decay, protection, ledger | ✅ | rules/economy.go | TestProductionAccruesAndCaps, TestAccrueCapsAndFloors, TestOverflowDecay |
 | Population: housing, employment, idle tax, growth modes, starvation | ✅ | rules/economy.go | TestRatesEmploymentAndStorage, TestTickPopulation, TestIdleTaxAndUpkeep |
 | Buildings: costs/times, requirements, race limits, sequential queue, cancel last with refund | ✅ | city.go | TestBuildValidation, TestCancelOnlyLastWithRefund, TestConcurrentSpendingCannotDoubleSpend |
-| City and village cell boards (T-039/T-041/T-042): canonical flat-top cells, resource sprites, depth-sorted structures, growing race-specific perimeter and gate | 🟡 implemented; owner browser review pending | CityPlan.tsx, cell-plan.ts, city-perimeter.ts, cell_kinds.go, packs/mylands/assets/terrain/cells_hex | 81 client tests, typecheck, art audit, pack/spec checks, targeted pack tests passed; full harness DB tests blocked by sandbox network policy |
+| City and village cell boards (T-039/T-041/T-042): oblique projected hexes, resource sprites, upright depth-sorted structures, city-hall-level wall footprint, fixed-face gate, terrain-specific scene plates and four corner village islands | 🟡 implemented; owner browser review pending | CityPlan.tsx, City.tsx, cell-plan.ts, city-perimeter.ts, packs/mylands/assets/terrain/city-backgrounds | 107 client tests, typecheck, production build, art audit and pack validation passed; village sprite interaction covered; full harness DB tests blocked by sandbox network policy |
 | City gates: persisted state, timed opening and closing, race duration, four playable-race art sets | ✅ | city.go, settle.go, City.tsx, packs/mylands/assets/terrain | TestGateTransitionsAreScheduledAndServerAuthoritative, TestGateCommandIsIdempotentStrictAndOwned; T-041 race art path test |
 | Research: tree, requirements, player-wide modifiers, exclusive specialisations | ✅ | city.go | TestResearchAndSpecialisation |
 | Army: training, upkeep in configurable resource, mission upkeep ×, desertion | ✅ | city.go, rules | TestDesertionAndIdleMode, TestPvEMissionFullCycle |

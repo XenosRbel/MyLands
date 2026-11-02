@@ -7,10 +7,10 @@
    "ru": "My Lands"
   },
   "description": {
-   "ru": "Игровые данные My Lands, перенесённые из таблиц энциклопедии ru.mlgame.org/wiki-ru. Пак содержит только данные."
+   "ru": "Игровые данные My Lands из публичной энциклопедии и временный общий набор building sprites; источники арта указаны в docs/art/ASSET_PROVENANCE.md."
   },
   "studio": "Realmforge",
-  "license": "Числа перенесены из публичной энциклопедии для исследования; без чужой графики."
+  "license": "Числа перенесены из публичной энциклопедии для исследования; источники графики и подтверждение пользователя указаны в docs/art/ASSET_PROVENANCE.md."
  },
  "locales": [
   "ru"
@@ -304,7 +304,62 @@
    "cell_deposit_stone": "terrain/cells_hex/cell_deposit_stone.webp",
    "cell_deposit_grain": "terrain/cells_hex/cell_deposit_grain.webp",
    "cell_deposit_iron": "terrain/cells_hex/cell_deposit_iron.webp",
-   "cell_deposit_gold": "terrain/cells_hex/cell_deposit_gold.webp"
+   "cell_deposit_gold": "terrain/cells_hex/cell_deposit_gold.webp",
+   "alchemist": "buildings/common/magic_tower.png",
+   "antispy_guild": "buildings/common/market.png",
+   "antispy_guild_kz": "buildings/common/market.png",
+   "antiwatch_tower": "buildings/common/watch_tower.png",
+   "antiwatch_tower_kz": "buildings/common/watch_tower.png",
+   "artefact_store": "buildings/common/magic_tower.png",
+   "cavalry_build": "buildings/common/scavenger_camp.png",
+   "cavalry_build_kz": "buildings/common/scavenger_camp.png",
+   "city_hall": "buildings/common/city_hall.png",
+   "clan_reservation": "buildings/common/market.png",
+   "clan_warehouse": "buildings/common/warehouse.png",
+   "colony": "buildings/common/scavenger_camp.png",
+   "exped": "buildings/common/scavenger_camp.png",
+   "flyer_build": "buildings/common/scavenger_camp.png",
+   "flyer_build_kz": "buildings/common/scavenger_camp.png",
+   "fortification": "buildings/common/watch_tower.png",
+   "fortification_kz": "buildings/common/watch_tower.png",
+   "healer_build": "buildings/common/scavenger_camp.png",
+   "healer_build_kz": "buildings/common/scavenger_camp.png",
+   "houses": "buildings/common/warehouse.png",
+   "houses_kz": "buildings/common/warehouse.png",
+   "mage_build": "buildings/common/magic_tower.png",
+   "mage_build_kz": "buildings/common/magic_tower.png",
+   "magic_tower": "buildings/common/magic_tower.png",
+   "magic_tower_kz": "buildings/common/magic_tower.png",
+   "market": "buildings/common/market.png",
+   "melee_build": "buildings/common/scavenger_camp.png",
+   "melee_build_kz": "buildings/common/scavenger_camp.png",
+   "merch_guild": "buildings/common/warehouse.png",
+   "merch_guild_kz": "buildings/common/warehouse.png",
+   "mine_gold": "buildings/common/mine.png",
+   "mine_iron": "buildings/common/mine.png",
+   "mine_stone": "buildings/common/mine.png",
+   "miner_build": "buildings/common/mine.png",
+   "miner_build_kz": "buildings/common/mine.png",
+   "prison": "buildings/common/watch_tower.png",
+   "range_build": "buildings/common/scavenger_camp.png",
+   "range_build_kz": "buildings/common/scavenger_camp.png",
+   "recovery": "buildings/common/warehouse.png",
+   "resurrector": "buildings/common/magic_tower.png",
+   "resurrector_kz": "buildings/common/magic_tower.png",
+   "samwill": "buildings/common/windmill.png",
+   "scavenger_build": "buildings/common/scavenger_camp.png",
+   "scavenger_build_kz": "buildings/common/scavenger_camp.png",
+   "shop": "buildings/common/market.png",
+   "spy_guild": "buildings/common/market.png",
+   "tavern": "buildings/common/market.png",
+   "temple": "buildings/common/magic_tower.png",
+   "terraformer": "buildings/common/magic_tower.png",
+   "tower": "buildings/common/watch_tower.png",
+   "tower_kz": "buildings/common/watch_tower.png",
+   "warehouse": "buildings/common/warehouse.png",
+   "warehouse_kz": "buildings/common/warehouse.png",
+   "watch_tower": "buildings/common/watch_tower.png",
+   "windmill": "buildings/common/windmill.png"
   },
   "icons": {
    "gold": "resources/gold.webp",
@@ -315,7 +370,7 @@
    "pearl": "resources/amber.webp",
    "science": "resources/science.webp"
   },
-  "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md"
+  "assetsLicense": "Оригинальные демонстрационные WebP и официальные My Lands building sprites, подключённые по подтверждению пользователя; источники: docs/art/ASSET_PROVENANCE.md"
  },
  "params": {
   "foodResource": "grain",

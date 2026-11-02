@@ -290,6 +290,41 @@ def terrain_art():
     return out
 
 
+def building_art(building_ids):
+    """Shared temporary building sprites extracted from the official human atlas."""
+    sprites = {
+        "buildings/common/city_hall.png": {"city_hall"},
+        "buildings/common/warehouse.png": {
+            "warehouse", "warehouse_kz", "houses", "houses_kz", "clan_warehouse", "recovery", "merch_guild", "merch_guild_kz",
+        },
+        "buildings/common/market.png": {
+            "market", "shop", "tavern", "clan_reservation", "spy_guild", "spy_guild_kz", "antispy_guild", "antispy_guild_kz",
+        },
+        "buildings/common/windmill.png": {"windmill", "samwill"},
+        "buildings/common/mine.png": {"mine_gold", "mine_iron", "mine_stone", "miner_build", "miner_build_kz"},
+        "buildings/common/scavenger_camp.png": {
+            "scavenger_build", "scavenger_build_kz", "melee_build", "melee_build_kz", "cavalry_build", "cavalry_build_kz",
+            "flyer_build", "flyer_build_kz", "range_build", "range_build_kz", "healer_build", "healer_build_kz", "colony", "exped",
+        },
+        "buildings/common/watch_tower.png": {
+            "fortification", "fortification_kz", "watch_tower", "antiwatch_tower", "antiwatch_tower_kz", "tower", "tower_kz", "prison",
+        },
+        "buildings/common/magic_tower.png": {
+            "alchemist", "artefact_store", "temple", "terraformer", "resurrector", "resurrector_kz", "mage_build", "mage_build_kz",
+            "magic_tower", "magic_tower_kz",
+        },
+    }
+    by_id = {building_id: path for path, ids in sprites.items() for building_id in ids}
+    missing_ids = sorted(building_ids - by_id.keys())
+    if missing_ids:
+        raise ValueError(f"missing temporary building sprite mapping: {', '.join(missing_ids)}")
+    out = {building_id: by_id[building_id] for building_id in sorted(building_ids)}
+    missing = [p for p in out.values() if not (OUT.parent / "assets" / p).is_file()]
+    if missing:
+        raise FileNotFoundError(f"missing building art: {', '.join(missing)}")
+    return out
+
+
 def resource_icons():
     out = {r: f"resources/{f}.webp" for r, f in RESOURCE_ICONS.items()}
     missing = [p for p in out.values() if not (OUT.parent / "assets" / p).is_file()]
@@ -684,11 +719,11 @@ def build():
         "formatVersion": 1,
         "id": "mylands",
         "version": "0.2.3",
-        "meta": {
+            "meta": {
             "title": {"ru": "My Lands"},
-            "description": {"ru": "Игровые данные My Lands, перенесённые из таблиц энциклопедии ru.mlgame.org/wiki-ru. Пак содержит только данные."},
+            "description": {"ru": "Игровые данные My Lands из публичной энциклопедии и временный общий набор building sprites; источники арта указаны в docs/art/ASSET_PROVENANCE.md."},
             "studio": "Realmforge",
-            "license": "Числа перенесены из публичной энциклопедии для исследования; без чужой графики.",
+            "license": "Числа перенесены из публичной энциклопедии для исследования; источники графики и подтверждение пользователя указаны в docs/art/ASSET_PROVENANCE.md.",
         },
         "locales": ["ru"],
         "defaultLocale": "ru",
@@ -696,9 +731,9 @@ def build():
             "palette": {"bg": "#14110f", "surface": "#221d19", "text": "#f1e8d8", "muted": "#9a8f80",
                         "accent": "#d9a441", "danger": "#c0392b", "ok": "#4f9d5d"},
             "raceArt": race_art({b["id"] for b in buildings}, {u["id"] for u in units}),
-            "art": {**terrain_art(), **cell_art()},
+            "art": {**terrain_art(), **cell_art(), **building_art({b["id"] for b in buildings})},
             "icons": resource_icons(),
-            "assetsLicense": "Оригинальные демонстрационные WebP созданы для Realmforge средствами OpenAI; исходные prompts и provenance: docs/art/ASSET_PROVENANCE.md",
+            "assetsLicense": "Оригинальные демонстрационные WebP и официальные My Lands building sprites, подключённые по подтверждению пользователя; источники: docs/art/ASSET_PROVENANCE.md",
         },
         "params": {"foodResource": "grain", "premiumResource": "pearl", "mapWidth": 657, "mapHeight": 154,
                    "cityLayout": {"startCells": 22, "capitalCells": 51, "maxByLevel": [22, 27, 33, 38, 43], "extraCities": 7,

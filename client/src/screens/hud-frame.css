@@ -1,0 +1,46 @@
+/* The shared HUD frame (T-040, T-042): the same top bar, plate, action cluster and hero card in every window.
+   Positions are the measures of the original window, 2000 x 1080: one design unit is `--u`.
+   A window puts its own content in the stage, positioned in the same units. Raster art: client/scripts/paint_kingdom_hud.py. */
+.hf { display:none; }
+@media (min-width:901px) {
+  .hf { display:block; position:fixed; inset:0; z-index:25; color:var(--hud-text); font-family:var(--font-display); }
+  .hf button, .hf input, .hf a { pointer-events:auto; }
+}
+.hf { --u:calc(var(--s) * 1px); background:#150d08 url("/ui/kingdom/backdrop.webp") center / cover no-repeat; }
+.hf-stage { position:absolute; left:50%; top:50%; width:calc(2000 * var(--u)); height:calc(1080 * var(--u)); transform:translate(-50%,-50%); }
+
+/* top bar */
+.hf .hud-top { z-index:3; background:url("/ui/kingdom/topbar.webp") center / 100% 100% no-repeat; border:0; box-shadow:0 4px 14px #000a; height:calc(70 * var(--u)); min-height:52px; }
+.hf .hud-round { width:52px; height:52px; border:0; border-radius:50%; background:url("/ui/kingdom/btn-brown.webp") center / 100% 100% no-repeat; box-shadow:none; filter:drop-shadow(0 3px 3px #000a); }
+.hf .hud-round.on { background-image:url("/ui/kingdom/btn-green.webp"); }
+.hf .hud-round:disabled { opacity:.6; filter:grayscale(.5) drop-shadow(0 3px 3px #000a); }
+.hf .hud-round.small { width:36px; height:36px; }
+.hf-icon { display:block; margin:auto; filter:drop-shadow(0 1px 1px #000a); }
+.hf .hud-round .hf-icon { width:62%; height:62%; }
+.hf .hud-medal { width:230px; height:74px; padding:0 34px; border:0; border-radius:0; background:url("/ui/kingdom/medal.webp") center / 100% 100% no-repeat; justify-content:center; }
+
+/* the hanging plate of the current city */
+.hf-plate {
+  position:absolute; left:50%; top:0; transform:translateX(-50%); width:calc(400 * var(--u)); min-width:280px; height:calc(104 * var(--u)); min-height:72px;
+  padding:calc(38 * var(--u)) 0 0; text-align:center; background:url("/ui/kingdom/plate.webp") center / 100% 100% no-repeat; box-sizing:border-box; z-index:4;
+}
+.hf-plate strong { display:block; font-size:calc(22 * var(--u)); line-height:1.1; color:var(--hud-text); text-shadow:0 1px 2px #000; }
+.hf-plate small { font-size:calc(17 * var(--u)); color:var(--hud-text-2); }
+.hf-next {
+  position:absolute; right:calc(38 * var(--u)); top:calc(52 * var(--u)); width:calc(34 * var(--u)); height:calc(34 * var(--u)); min-width:22px; min-height:22px; padding:0;
+  background:var(--hud-accent); border:2px solid #7a5522; color:#3a2410; font-size:calc(16 * var(--u)); cursor:pointer;
+}
+.hf-next:disabled { opacity:.4; cursor:default; }
+
+/* bottom left: the five round actions; bottom right: the hero card */
+.hf-actions { position:absolute; left:calc(215 * var(--u)); top:calc(890 * var(--u)); width:250px; height:104px; transform:scale(calc(var(--s) * 1.1)); transform-origin:top left; }
+.hf .hud-action { border:0; background:url("/ui/kingdom/btn-red.webp") center / 100% 100% no-repeat; box-shadow:none; filter:drop-shadow(0 4px 5px #000c); }
+.hf .hud-action .hf-icon { width:64%; height:64%; }
+.hf-hero {
+  position:absolute; left:calc(1690 * var(--u)); top:calc(940 * var(--u)); width:calc(120 * var(--u)); height:calc(135 * var(--u)); display:grid; place-items:center; align-content:center;
+  border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; background:linear-gradient(#496a3c,#22331c); color:var(--hud-text); cursor:pointer; padding:0; box-sizing:border-box;
+}
+.hf-hero small { font-size:calc(14 * var(--u)); text-align:center; }
+
+/* gold panel: the frame of the mini map, the coordinates and any window panel */
+.hf-panel { border:14px solid transparent; border-image:url("/ui/kingdom/gold-frame.webp") 34 / 14px stretch; box-sizing:border-box; background:linear-gradient(var(--hud-panel-2),#241709); }
